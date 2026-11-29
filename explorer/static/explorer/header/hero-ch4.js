@@ -3,7 +3,7 @@
    (hero-ch4.js + the "CH4" part of hero.css)
 
    An illustration of how atmospheric measurements see emissions from the
-   land: carbon dioxide (CO2, near-black) leaves the power station's chimneys,
+   land: carbon dioxide (CO2, black) leaves the power station's chimneys and the cars' exhausts,
    methane (CH4, amber) rises from the grazing cattle, the bog pools of
    the peatland and the farm fields; nitrous oxide (N2O, violet) rises from
    fertilised and grazed soils. Both drift slowly with the wind across the
@@ -34,7 +34,7 @@
   /* The two gases: colours of the particles, typical background level at Mace Head (illustrative),
      how much one arriving plume adds to the reading, and the number of decimals shown */
   const GAS = {
-    co2: { name: "CO₂", long: "carbon dioxide", unit: "ppm", core: "rgba(70,74,80,.95)", mid: "rgba(38,42,48,.78)", edge: "rgba(38,42,48,0)",
+    co2: { name: "CO₂", long: "carbon dioxide", unit: "ppm", core: "rgba(18,18,20,1)", mid: "rgba(6,6,8,.82)", edge: "rgba(0,0,0,0)",
            text: "#1F2328", base: 425.6, swing: 0.6, perHit: 0.12, dec: 1 },
     ch4: { name: "CH₄", long: "methane", core: "rgba(255,214,140,1)", mid: "rgba(240,168,58,.85)", edge: "rgba(240,168,58,0)",
            text: "#8A5208", base: 1958, swing: 4, perHit: 2.0, dec: 0, unit: "ppb" },
@@ -250,7 +250,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   // Where things are, in banner coordinates (cows walk, so they are re-read now and then)
-  let cows = [], pools = [], stacks = [], inlet = { x: 0, y: 0 }, lastGeo = 0;
+  let cows = [], pools = [], stacks = [], exhausts = [], inlet = { x: 0, y: 0 }, lastGeo = 0;
   const centreOf = r => ({ x: r.left - hr.left + r.width / 2, y: r.top - hr.top + r.height / 2 });
   function geometry(now) {
     if (now - lastGeo < 500 && cows.length) return;
@@ -263,6 +263,7 @@
       .filter(r => r.width > 0 && r.right > hr.left && r.left < hr.right).map(centreOf);
     stacks = [...scene.querySelectorAll(".hs-stack-top")].map(p => p.getBoundingClientRect())
       .filter(r => r.width > 0 && r.right > hr.left && r.left < hr.right).map(centreOf);
+    exhausts = [...scene.querySelectorAll(".hs-exhaust")];             // the cars move: read each step (carExhausts)
     const t = tower.querySelector(".ch4-inlet").getBoundingClientRect();
     inlet = { x: t.left - hr.left + t.width / 2, y: t.top - hr.top + t.height / 2 };
   }
@@ -294,6 +295,13 @@
     if (Math.random() < 0.75 * rate) { const f = field(); spawn("n2o", f.x, f.y, false, now); }
     // CO2: the power station's chimneys
     stacks.forEach(st => { if (Math.random() < 0.45 * rate) spawn("co2", st.x + (Math.random() - .5) * 3, st.y - 2, true, now); });
+    // CO2: the cars' exhausts (road transport); the puffs drift like every other gas
+    exhausts.forEach(ex => {
+      if (Math.random() >= 0.3 * rate) return;
+      const r = ex.getBoundingClientRect();
+      if (r.right < hr.left || r.left > hr.right) return;
+      spawn("co2", r.left - hr.left + r.width / 2, r.top - hr.top + r.height / 2, false, now);
+    });
 
     const wind = (30 + W * 0.03) * SPEED, reach = Math.max(300, W * 0.38), slow = 1 / SPEED;
     for (let i = P.length - 1; i >= 0; i--) {
