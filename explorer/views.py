@@ -378,7 +378,9 @@ _EXPORT_KEYS = ("dataset", "compare", "mode", *_LAYER_KEYS, *(f"b_{k}" for k in 
                 # the time series grid (fmt="grid"): one map per time step in rows × cols panels
                 "rows", "cols",
                 # ... plus a last panel with each map's statistics (year, max, mean, min, median, std)
-                "stats")
+                "stats",
+                # the time series animation (fmt="frame"): the map of time step number ``step``
+                "step")
 
 
 def map_export(request, fmt):
@@ -387,17 +389,19 @@ def map_export(request, fmt):
     a JPEG map with legend (``fmt="jpeg"``) or both in one ZIP (``fmt="zip"``).
     Same query as the layer endpoints plus ``dataset`` (mapeire | edgar | inverse).
     ``fmt="grid"``: a JPEG with one map per time step (``rows`` × ``cols`` panels, one legend);
-    ``fmt="steps"``: those time steps as JSON, for the page's panel layout choices.
+    ``fmt="steps"``: those time steps as JSON, for the page's panel layout choices and its animation;
+    ``fmt="frame"``: the JPEG map of time step ``step`` (0-based), one colour scale for every step.
     """
-    if fmt not in ("geotiff", "jpeg", "zip", "grid", "steps"):
-        return JsonResponse({"ok": False, "detail": "Format must be geotiff, jpeg, zip, grid or steps."}, status=404)
+    if fmt not in ("geotiff", "jpeg", "zip", "grid", "steps", "frame"):
+        return JsonResponse({"ok": False, "detail": "Format must be geotiff, jpeg, zip, grid, steps or frame."}, status=404)
     q = {k: (request.GET.get(k) or "").strip() for k in _EXPORT_KEYS}
     if fmt == "steps":
         try:
             steps, info = map_export_mod.grid_steps(q)
         except map_export_mod.SelectionError as exc:
             return JsonResponse({"ok": False, "detail": str(exc)}, status=404)
-        return JsonResponse({"ok": True, "n": len(steps), "labels": [label for _, label in steps], "what": info["what"]},
+        return JsonResponse({"ok": True, "n": len(steps), "labels": [label for _, label in steps], "what": info["what"],
+                             "steps": [{"year": sq.get("year", ""), "month": sq.get("month", "")} for sq, _ in steps]},
                             json_dumps_params={"ensure_ascii": False})
     try:
         with map_export_mod.use_palette(map_export_mod.Palette.from_query(q)):
@@ -407,6 +411,16 @@ def map_export(request, fmt):
                 except ValueError:
                     raise map_export_mod.SelectionError("Choose the number of rows and columns.")
                 body, filename = map_export_mod.grid_jpeg(q, rows, cols, q["region"] == "1", q["stats"] == "1")
+                resp = HttpResponse(body, content_type="image/jpeg")
+                resp["Content-Disposition"] = f'attachment; filename="{filename}"'
+                resp["Cache-Control"] = "public, max-age=3600"
+                return resp
+            if fmt == "frame":
+                try:
+                    step = int(q["step"])
+                except ValueError:
+                    raise map_export_mod.SelectionError("Choose the time step of the animation.")
+                body, filename = map_export_mod.frame_jpeg(q, step, q["region"] == "1")
                 resp = HttpResponse(body, content_type="image/jpeg")
                 resp["Content-Disposition"] = f'attachment; filename="{filename}"'
                 resp["Cache-Control"] = "public, max-age=3600"
