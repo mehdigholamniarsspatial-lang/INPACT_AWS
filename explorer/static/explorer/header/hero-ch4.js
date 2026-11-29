@@ -30,6 +30,9 @@
   /* Speed of the drift: 0.25 = a quarter of the first version (asked for 27 Nov 2026); 1 = original.
      Emission rates and lifetimes follow it, so the amount of gas on screen stays about the same. */
   const SPEED = 0.25;
+  /* Amount of gas released by every source (cows, bogs, fields, chimneys, cars): 0.5 = half of the
+     29 Nov 2026 version (asked for the same day); 1 = that version. Clicks on a cow or the bog are unchanged. */
+  const EMIT = 0.5;
 
   /* The two gases: colours of the particles, typical background level at Mace Head (illustrative),
      how much one arriving plume adds to the reading, and the number of decimals shown */
@@ -285,7 +288,7 @@
     // CH4: cattle (enteric fermentation), wet peatland (bog pools), farm fields (manure, slurry)
     // N2O: fertilised fields and the grazed grass around the cattle (dung and urine patches)
     // CO2: the chimneys of the power station (fuel burnt for electricity)
-    const rate = dt * (W / 1440) * SPEED;
+    const rate = dt * (W / 1440) * SPEED * EMIT;
     cows.forEach(c => {
       if (Math.random() < 0.6 * rate) spawn("ch4", c.x + (Math.random() - .5) * 6, c.y, true, now);
       if (Math.random() < 0.2 * rate) spawn("n2o", c.x + (Math.random() - .5) * 30, c.foot - 2, false, now);
