@@ -1372,6 +1372,25 @@ def _draw_stats_panel(d: ImageDraw.ImageDraw, font, P, box: Tuple[float, float, 
             cy += cap_size(fs) * 1.3
 
 
+def frame_jpeg(q: dict, index: int, region: bool) -> Tuple[bytes, str]:
+    """The JPEG map of one time step of the series (the time series animation): the same map as the single
+    JPEG, with the map's palette and value range applied to every step. Ireland: the dataset's colour scale,
+    already fixed over the years. A region: one scale fitted to its cells over every step (as the grid), so
+    the colours of the frames compare directly."""
+    steps, _info = grid_steps(q)
+    if not 0 <= index < len(steps):
+        raise SelectionError("No such time step in this series.")
+    if not region:
+        return jpeg(build_layer(steps[index][0]))
+    layers = [clip_to_region(build_layer(sq), q) for sq, _ in steps]
+    layer = layers[index]
+    shared = _shared_scale(layers)
+    if shared is not None:
+        shared.title, shared.unit = layer.legend.title, layer.legend.unit
+        layer.legend = shared
+    return jpeg(layer)
+
+
 def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) -> Tuple[bytes, str]:
     """A JPEG of one map per time step in a rows × cols grid, with one shared legend.
     No coordinate labels on the panels; each panel is titled with its time step.

@@ -2345,6 +2345,40 @@ html.map-standalone.ms-ts.ms-side-hidden #mapPanel{grid-template-columns:0 minma
 .ts-layout select:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
 .ts-layout-msg{font-size:.7rem;color:var(--text-muted);flex-basis:100%;text-align:right}
 .ts-layout select#tsMapSrc{max-width:16rem}
+/* Animation box (time series, under "Include map") */
+.ts-anim{margin:.45rem 0 .35rem;border:1px solid #CFE8E6;border-radius:9px;background:#F4FBFA}
+.ts-anim.off .ts-anim-head{color:#7A8896}
+.ts-anim-head{display:flex;align-items:center;gap:.45rem;width:100%;border:0;background:none;padding:.4rem .6rem;font:inherit;font-size:.82rem;
+  font-weight:700;color:#0B2A45;cursor:pointer;text-align:left;border-radius:9px}
+.ts-anim-head:hover{background:#E8F5F3}
+.ts-anim-head>.bi-film{color:#0E8C8A;font-size:1rem}
+.ts-anim-head small{font-weight:600;color:#5C6B7A;font-size:.74rem;margin-left:.2rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ts-anim-chev{margin-left:auto;transition:transform .2s}
+.ts-anim.open .ts-anim-chev{transform:rotate(180deg)}
+.ts-anim-head:focus-visible{outline:3px solid #E8A33D;outline-offset:1px}
+.ts-anim-body{padding:.1rem .6rem .55rem}
+.ts-anim-row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem}
+.ts-anim-row select{max-width:16rem}
+.ts-anim-row input[type=number]{width:4.2rem;margin-left:.3rem}
+.ts-anim-note{font-size:.72rem;color:#5C6B7A;margin:.35rem 0 .4rem}
+.ts-anim-btns{display:flex;flex-wrap:wrap;gap:.35rem}
+.ts-anim-btns button{display:inline-flex;align-items:center;gap:.3rem;border:1px solid #C9D6DF;border-radius:8px;background:#fff;color:#0B2A45;
+  font:inherit;font-size:.78rem;font-weight:700;padding:.3rem .65rem;cursor:pointer}
+.ts-anim-btns button:hover:not(:disabled){background:#EEF4F7}
+.ts-anim-btns .ts-anim-run{background:#0E8C8A;border-color:#0E8C8A;color:#fff}
+.ts-anim-btns .ts-anim-run:hover:not(:disabled){background:#0B6F6D}
+.ts-anim-btns button:disabled{opacity:.5;cursor:not-allowed}
+.ts-anim-btns button:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+.ts-anim-prog{height:4px;border-radius:2px;background:#DCE9EC;margin:.45rem 0 .2rem;overflow:hidden}
+.ts-anim-prog i{display:block;height:100%;width:0;background:#0E8C8A;transition:width .3s ease}
+/* the year of the animation, on the map */
+.ts-anim-badge{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:800;pointer-events:none;display:flex;align-items:center;gap:.45rem;
+  padding:.3rem .8rem .3rem .55rem;border-radius:999px;background:rgba(11,42,69,.88);color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.28);
+  font-size:1.05rem}
+.ts-anim-badge .bi{color:#7FE0A8}
+.ts-anim-badge b{font-variant-numeric:tabular-nums;min-width:3.2em}
+.ts-anim-track{width:90px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden}
+.ts-anim-track i{display:block;height:100%;width:0;background:#7FE0A8;transition:width .3s ease}
 .ts-statsbox input{accent-color:var(--teal);width:14px;height:14px;margin:0;cursor:pointer}
 .ts-layout-msg:empty{display:none}
 .ts-layout-msg.warn{color:#9A5B00}
@@ -3719,6 +3753,30 @@ a.ug-go.alt:hover{color:var(--navy)}
                   <label class="ts-layout" id="tsLayoutBox" hidden>Panel layout
                     <select id="tsLayout" aria-describedby="tsLayoutMsg"></select></label>
                   <span class="ts-layout-msg" id="tsLayoutMsg" aria-live="polite"></span>
+                </div>
+                <!-- Animation: one map series played through its time steps on the base map, and as an animated GIF -->
+                <div class="ts-anim off" id="tsAnim">
+                  <button type="button" class="ts-anim-head" id="tsAnimToggle" aria-expanded="false" aria-controls="tsAnimBody">
+                    <i class="bi bi-film" aria-hidden="true"></i><span>Animation</span><small id="tsAnimSum">Add a layer to the plot first</small>
+                    <i class="bi bi-chevron-down ts-anim-chev" aria-hidden="true"></i></button>
+                  <div class="ts-anim-body" id="tsAnimBody" hidden>
+                    <div class="ts-anim-row">
+                      <label class="ts-layout" title="The layer of the plot whose maps are animated (one series)">Map series
+                        <select id="tsAnimSrc" aria-describedby="tsAnimMsg"></select></label>
+                      <label class="ts-layout" title="How long each time step stays on screen, on the map and in the GIF">Time per frame
+                        <input type="number" id="tsAnimSec" min="0.3" max="10" step="0.1" value="2" inputmode="decimal"> s</label>
+                      <label class="ts-layout ts-statsbox" title="Start again after the last time step; untick to stop on the last one">
+                        <input type="checkbox" id="tsAnimLoop" checked>Loop</label>
+                    </div>
+                    <p class="ts-anim-note">The map keeps its settings from <b>Map style</b> (palette, opacity, value range) for every time step; the red dot on the graph follows the map.</p>
+                    <div class="ts-anim-btns">
+                      <button type="button" class="ts-anim-run" id="tsAnimRun" disabled><i class="bi bi-play-fill"></i>Run</button>
+                      <button type="button" id="tsAnimStop" disabled><i class="bi bi-stop-fill"></i>Stop</button>
+                      <button type="button" id="tsAnimGif" disabled title="The map, the graph and the details as in the JPG, one frame per time step, at the time per frame above"><i class="bi bi-download"></i>Animated GIF</button>
+                    </div>
+                    <div class="ts-anim-prog" aria-hidden="true"><i id="tsAnimBar"></i></div>
+                    <span class="ts-layout-msg" id="tsAnimMsg" aria-live="polite"></span>
+                  </div>
                 </div>
                 <div class="ts-chart">
                   <canvas id="tsChart" role="img" aria-label="Time series graph"></canvas>
@@ -5370,6 +5428,13 @@ a.ug-go.alt:hover{color:var(--navy)}
                 <li>Press the image button (it reads <b>JPG</b> when a map is included).</li>
               </ol>
               <p>The details box of the image names the map series and the grid layout. When a region or county is set as the area, every map shows only that region&rsquo;s cells with its boundary.</p>
+              <p><b>Animation</b> (the box under <em>Include map</em>) plays one map series through its time steps:</p>
+              <ol class="ug-list">
+                <li>Open <b>Animation</b> and choose the <b>Map series</b> (one layer of the plot).</li>
+                <li>Set the <b>Time per frame</b> (2 seconds by default) and whether it should <b>Loop</b>.</li>
+                <li>Press <b>Run</b>: the series is shown on the base map and its year (or month) changes frame by frame, with the year shown at the top of the map and the red dot on the graph following it. Every frame keeps the settings of <b>Map style</b> (palette, opacity, value range). <b>Stop</b> puts the map back to the year it showed before.</li>
+                <li>Press <b>Animated GIF</b> to download the animation: each frame is the same image as the map + graph JPG (map, graph with the red dot, details box), shown for the time per frame you set. For a region or county, all frames share one colour scale.</li>
+              </ol>
               <div class="ug-actions">
                 <button type="button" class="ug-go" data-go="mapping"><i class="bi bi-box-arrow-up-right"></i>Try it in Spatial Mapping</button>
                 <label class="ug-done"><input type="checkbox">I&rsquo;ve got this</label>
@@ -6372,6 +6437,7 @@ a.ug-go.alt:hover{color:var(--navy)}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <!-- Trend Analysis tab (Plotly itself is loaded on first visit to the tab) -->
 <script src="/static/explorer/trend/stats.js"></script>
+<script src="/static/explorer/anim/gifenc.js?v=20261129a"></script>
 <script src="/static/explorer/trend/plot-style.js?v=20261128e"></script>
 <script src="/static/explorer/trend/trend-chart.js?v=20261128f"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
@@ -7174,16 +7240,36 @@ const GRID_UI = (() => {
   const providers = [];
   let userRange = null;                          // { key, lo, hi }
   let inv = null;                                // { key, conf }: the layer in reverse-filter mode (conf = % of cells near zero hidden)
+  // While the time series animation plays a series, the range set on the map's layer applies to every
+  // time step (each step is a new layer with its own key): pin() keeps it, unpin() ends that
+  let pinned = null;                             // { range: { key, lo, hi } | null, inv: { key, conf } | null }
+  const ur = () => pinned ? pinned.range : userRange;
   const bg = 0;                                  // background value: zero cells are left uncoloured
   try { localStorage.removeItem("inpact.mapBackground"); } catch (e) { /* (an earlier, editable setting) */ }
   const range = {
     register(p){ providers.push(p); providers.sort((a, b) => b.priority - a.priority); },
     current(){ for (const p of providers) { const i = p.info(); if (i) return i; } return null; },
     // The range in use for a layer: the user's if it was set on this layer, else the layer's own scale
-    eff(info){ return userRange && info && userRange.key === info.key ? { lo: userRange.lo, hi: userRange.hi } : { lo: info.lo, hi: info.hi }; },
-    isUser(info){ return !!(userRange && info && userRange.key === info.key); },
+    eff(info){ const u = ur(); return this.isUser(info) ? { lo: u.lo ?? info.lo, hi: u.hi ?? info.hi } : { lo: info.lo, hi: info.hi }; },
+    isUser(info){ return pinned ? !!(pinned.range && info) : !!(userRange && info && userRange.key === info.key); },
+    pin(info){
+      // only a handle that was moved carries over (null: that side follows each step's own extent)
+      const u = userRange && info && userRange.key === info.key ? userRange : null;
+      pinned = { range: u && (u.lo > info.lo || u.hi < info.hi)
+                   ? { key: u.key, lo: u.lo > info.lo ? u.lo : null, hi: u.hi < info.hi ? u.hi : null } : null,
+                 inv: inv && info && inv.key === info.key ? { ...inv } : null };
+    },
+    // info: the layer now on the map keeps the pinned range (the animation stopped on a step)
+    unpin(info){
+      if (pinned && info) {
+        if (pinned.range) userRange = { key: info.key, lo: pinned.range.lo ?? info.lo, hi: pinned.range.hi ?? info.hi };
+        if (pinned.inv) inv = { ...pinned.inv, key: info.key };
+      }
+      pinned = null;
+    },
     set(key, lo, hi){
       userRange = { key, lo, hi };
+      if (pinned) pinned.range = { key, lo, hi };
       document.dispatchEvent(new CustomEvent("mappalette:change", { detail: { ...PAL } }));
     },
     // Reverse filter (only layers whose info has canInvert, i.e. the compare map; the box by the slider):
@@ -7191,8 +7277,8 @@ const GRID_UI = (() => {
     // decides with info.confHidden; info.confNote words the legend). The value range is not applied
     // meanwhile. Kept per layer, like the range.
     CONF_DEFAULT: 10, CONF_MAX: 99,
-    isInv(info){ return !!(inv && info && info.canInvert && inv.key === info.key); },
-    conf(info){ return this.isInv(info) ? inv.conf : 0; },
+    isInv(info){ return pinned ? !!(pinned.inv && info && info.canInvert) : !!(inv && info && info.canInvert && inv.key === info.key); },
+    conf(info){ return this.isInv(info) ? (pinned ? pinned.inv.conf : inv.conf) : 0; },
     setInv(key, on){
       inv = on ? { key, conf: inv?.key === key ? inv.conf : this.CONF_DEFAULT } : null;
       document.dispatchEvent(new CustomEvent("mappalette:change", { detail: { ...PAL } }));
@@ -7200,6 +7286,7 @@ const GRID_UI = (() => {
     setConf(key, conf){
       if (!inv || inv.key !== key) return;
       inv = { key, conf };
+      if (pinned && pinned.inv) pinned.inv = { key, conf };
       document.dispatchEvent(new CustomEvent("mappalette:change", { detail: { ...PAL } }));
     },
     clear(){ userRange = null; inv = null; document.dispatchEvent(new CustomEvent("mappalette:change", { detail: { ...PAL } })); },
@@ -7208,7 +7295,8 @@ const GRID_UI = (() => {
     // The filter in use: { lo, hi } with null on a side whose handle is still at its end
     filter(info){
       if (!this.isUser(info)) return { lo: null, hi: null };
-      return { lo: userRange.lo > info.lo ? userRange.lo : null, hi: userRange.hi < info.hi ? userRange.hi : null };
+      const u = ur();
+      return { lo: u.lo != null && u.lo > info.lo ? u.lo : null, hi: u.hi != null && u.hi < info.hi ? u.hi : null };
     },
     // Is v filtered out by the slider? (then the cell is not drawn)
     outside(info, v){
@@ -7218,7 +7306,7 @@ const GRID_UI = (() => {
     },
     // Legend line, e.g. "Showing values 20 – 9,757"; "" when nothing is filtered
     note(info, fmt = fmtVal){
-      if (this.isInv(info)) return inv.conf > 0 && info.confNote ? info.confNote(inv.conf) : "";
+      if (this.isInv(info)) { const c = this.conf(info); return c > 0 && info.confNote ? info.confNote(c) : ""; }
       const f = this.filter(info);
       if (f.lo === null && f.hi === null) return "";
       return f.lo !== null && f.hi !== null ? `Showing values ${fmt(f.lo)} – ${fmt(f.hi)}`
@@ -10140,6 +10228,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     // ---- the time of the layer shown on the map: a red dot on the graph (and in the map + graph JPEG) ----
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     function mapTime(){
+      if (anim && anim.mt) return anim.mt;                // a frame of the animated GIF
       if (!mapCard() || cmp.result) return null;          // no layer on the map, or a B − A difference map
       const y = id => parseInt($(id).value, 10);
       if (ds() === "edgar") {
@@ -10429,6 +10518,7 @@ if (MAP_STANDALONE) (function mapWindow(){
           : "Download the map and the graph as one JPEG image";
       }
       syncMapOpts();
+      syncAnim();
     }
 
     // ---- "Include map" options: Current Map, or a Time Series Grid (one map per time step) ----
@@ -10688,13 +10778,15 @@ if (MAP_STANDALONE) (function mapWindow(){
         st.where === "pixel" ? "EDGAR (0.1°) and inverse-model (≈ 25 km) cells differ in size." : "",
       ].filter(Boolean).join(" ");
       return [
-        ["Map", gridOn() && gridLayer() ? `${gridLayer().short} — ${DS_LABEL[gridLayer().def.dataset]} (map series of the grid)`
+        ["Map", anim && anim.info ? anim.info.map
+                : gridOn() && gridLayer() ? `${gridLayer().short} — ${DS_LABEL[gridLayer().def.dataset]} (map series of the grid)`
                 : mapTxt || "Layer shown on the map"],
         ["Graph", vis.map(l => ({ colour: l.colour, dashed: isScaled(l),
           text: `${l.short} — ${DS_LABEL[l.def.dataset]}` })), true],
         ["Area", locationText()],
         ["Period", periodInfo(vis)],
-        ...(gridOn() ? [["Map grid", gridInfo()]]
+        ...(anim && anim.info ? [["Animation", anim.info.text]]
+          : gridOn() ? [["Map grid", gridInfo()]]
           : mapTime() ? [["Map time", `${mapTime().label} — red dot on the graph`]] : []),
         ["Units", units],
         ...(notes ? [["Notes", notes]] : []),
@@ -10791,6 +10883,224 @@ if (MAP_STANDALONE) (function mapWindow(){
         box.remove(); mapImg.close?.();
       }
     }
+
+    // ---- Animation (box under "Include map"): one map series played through its time steps on the base map ----
+    // The series is one layer of the plot (exactly one). Run shows it on the map if it is not there, then steps
+    // the map's year (or month) every "time per frame" seconds; the map keeps the style of step 3 "Map style"
+    // (palette, opacity and value range carry over to every step: range pinned) and the graph's red dot follows.
+    // Animated GIF: the same image as the map + graph JPG (map 60%, graph and details 40%), one frame per step.
+    var animEl = { box: $("tsAnim"), head: $("tsAnimToggle"), body: $("tsAnimBody"), sum: $("tsAnimSum"), src: $("tsAnimSrc"),
+                     sec: $("tsAnimSec"), loop: $("tsAnimLoop"), run: $("tsAnimRun"), stop: $("tsAnimStop"), gif: $("tsAnimGif"),
+                     bar: $("tsAnimBar"), msg: $("tsAnimMsg") };
+    var anim = { token: 0, running: false, busy: false, mt: null, info: null, restore: null, badge: null, pick: "" };
+    try { const s0 = parseFloat(localStorage.getItem("inpact.tsAnimSec")); if (s0 >= 0.3 && s0 <= 10) animEl.sec.value = String(s0); } catch (e) {}
+    const animSec = () => { const s = parseFloat(animEl.sec.value); return Number.isFinite(s) ? Math.min(10, Math.max(0.3, s)) : 2; };
+    const animMsg = (t, warn) => { animEl.msg.textContent = t || ""; animEl.msg.classList.toggle("warn", !!warn); };
+    const animSleep = ms => new Promise(r => setTimeout(r, ms));
+    function animLayer(){
+      const ls = srcLayers();
+      return ls.find(l => String(l.id) === (animEl.src.value || anim.pick)) || ls.find(l => mapCard() && sameAsMap(l)) || ls[0] || null;
+    }
+    function syncAnim(){
+      if (!animEl) return;                                   // (called by syncMapBox before this part has run)
+      const ls = srcLayers(), cur = animLayer();
+      animEl.src.innerHTML = ls.map(l => `<option value="${l.id}">${esc(l.short)} — ${esc(DS_LABEL[l.def.dataset])}${mapCard() && sameAsMap(l) ? " (on the map)" : ""}</option>`).join("");
+      if (cur) animEl.src.value = String(cur.id);
+      const ok = !!cur && !cmp.result;
+      animEl.src.disabled = !ls.length || anim.running || anim.busy;
+      animEl.run.disabled = !ok || anim.running || anim.busy;
+      animEl.stop.disabled = !anim.running;
+      animEl.gif.disabled = !ok || anim.busy;
+      animEl.sum.textContent = anim.running ? "Playing on the map…" : !ls.length ? "Add a layer to the plot first"
+        : cmp.result ? "Not for a difference (B − A) map" : "Play one map series through time";
+      animEl.box.classList.toggle("off", !ok && !anim.running);
+    }
+    animEl.head.addEventListener("click", () => {
+      const open = animEl.body.hidden;
+      animEl.body.hidden = !open; animEl.head.setAttribute("aria-expanded", String(open));
+      animEl.box.classList.toggle("open", open);
+      if (open) syncAnim();
+    });
+    animEl.src.addEventListener("change", () => { anim.pick = animEl.src.value; syncAnim(); });
+    animEl.sec.addEventListener("change", () => {
+      animEl.sec.value = String(animSec());
+      try { localStorage.setItem("inpact.tsAnimSec", animEl.sec.value); } catch (e) {}
+    });
+
+    // The series on the map, and its time steps (with the map's own year / month values)
+    async function animOnMap(l, tok){
+      if (!(mapCard() && sameAsMap(l))) {
+        animMsg(`Showing ${l.short} on the map…`);
+        anim.switching = true;                                // its own dataset switch must not stop the run
+        try { await showOnMap(l); } finally { anim.switching = false; }
+      }
+      for (let i = 0; i < 40 && tok === anim.token && !(mapCard() && sameAsMap(l)); i++) await animSleep(150);
+      if (!(mapCard() && sameAsMap(l))) throw new Error("the series could not be shown on the map");
+    }
+    async function animSteps(){
+      const q = exportQuery();
+      ["palette", "div_palette", "reverse", "rlo", "rhi", "rinv", "conf", "bg"].forEach(k => q.delete(k));
+      const r = await fetch(`/api/map/export/steps/?${q}`), j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.detail || `HTTP ${r.status}`);
+      if (!j.steps || j.n < 2) throw new Error("this series has a single time step");
+      return j;
+    }
+    const YEAR_SEL = { edgar: "edgarYear", inverse: "invYear", mapeire: "rasterYear" };
+    const stepTime = s => {
+      const yr = parseInt(s.year, 10);
+      return s.month && s.month !== "annual" ? { t: yr + (+s.month - 1) / 12, year: yr, annual: false, label: `${MONTHS[+s.month - 1]} ${yr}` }
+                                             : { t: yr, year: yr, annual: true, label: String(yr) };
+    };
+    // Put one time step on the map (the overlay reloads itself); resolves once its title shows that step
+    async function animShow(s, label, tok){
+      const ysel = $(YEAR_SEL[ds()]);
+      if (ds() === "edgar" && s.month) $("edgarMonth").value = s.month;
+      ysel.value = s.year;
+      ysel.dispatchEvent(new Event("change", { bubbles: true }));
+      for (let i = 0; i < 80 && tok === anim.token; i++) {
+        const c = mapCard();
+        if (c && c.querySelector(".rt-kicker")?.textContent.includes(label)) return true;
+        await animSleep(75);
+      }
+      return false;
+    }
+    function animBadge(text, frac){
+      if (!anim.badge) {
+        anim.badge = document.createElement("div");
+        anim.badge.className = "ts-anim-badge";
+        anim.badge.setAttribute("aria-live", "off");
+        anim.badge.innerHTML = `<i class="bi bi-play-circle-fill" aria-hidden="true"></i><b></b><span class="ts-anim-track"><i></i></span>`;
+        mapEl.appendChild(anim.badge);
+      }
+      anim.badge.querySelector("b").textContent = text;
+      anim.badge.querySelector(".ts-anim-track i").style.width = (frac * 100).toFixed(1) + "%";
+    }
+    async function runAnim(){
+      const l = animLayer();
+      if (!l || anim.running || anim.busy) return;
+      const tok = ++anim.token;
+      anim.running = true; syncAnim(); animMsg("");
+      try {
+        await animOnMap(l, tok);
+        const j = await animSteps();
+        if (tok !== anim.token) return;
+        const ysel = $(YEAR_SEL[ds()]);
+        anim.restore = { ds: ds(), year: ysel.value, month: ds() === "edgar" ? $("edgarMonth").value : "" };
+        GRID_UI.range.pin(GRID_UI.range.current());          // the map's value range applies to every step
+        let i = 0;
+        const cur = mapTime()?.label;
+        if (cur) { const k = j.labels.indexOf(cur); if (k >= 0) i = k; }   // start from the year on the map
+        while (tok === anim.token) {
+          const t0 = performance.now(), label = j.labels[i];
+          animBadge(label, j.n > 1 ? i / (j.n - 1) : 1);
+          animEl.bar.style.width = ((i + 1) / j.n * 100).toFixed(1) + "%";
+          animMsg(`${l.short}: ${label} (${i + 1} of ${j.n} ${j.what}) · ${animSec()} s per frame`);
+          await animShow(j.steps[i], label, tok);
+          await animSleep(Math.max(0, animSec() * 1000 - (performance.now() - t0)));
+          if (i === j.n - 1 && !animEl.loop.checked) { anim.restore = null; break; }   // keep the last frame
+          i = (i + 1) % j.n;
+        }
+      } catch (err) {
+        animMsg(`The animation could not run: ${err.message}`, true);
+      } finally {
+        if (tok === anim.token) stopAnim(true);
+      }
+    }
+    function stopAnim(fromRun){
+      if (!fromRun) anim.token++;
+      const r = anim.restore; anim.restore = null;
+      GRID_UI.range.unpin(r ? null : GRID_UI.range.current());   // kept on the last frame: its range stays
+      if (r && r.ds === ds()) {                              // back to the year (or month) shown before Run
+        const ysel = $(YEAR_SEL[r.ds]);
+        if (r.ds === "edgar" && r.month) $("edgarMonth").value = r.month;
+        if (ysel.value !== r.year || r.ds === "edgar") { ysel.value = r.year; ysel.dispatchEvent(new Event("change", { bubbles: true })); }
+      } else document.dispatchEvent(new CustomEvent("mappalette:change", { detail: GRID_UI.palette.get() }));
+      anim.badge?.remove(); anim.badge = null;
+      anim.running = false; animEl.bar.style.width = "0%";
+      if (!animEl.msg.classList.contains("warn")) animMsg(fromRun && !r ? "Finished: the map shows the last step." : "");
+      syncAnim();
+    }
+    animEl.run.addEventListener("click", runAnim);
+    animEl.stop.addEventListener("click", () => stopAnim(false));
+    // A new dataset, a difference map or leaving the time series stops the animation
+    datasetSel.addEventListener("change", () => { if (anim.running && !anim.switching) stopAnim(false); });
+
+    // ---- Animated GIF: map + graph + details per time step, at the chosen time per frame ----
+    function regionParams(q){
+      const L0 = st.loc;
+      if (st.where === "region" && L0) {
+        q.set("region", "1");
+        if (L0.type === "county") q.set("county", L0.name);
+        else if (L0.type === "rect") ["s", "w", "n", "e"].forEach(k => q.set(k, L0[k].toFixed(4)));
+        else q.set("poly", L0.pts.map(([a, b]) => `${a.toFixed(4)},${b.toFixed(4)}`).join(";"));
+      }
+      return q;
+    }
+    async function exportAnim(){
+      const l = animLayer();
+      if (!l || anim.busy) return;
+      if (anim.running) stopAnim(false);
+      const tok = anim.token;
+      anim.busy = true; syncAnim();
+      const label0 = animEl.gif.innerHTML;
+      animEl.gif.innerHTML = '<i class="bi bi-hourglass-split"></i>Preparing…';
+      const CW = 1600, CH = 720, MW = 960, GX = MW + 14, GY = 14, GW = CW - MW - 28, GH = 410, sec = animSec();
+      const box = document.createElement("div");
+      box.style.cssText = `position:fixed;left:-20000px;top:0;width:${GW}px;height:${GH}px`;
+      const cv = document.createElement("canvas");
+      cv.width = GW; cv.height = GH; cv.style.width = GW + "px"; cv.style.height = GH + "px";
+      box.appendChild(cv); document.body.appendChild(box);
+      try {
+        await animOnMap(l, tok);
+        const j = await animSteps(), vis = visible();
+        const base = regionParams(exportQuery());
+        const frames = [];
+        anim.info = { map: `${l.short} — ${DS_LABEL[l.def.dataset]} (animated: one frame per time step)`,
+                      text: `${j.n} ${j.what}, ${j.labels[0]} – ${j.labels.at(-1)} · ${sec} s per frame · red dot on the graph: the frame's time` };
+        for (let i = 0; i < j.n; i++) {
+          animMsg(`Drawing frame ${i + 1} of ${j.n} (${j.labels[i]})…`);
+          animEl.bar.style.width = ((i + 1) / j.n * 70).toFixed(1) + "%";
+          const q = new URLSearchParams(base); q.set("step", String(i));
+          const file = await fetchFile("frame", q), mapImg = await createImageBitmap(file.blob);
+          anim.mt = stepTime(j.steps[i]);
+          const chart = new Chart(cv, chartConfig({
+            dpr: 1, mapTime: true,
+            title: `${F(plotGas())} time series · ${titleEl.textContent.replace(" time series", "")}`,
+            subtitle: `${locationText()}${scaling() ? " · scaled to the reference layer" : ""}`,
+            source: "",
+          }));
+          const out = document.createElement("canvas");
+          out.width = CW; out.height = CH;
+          const ctx = out.getContext("2d", { willReadFrequently: true });
+          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, CW, CH);
+          ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(mapImg, 0, 0, MW, CH);
+          ctx.drawImage(cv, GX, GY, GW, GH);
+          chart.destroy(); mapImg.close?.();
+          ctx.strokeStyle = "#DDE4EA"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(MW + 0.5, 24); ctx.lineTo(MW + 0.5, CH - 24); ctx.stroke();
+          const IY = GY + GH + 10;
+          drawInfo(ctx, GX, IY, GW, CH - IY - 16, vis);
+          frames.push(ctx.getImageData(0, 0, CW, CH));
+        }
+        anim.mt = null;
+        animMsg(`Encoding the animated GIF (${j.n} frames)…`);
+        const blob = await GifEnc.encode({ width: CW, height: CH, frames, delay: sec * 1000,
+          onProgress: p => { animEl.bar.style.width = (70 + p * 30).toFixed(1) + "%"; } });
+        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob),
+          download: `time_series_animation_${plotGas()}_${fileArea()}_${j.labels[0]}-${j.labels.at(-1)}_${String(sec).replace(".", "p")}s.gif`.replace(/\s+/g, "") });
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        animMsg(`Downloaded: ${j.n} frames, ${sec} s each (${(blob.size / 1048576).toFixed(1)} MB).`);
+      } catch (err) {
+        animMsg(`The animated GIF could not be made: ${err.message}`, true);
+      } finally {
+        anim.mt = null; anim.info = null; anim.busy = false;
+        box.remove(); animEl.gif.innerHTML = label0; animEl.bar.style.width = "0%";
+        syncAnim(); render();
+      }
+    }
+    animEl.gif.addEventListener("click", exportAnim);
 
     async function exportPng(){
       const vis = visible();
