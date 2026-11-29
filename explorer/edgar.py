@@ -110,6 +110,8 @@ def catalog() -> dict:
 
 _TOTALS_CACHE: Dict[str, dict] = {}
 TOTAL_LEVELS = 64
+CHANGE_LEVELS = 32      # each side of "no change"
+CHANGE_CAP = 1.25       # x1.25 (or /1.25) against the first year is the end of the change scale
 
 
 def totals(gas: str) -> Optional[dict]:
@@ -141,6 +143,13 @@ def totals(gas: str) -> Optional[dict]:
     hi = max(hi, lo * 10)
     lv = np.clip(np.log(np.maximum(total, lo) / lo) / np.log(hi / lo), 0, 1)
     levels = np.where(total > 0, 1 + np.round(lv * (TOTAL_LEVELS - 1)), 0).astype(int)
+    # Change of each cell against the first year, on a log scale: -CHANGE_LEVELS .. +CHANGE_LEVELS
+    # (year-to-year changes are only a few per cent, too small to see on the emission scale)
+    base = total[0]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ratio = np.log(np.maximum(total, 1e-12) / base) / np.log(CHANGE_CAP)
+    change = np.where(base > 0, np.clip(np.round(ratio * CHANGE_LEVELS), -CHANGE_LEVELS, CHANGE_LEVELS),
+                      np.where(total > 0, CHANGE_LEVELS, 0)).astype(int)
     out = {
         "gas": gas,
         "formula": meta["gases"][gas]["formula"],
@@ -152,6 +161,9 @@ def totals(gas: str) -> Optional[dict]:
         "unit": f"t {meta['gases'][gas]['formula']} per 0.1° cell per year",
         "national": [float(f"{v:.4g}") for v in total.sum(axis=1).tolist()],
         "cells": levels.tolist(),
+        "change_levels": CHANGE_LEVELS,
+        "change_cap": CHANGE_CAP,
+        "change": change.tolist(),
         "release": meta.get("release", ""),
     }
     with _LOCK:
