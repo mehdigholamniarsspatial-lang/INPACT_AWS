@@ -138,8 +138,8 @@
     title: "Spatial Mapping: build a time series",
     icon: "bi-graph-up",
     eyebrow: "Time series tour",
-    summary: "A complete analysis with a real example, methane from livestock in the EPA MapEIre inventory: select a layer, plot it, style and download the map, then export a grid of maps for one county.",
-    minutes: 6,
+    summary: "A complete analysis with a real example, methane from livestock in the EPA MapEIre inventory: select a layer, plot it, style and download the map, export a grid of maps for one county, then animate those maps.",
+    minutes: 7,
     requireTs: true,
     steps: [
       {
@@ -153,8 +153,9 @@
                  <li><i class="bi bi-check2-circle"></i>Download the map as a JPEG</li>
                  <li><i class="bi bi-check2-circle"></i>Focus the analysis on a county</li>
                  <li><i class="bi bi-check2-circle"></i>Export a grid of maps with the graph</li>
+                 <li><i class="bi bi-check2-circle"></i>Animate the maps over time</li>
                </ul>`,
-        tip: `Each step highlights the control to use. Use it yourself, or press <b>Do it for me</b> and the dashboard performs the step for you. Two steps save a file to your computer.`
+        tip: `Each step highlights the control to use. Use it yourself, or press <b>Do it for me</b> and the dashboard performs the step for you. Three steps can save a file to your computer.`
       },
       {
         id: "open", phase: "Getting started", where: "page", pageOnly: true,
@@ -395,13 +396,47 @@
         auto: c => c.click("#tsPng")
       },
       {
+        id: "animate", phase: "Animate the maps", where: "map",
+        title: "Play the maps as an animation",
+        summary: "Open the Animation box under Include map, keep the time per frame at 2 seconds and press Run: the map steps through 2015, 2016 and 2019 while the red dot follows on the graph.",
+        text: `<p>The <b>Animation</b> box, below <b>Include map</b>, shows the same maps <b>one after another</b> on the base map instead of side by side.</p>
+               <ul><li><b>Map series</b>: the layer to animate, here MapEIre livestock methane.</li>
+                   <li><b>Time per frame</b>: how long each year stays on screen, 2 seconds by default.</li>
+                   <li><b>Loop</b>: start again after the last year.</li></ul>
+               <p>Open the box and press <b>Run</b>. The map steps through 2015, 2016 and 2019, a badge at the top of the map shows the year, and the red dot on the graph moves with it. Every frame keeps your <b>Map style</b>.</p>`,
+        tip: `Press <b>Stop</b> to end the animation: the map goes back to the year it showed before.`,
+        target: "#tsAnim", place: "left",
+        prepare: async c => { const h = c.q("#tsAnimToggle"); if (h && h.getAttribute("aria-expanded") !== "true") { h.click(); await sleep(250); } },
+        task: "Open Animation and press Run.",
+        done: c => { const b = c.q("#tsAnimStop"); return !!b && !b.disabled; },
+        auto: async c => {
+          const h = c.q("#tsAnimToggle"); if (h && h.getAttribute("aria-expanded") !== "true") { h.click(); await sleep(250); }
+          const run = await c.wait(() => { const e = c.q("#tsAnimRun"); return e && !e.disabled && e; });
+          if (!run) throw new Error("Add a layer to the plot first.");
+          run.click();
+          if (!await c.wait(() => { const b = c.q("#tsAnimStop"); return b && !b.disabled; }, 15000)) throw new Error("The animation did not start. Check the message under the buttons.");
+        }
+      },
+      {
+        id: "animgif", phase: "Animate the maps", where: "map", noReplay: true,
+        title: "Save the animation as a GIF",
+        text: `<p>Press <b>Animated GIF</b> to save the animation. Each frame is the same image as the JPG you exported: the Dublin map of that year, the graph with the red dot at that year and the details box, shown for the time per frame you set.</p>
+               <p>A progress bar shows the frames being prepared; the file is then saved to your computer, normally in the Downloads folder.</p>`,
+        target: "#tsAnimBody .ts-anim-btns", place: "left",
+        prepare: async c => { const h = c.q("#tsAnimToggle"); if (h && h.getAttribute("aria-expanded") !== "true") { h.click(); await sleep(250); } },
+        task: "Press Animated GIF to download it (optional).",
+        autoLabel: "Download it for me",
+        auto: c => c.click("#tsAnimGif")
+      },
+      {
         id: "finish", phase: "Done",
         title: "Walkthrough complete",
-        text: `<p>You have built a complete Spatial Mapping analysis: you selected a layer, plotted its time series, styled and downloaded the map, focused on a county and exported a grid of maps with the graph.</p>
+        text: `<p>You have built a complete Spatial Mapping analysis: you selected a layer, plotted its time series, styled and downloaded the map, focused on a county, exported a grid of maps with the graph and animated the maps over time.</p>
                <p><b>Next, try this:</b></p>
                <ul><li>Repeat the analysis with <b>EDGAR</b>, which has every year from 2000 to 2024 and monthly values.</li>
                    <li>Add a second sector with the same gas to compare the two lines.</li>
-                   <li>Switch the area to <b>Pixel</b> and click a cell to follow one square kilometre.</li></ul>`,
+                   <li>Switch the area to <b>Pixel</b> and click a cell to follow one square kilometre.</li>
+                   <li>Animate <b>EDGAR</b> to watch 25 years of maps, with a shorter time per frame.</li></ul>`,
         finish: [
           { label: "Open User Guide 3.1", icon: "bi-book", run: () => { if (!STANDALONE && window.activateTab) { window.activateTab("guide"); location.hash = "#guide/mapping"; } else window.open("/#guide/mapping", "_blank"); } }
         ]
