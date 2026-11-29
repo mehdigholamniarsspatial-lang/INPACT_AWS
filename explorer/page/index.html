@@ -4837,6 +4837,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               <button type="button" class="ug-chip" aria-pressed="false" data-explain="EDGAR: the European Commission&rsquo;s global emission database, gridded for comparison."><i class="bi bi-grid-3x3"></i>EDGAR</button>
               <button type="button" class="ug-chip" aria-pressed="false" data-explain="PARIS inverse models: emissions estimated &lsquo;top-down&rsquo; from measured greenhouse gases in the atmosphere."><i class="bi bi-cloud-haze2"></i>PARIS inverse models</button>
               <button type="button" class="ug-chip" aria-pressed="false" data-explain="Download the selected layer as a GeoTIFF (data for GIS software) or as a JPEG map with its legend."><i class="bi bi-download"></i>GeoTIFF / JPEG</button>
+              <button type="button" class="ug-chip" aria-pressed="false" data-explain="Animation (Time series panel, under Include map): play a layer&rsquo;s maps year by year on the base map while a red dot follows on the graph, and download them as an animated GIF."><i class="bi bi-film"></i>Animation</button>
             </div>
             <div class="ug-explain" aria-live="polite">Select a layer above.</div>
             <div class="ug-actions">
@@ -5144,13 +5145,13 @@ a.ug-go.alt:hover{color:var(--navy)}
           <span><i class="bi bi-stack"></i>3 emission datasets</span>
           <span><i class="bi bi-wind"></i>4 air quality &amp; health layers</span>
           <span><i class="bi bi-calendar-range"></i>2000&ndash;2024</span>
-          <span><i class="bi bi-download"></i>GeoTIFF, JPEG, PNG and CSV exports</span>
+          <span><i class="bi bi-download"></i>GeoTIFF, JPEG, PNG, CSV and animated GIF exports</span>
         </div>
       </div>
 
       <div class="ug-subnav" role="tablist" aria-label="Spatial Mapping subsections">
         <button type="button" role="tab" class="ug-subtab" data-sub="timeseries" aria-selected="true" aria-controls="ugSubTs">
-          <span class="n">3.1</span><span class="t"><b>Time series</b><span>Values over the years for a pixel, a region or the whole image</span></span>
+          <span class="n">3.1</span><span class="t"><b>Time series</b><span>Values over the years for a pixel, a region or the whole image, and the maps animated</span></span>
         </button>
         <button type="button" role="tab" class="ug-subtab" data-sub="compare" aria-selected="false" aria-controls="ugSubCmp">
           <span class="n">3.2</span><span class="t"><b>Compare</b><span>The difference between two layers (B &minus; A) on the map</span></span>
@@ -5166,7 +5167,7 @@ a.ug-go.alt:hover{color:var(--navy)}
         <!-- Interactive walkthrough of this subsection (tour "mapping-timeseries" in tour.js) -->
         <div class="gt-launch">
           <span class="gt-pk-ic"><i class="bi bi-signpost-split"></i></span>
-          <div class="t"><b>Interactive walkthrough: your first time series, about 6 minutes</b>
+          <div class="t"><b>Interactive walkthrough: your first time series, about 7 minutes</b>
             <span>Follow a complete analysis on the live workspace using a real example, <b>methane from livestock in MapEIre</b>. Each control is highlighted and explained in turn. Use it yourself, press <b>Do it for me</b> for one step, or press <b>Auto-play</b> to watch every step being performed for you, one after another, to the end. Auto-play waits 1 second on each step by default; raise the <b>Delay</b> on the tour card for more reading time, and press <b>Pause</b> at any moment to take over.</span></div>
           <div class="b">
             <button type="button" class="ug-go" data-tour-start="mapping-timeseries"><i class="bi bi-play-fill"></i>Start the walkthrough</button>
@@ -5202,7 +5203,7 @@ a.ug-go.alt:hover{color:var(--navy)}
         <!-- The walkthrough as text: filled from the tour definition, so the guide and the tour always match -->
         <div class="ug-card">
           <h3 class="ug-card-title"><i class="bi bi-list-ol"></i>Worked example, step by step</h3>
-          <p class="ug-card-lead">The example below uses the MapEIre layer <b>2019 &middot; Agriculture &ndash; Livestock &middot; CH&#8324;</b> and ends with a grid of maps for <b>County Dublin</b>. Read it as a checklist, or press <b>Show me</b> on any step: the walkthrough opens at that step and sets up the earlier ones for you.</p>
+          <p class="ug-card-lead">The example below uses the MapEIre layer <b>2019 &middot; Agriculture &ndash; Livestock &middot; CH&#8324;</b> and ends with a grid of maps for <b>County Dublin</b> and an <b>animation</b> of those maps. Read it as a checklist, or press <b>Show me</b> on any step: the walkthrough opens at that step and sets up the earlier ones for you.</p>
           <div data-tour-outline="mapping-timeseries"><p class="ug-card-lead">Loading the steps&hellip;</p></div>
         </div>
 
@@ -5380,12 +5381,13 @@ a.ug-go.alt:hover{color:var(--navy)}
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugM8">
-              <p>When several layers are overlaid on the graph, only one of them is drawn on the base map at a time, and that map is the one used in the exported image. Choose it in either of two places:</p>
+              <p>When several layers are overlaid on the graph, only one of them is drawn on the base map at a time, and that map is the one used in the exported image. Choose it in any of three places:</p>
               <ol class="ug-list">
                 <li><b>Layers in the plot</b> (below the graph): press <b><i class="bi bi-map"></i> Show on map</b> on the layer you want. The layer on the map is marked with a teal <b><i class="bi bi-check2"></i> On map</b> button and a teal outline.</li>
                 <li><b>Map series</b> (in the <em>Include map</em> options, when <b>Time Series Grid</b> is selected): choose the layer in the list; the one on the map is marked &ldquo;(on the map)&rdquo;.</li>
+                <li><b>Map series</b> of the <b>Animation</b> box (topic 11): choose the layer and press <b>Run</b> or <b>Animated GIF</b>; the layer is put on the map first if it is not there yet.</li>
               </ol>
-              <p>Either way, the dashboard then:</p>
+              <p>In each case, the dashboard then:</p>
               <ul class="ug-list">
                 <li>fills the left panel with the layer&rsquo;s dataset and selections (gas, sector, model, estimate&hellip;), keeping the year or month shown on the map where the layer has it;</li>
                 <li>draws the layer on the base map;</li>
@@ -5404,7 +5406,7 @@ a.ug-go.alt:hover{color:var(--navy)}
           <div class="ug-step" data-step="sm-ts-export">
             <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugM9">
               <span class="ug-step-num">9</span><i class="bi bi-box-arrow-down ug-step-ic" aria-hidden="true"></i>
-              <span class="ug-step-txt"><b>Export the graph, with or without maps</b><span>Image and CSV, a single map or a grid of maps over time.</span></span>
+              <span class="ug-step-txt"><b>Export the graph, with or without maps</b><span>Image and CSV, a single map or a grid of maps over time (animated: topic 11).</span></span>
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugM9">
@@ -5428,13 +5430,7 @@ a.ug-go.alt:hover{color:var(--navy)}
                 <li>Press the image button (it reads <b>JPG</b> when a map is included).</li>
               </ol>
               <p>The details box of the image names the map series and the grid layout. When a region or county is set as the area, every map shows only that region&rsquo;s cells with its boundary.</p>
-              <p><b>Animation</b> (the box under <em>Include map</em>) plays one map series through its time steps:</p>
-              <ol class="ug-list">
-                <li>Open <b>Animation</b> and choose the <b>Map series</b> (one layer of the plot).</li>
-                <li>Set the <b>Time per frame</b> (2 seconds by default) and whether it should <b>Loop</b>.</li>
-                <li>Press <b>Run</b>: the series is shown on the base map and its year (or month) changes frame by frame, with the year shown at the top of the map and the red dot on the graph following it. Every frame keeps the settings of <b>Map style</b> (palette, opacity, value range). <b>Stop</b> puts the map back to the year it showed before.</li>
-                <li>Press <b>Animated GIF</b> to download the animation: each frame is the same image as the map + graph JPG (map, graph with the red dot, details box), shown for the time per frame you set. For a region or county, all frames share one colour scale.</li>
-              </ol>
+              <div class="ug-note"><i class="bi bi-film"></i><span>To show the maps <b>one after another</b> instead of side by side, use the <b>Animation</b> box under <em>Include map</em>: it plays the series on the base map and downloads it as an animated GIF with the same map, graph and details (topic 11).</span></div>
               <div class="ug-actions">
                 <button type="button" class="ug-go" data-go="mapping"><i class="bi bi-box-arrow-up-right"></i>Try it in Spatial Mapping</button>
                 <label class="ug-done"><input type="checkbox">I&rsquo;ve got this</label>
@@ -5482,12 +5478,55 @@ a.ug-go.alt:hover{color:var(--navy)}
               </div>
             </div>
           </div>
+          <!-- 11. Animate a map series -->
+          <div class="ug-step" data-step="sm-ts-anim">
+            <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugM11">
+              <span class="ug-step-num">11</span><i class="bi bi-film ug-step-ic" aria-hidden="true"></i>
+              <span class="ug-step-txt"><b>Animate a map series over time</b><span>Play the maps year by year on the base map, with the graph&rsquo;s red dot following, and download an animated GIF.</span></span>
+              <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
+            </button>
+            <div class="ug-step-body" id="ugM11">
+              <p>The <b>Animation</b> box sits in the graph panel, just below <b>Include map</b> (and its options, when they are open). Click its title to open it. It needs at least one layer in the plot. Tap a control to see what it does:</p>
+              <div class="ug-chips" role="group" aria-label="Animation controls">
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="The layer of the plot whose maps are animated. Exactly one series is animated at a time: the list holds every layer in the plot and starts on the one shown on the map, marked &ldquo;(on the map)&rdquo;. A layer that is not on the map yet is put there when you press Run or Animated GIF."><i class="bi bi-stack"></i>Map series</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="How long each time step stays on screen, from 0.3 to 10 seconds; <b>2 seconds</b> by default. The same time is used on the map and in the downloaded GIF, and the dashboard remembers it in this browser."><i class="bi bi-stopwatch"></i>Time per frame</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Ticked (the default): after the last time step the animation starts again from the first, until you press Stop. Unticked: it stops on the last time step and that map stays on the base map."><i class="bi bi-arrow-repeat"></i>Loop</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Plays the series on the base map: the year (or month) changes frame by frame, a badge at the top of the map shows it with a progress bar, and the red dot on the graph moves to the same time. The line under the buttons counts the frames, for example &ldquo;2008 (9 of 25 annual maps)&rdquo;."><i class="bi bi-play-fill"></i>Run</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Ends the animation and puts the map back to the year (or month) it showed before you pressed Run. Choosing another dataset in step 1 also stops it."><i class="bi bi-stop-fill"></i>Stop</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Downloads the animation as a GIF file. Each frame is the same image as the map + graph JPG of topic 9: the map of that time step (left), the graph with the red dot at that time (top right) and the details box (bottom right), shown for the time per frame you set. The GIF plays in a loop in browsers, PowerPoint and most image viewers."><i class="bi bi-download"></i>Animated GIF</button>
+              </div>
+              <div class="ug-explain" aria-live="polite">Select a control above.</div>
+              <p><b>To play and save an animation:</b></p>
+              <ol class="ug-list">
+                <li>Add the layer to the plot (topic 4), then open <b>Animation</b> below <b>Include map</b>.</li>
+                <li>Choose the <b>Map series</b> if the plot holds more than one layer.</li>
+                <li>Adjust its <b>Map style</b> in the left panel (topic 5): palette, reverse, value filter and opacity.</li>
+                <li>Set the <b>Time per frame</b> and tick or untick <b>Loop</b>.</li>
+                <li>Press <b>Run</b> to watch it on the map; press <b>Stop</b> to end it.</li>
+                <li>Press <b>Animated GIF</b> to save it. A progress bar shows the frames being drawn and then encoded; the message under it gives the number of frames and the file size when it is done.</li>
+              </ol>
+              <p><b>The same settings for every time step.</b> The map keeps the <b>Map style</b> you set for all frames: the colour palette and its direction, the opacity, and the value filter. A filter handle you moved applies to every year; a handle left at its end follows each year&rsquo;s own values, so no cells are hidden by accident. The colour scale is the dataset&rsquo;s own fixed scale (for example 2000&ndash;2024 for EDGAR), so the colours of different years compare directly. When a <b>region or county</b> is the area, every frame of the GIF shows only that region&rsquo;s cells and all frames share <b>one colour scale</b>, fitted to the region over every time step, as in the Time Series Grid.</p>
+              <p><b>What is animated</b> depends on the layer:</p>
+              <ul class="ug-list">
+                <li><b>EDGAR, annual</b>: one frame per year, 2000&ndash;2024 (25 frames).</li>
+                <li><b>EDGAR, monthly</b>: the 12 months of the year chosen for the map in step 2.</li>
+                <li><b>Inverse model</b>: one frame per year of the run (2013&ndash;2024 for the NAME runs).</li>
+                <li><b>MapEIre</b>: its three years, 2015, 2016 and 2019.</li>
+              </ul>
+              <p>The details box of each GIF frame names the animated series and has an <b>Animation</b> line with the number of frames, the period, the time per frame and a reminder that the red dot marks the frame&rsquo;s time.</p>
+              <div class="ug-note"><i class="bi bi-info-circle"></i><span>The GIF is 1600 &times; 720 pixels; the <b>dpi</b> choice next to the image button applies to the PNG and JPG only. A GIF has at most 256 colours per image, which suits maps and graphs well; very smooth colour gradients may show slight banding. A 25-frame EDGAR animation takes a few seconds to prepare and is about 3&nbsp;MB.</span></div>
+              <div class="ug-actions">
+                <button type="button" class="ug-go" data-go="mapping"><i class="bi bi-box-arrow-up-right"></i>Try it in Spatial Mapping</button>
+                <label class="ug-done"><input type="checkbox">I&rsquo;ve got this</label>
+              </div>
+            </div>
+          </div>
         </div><!-- /ug-steps -->
 
         <div class="ug-note" style="margin-top:1.2rem"><i class="bi bi-exclamation-triangle"></i><span><b>Before you interpret the curves:</b> EDGAR cell patterns are modelled from spatial proxies, and its monthly values are annual totals split with sector profiles; inverse-model cell detail mostly reflects the prior, so national or regional totals are the most robust output. Values are mass of each gas, not CO&#8322;-equivalent, so compare series of the same gas.</span></div>
 
         <div class="ug-next">
-          <span><b>Well done!</b> You can now build and overlay time series from the emission maps, choose and style the map of the output, and export it with a grid of maps and their statistics. Next: compare two layers.</span>
+          <span><b>Well done!</b> You can now build and overlay time series from the emission maps, choose and style the map of the output, export it with a grid of maps and their statistics, and animate the maps over time. Next: compare two layers.</span>
           <span class="ug-actions"><button type="button" class="ug-go alt" data-go="mapping"><i class="bi bi-globe-europe-africa"></i>Open Spatial Mapping</button>
           <button type="button" class="ug-go" data-subgo="compare"><i class="bi bi-arrow-right-circle"></i>3.2 Compare</button></span>
         </div>
@@ -6441,7 +6480,7 @@ a.ug-go.alt:hover{color:var(--navy)}
 <script src="/static/explorer/trend/plot-style.js?v=20261128e"></script>
 <script src="/static/explorer/trend/trend-chart.js?v=20261128f"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
-<script src="/static/explorer/tour/tour.js?v=20261127l" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261130a" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261129h" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261129e" defer></script>
