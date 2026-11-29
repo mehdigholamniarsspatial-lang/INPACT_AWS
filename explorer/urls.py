@@ -11,6 +11,7 @@ urlpatterns = [
     path("api/mapeire/layer/", views.mapeire_layer, name="mapeire_layer"),
     path("api/edgar/", views.edgar_catalog, name="edgar_catalog"),
     path("api/edgar/layer/", views.edgar_layer, name="edgar_layer"),
+    path("api/edgar/totals/", views.edgar_totals, name="edgar_totals"),
     path("api/inverse/", views.inverse_catalog, name="inverse_catalog"),
     path("api/inverse/layer/", views.inverse_layer, name="inverse_layer"),
     # Download of the selected map layer: GeoTIFF data or a JPEG map with legend

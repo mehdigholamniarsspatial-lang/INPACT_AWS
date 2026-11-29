@@ -106,3 +106,54 @@ def catalog() -> dict:
     return {k: meta[k] for k in
             ("release", "grid", "years", "gases", "sectors", "national_totals", "source")
             if k in meta} | {"months": MONTHS}
+
+
+_TOTALS_CACHE: Dict[str, dict] = {}
+TOTAL_LEVELS = 64
+
+
+def totals(gas: str) -> Optional[dict]:
+    """
+    Annual emissions of one gas summed over all sectors, for every year, made
+    small for the landing banner's animated map (hero.js): each cell is a level
+    0..TOTAL_LEVELS on a log scale between ``lo`` and ``hi`` (0 = no emission),
+    with the national total per year in tonnes.
+    """
+    meta = load_metadata()
+    if gas not in meta.get("gases", {}):
+        return None
+    with _LOCK:
+        cached = _TOTALS_CACHE.get(gas)
+    if cached is not None:
+        return cached
+    total = None
+    for sector in meta.get("sectors", {}):
+        try:
+            a = _load_grid(gas, sector)["annual"].astype("float64")
+        except OSError:
+            continue
+        total = a if total is None else total + a
+    if total is None:
+        return None
+    pos = total[total > 0]
+    lo = float(np.percentile(pos, 2)) if pos.size else 1.0
+    hi = float(np.percentile(pos, 99.5)) if pos.size else 1.0
+    hi = max(hi, lo * 10)
+    lv = np.clip(np.log(np.maximum(total, lo) / lo) / np.log(hi / lo), 0, 1)
+    levels = np.where(total > 0, 1 + np.round(lv * (TOTAL_LEVELS - 1)), 0).astype(int)
+    out = {
+        "gas": gas,
+        "formula": meta["gases"][gas]["formula"],
+        "years": meta["years"],
+        "grid": meta["grid"],
+        "levels": TOTAL_LEVELS,
+        "lo": float(f"{lo:.3g}"),
+        "hi": float(f"{hi:.3g}"),
+        "unit": f"t {meta['gases'][gas]['formula']} per 0.1° cell per year",
+        "national": [float(f"{v:.4g}") for v in total.sum(axis=1).tolist()],
+        "cells": levels.tolist(),
+        "release": meta.get("release", ""),
+    }
+    with _LOCK:
+        _TOTALS_CACHE[gas] = out
+    return out

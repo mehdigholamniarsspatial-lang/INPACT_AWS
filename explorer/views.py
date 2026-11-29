@@ -274,6 +274,21 @@ def edgar_layer(request):
     return resp
 
 
+def edgar_totals(request):
+    """All years of one gas summed over sectors, as log levels (landing banner map, hero.js)."""
+    gas = (request.GET.get("gas") or "CO2").strip().upper()
+    try:
+        data = edgar.totals(gas)
+    except Exception:
+        logger.exception("Failed to build EDGAR totals for %s", gas)
+        return JsonResponse({"ok": False, "detail": "The EDGAR totals could not be loaded."}, status=500)
+    if data is None:
+        return JsonResponse({"ok": False, "detail": "Unknown EDGAR gas."}, status=404)
+    resp = JsonResponse({"ok": True, **data}, json_dumps_params={"ensure_ascii": False, "separators": (",", ":")})
+    resp["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
 def overlay_catalog(request):
     """The vector overlay layers (Layer Overlay list): names, fields, value ranges, extents."""
     return JsonResponse({"ok": True, **overlays.catalog()}, json_dumps_params={"ensure_ascii": False})

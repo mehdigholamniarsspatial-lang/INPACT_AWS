@@ -68,6 +68,12 @@
       <ellipse cx="0" cy="-6" rx="13" ry="6.5" class="hs-hide"/>
       <path d="M-6 -11c3 2 5 6 3 9-3 1-6-1-7-4zM4 -12c2 3 5 4 7 3l1 4c-3 2-8 1-9-2z" class="hs-patch"/>
       <path d="M12 -9l7-1 3 5-2 3-6 0z" class="hs-head" style="animation-delay:-${(delay * 0.7).toFixed(1)}s"/><path d="M-13 -7c-3 2-3 6-2 9" class="hs-tail"/></g></g></g>`;
+  // Cars on the coast road, both ways: [colour, seconds for the whole road, start offset 0..1, direction]
+  const CARS = [["#E9EEF2", 16, 0, 1], ["#D7564A", 19, .36, 1], ["#3E7CB1", 14.5, .7, 1],
+                ["#F2C14E", 18, .12, -1], ["#5C6670", 21, .5, -1], ["#FFFFFF", 17, .84, -1]];
+  const car = c => `<g class="hs-car" style="--car:${c}"><rect class="hs-body" x="-9" y="-6" width="18" height="7" rx="2"/><rect class="hs-body" x="-5" y="-10" width="10" height="5" rx="2"/>
+      <rect class="hs-glass" x="-3.6" y="-9" width="7.2" height="3" rx="1"/><circle class="hs-wheel" cx="-5" cy="1.2" r="1.9"/><circle class="hs-wheel" cx="5" cy="1.2" r="1.9"/>
+      <circle class="hs-exhaust" cx="-10" cy="-.5" r=".6"/></g>`;
   const tree = (x, y, r) => `<g class="hs-tree"><circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x + r * .8}" cy="${y + r * .25}" r="${r * .75}"/><circle cx="${x - r * .8}" cy="${y + r * .3}" r="${r * .7}"/></g>`;
 
   const scene = `
@@ -108,7 +114,7 @@
       <path d="M0 214C140 198 280 206 420 202S700 196 820 206 1060 222 1200 216 1460 206 1600 214V260H0Z" fill="url(#hsHillB)"/>
       <path class="hs-road" d="M760 260C820 238 900 226 1000 220S1160 210 1240 214"/>
       <path class="hs-road-mid" d="M760 260C820 238 900 226 1000 220S1160 210 1240 214"/>
-      <g class="hs-car"><rect x="-9" y="-6" width="18" height="7" rx="2"/><rect x="-5" y="-10" width="10" height="5" rx="2"/></g>
+      <g class="hs-cars">${CARS.map(c => car(c[0])).join("")}</g>
       ${cow(170, 226, .95, false, 80, 5)}${cow(250, 220, .8, true, 64, 30)}${cow(380, 228, 1, false, 96, 52)}
       ${tree(1270, 210, 13)}${tree(1310, 206, 16)}${tree(1600, 200, 22)}${tree(1560, 210, 15)}
       <!-- the measurement tower is its own element now (hero-ch4.js), so it is always on screen -->
@@ -121,19 +127,31 @@
   const stations = STATIONS.map(([x, y, n], i) =>
     `<g class="hs-st" style="animation-delay:${i * .7}s"><circle class="hs-st-ring" cx="${x}" cy="${y}" r="9"/><circle cx="${x}" cy="${y}" r="3.4"/><title>${n}</title></g>`).join("");
   const holo = `
-    <div class="hs-holo" aria-hidden="true">
+    <div class="hs-holo" role="img">
+      <div class="hs-e-title"><span>EDGAR <b class="hs-e-gas">CO₂</b> emission</span> <b class="hs-e-year">&nbsp;</b></div>
+      <div class="hs-e-stage">
       <div class="hs-orbit"></div><div class="hs-orbit o2"></div>
-      <svg class="hs-map" viewBox="-10 -10 320 413">
+      <svg class="hs-map" viewBox="-10 -10 320 413" aria-hidden="true">
         <defs>
+          <clipPath id="hsIreClip"><path d="${IRELAND}"/></clipPath>
           <linearGradient id="hsIre" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#5BD18B"/><stop offset=".6" stop-color="#1FA37A"/><stop offset="1" stop-color="#0E8C8A"/></linearGradient>
           <pattern id="hsGrid" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0V14" fill="none" stroke="rgba(255,255,255,.28)" stroke-width=".6"/></pattern>
           <filter id="hsGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         </defs>
         <path d="${IRELAND}" class="hs-ire" fill="url(#hsIre)" filter="url(#hsGlow)"/>
-        <path d="${IRELAND}" fill="url(#hsGrid)"/>
+        <g class="hs-cells" clip-path="url(#hsIreClip)"></g>
+        <path d="${IRELAND}" fill="url(#hsGrid)" class="hs-ire-grid"/>
         <path d="${IRELAND}" class="hs-ire-edge"/>
         ${stations}
       </svg>
+      <div class="hs-e-total"></div>
+      </div>
+      <div class="hs-e-legend">
+        <div class="hs-e-bar"></div>
+        <div class="hs-e-ticks"><span class="hs-e-lo"></span><span class="hs-e-unit"></span><span class="hs-e-hi"></span></div>
+      </div>
+      <div class="hs-e-gases" role="group" aria-label="Gas shown on the EDGAR map">
+        <button type="button" data-gas="CO2" aria-pressed="true">CO₂</button><button type="button" data-gas="CH4" aria-pressed="false">CH₄</button></div>
     </div>`;
 
   const shares = [["CO₂", co2, "co2"], ["CH₄", ch4, "ch4"], ["N₂O", n2o, "n2o"]].filter(g => g[1] != null && last);
@@ -162,13 +180,22 @@
   header.prepend(wrap);
   const art = document.createElement("div");
   art.className = "hs-art";
-  art.innerHTML = holo + panel;
+  art.innerHTML = holo;
   inner.appendChild(art);
+  if (panel) header.insertAdjacentHTML("beforeend", panel);    // bottom right, beside the measurement tower (hero.css)
   inner.appendChild(guide);
 
   // The cards line up under the title (its left edge moves with the logo size)
   const text = inner.querySelector(".header-text");
-  const align = () => { if (text) inner.style.setProperty("--hs-text-x", (text.offsetLeft + 22) + "px"); };
+  const funder = inner.querySelector(".brand-funder");
+  const align = () => {
+    if (text) inner.style.setProperty("--hs-text-x", (text.offsetLeft + 22) + "px");
+    // the EDGAR map sits just right of the funder logo (hero.css .hs-placed)
+    if (funder && funder.offsetParent) {
+      art.style.setProperty("--hs-art-x", Math.round(funder.getBoundingClientRect().right - inner.getBoundingClientRect().left + 14) + "px");
+      art.classList.add("hs-placed");
+    }
+  };
   align();
   window.addEventListener("resize", () => { align(); clampAll(); });
   if (window.ResizeObserver && text) new ResizeObserver(align).observe(text);
@@ -302,21 +329,96 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  // The car drives along the coast road
-  const car = wrap.querySelector(".hs-car"), road = wrap.querySelector(".hs-road");
+  // The cars drive along the coast road, both ways (each in its own lane); hero-ch4.js puffs CO2 from their exhausts
+  const carEls = [...wrap.querySelectorAll(".hs-car")], road = wrap.querySelector(".hs-road");
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-  if (car && road && road.getTotalLength) {
+  if (carEls.length && road && road.getTotalLength) {
     const L = road.getTotalLength();
-    let t0 = performance.now();
+    const place = now => carEls.forEach((el, i) => {
+      const [, dur, off, dir] = CARS[i];
+      const f = ((now / 1000) / dur + off) % 1;                        // 0..1 along the trip
+      const near = dir > 0 ? f : 1 - f;                                // 0 at the far end, 1 at the near end
+      const at = L * (1 - near), ahead = Math.min(L, Math.max(0, at - 2 * dir));
+      const p = road.getPointAtLength(at), q = road.getPointAtLength(ahead);
+      let a = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI;
+      const nx = -(q.y - p.y), ny = q.x - p.x, nl = Math.hypot(nx, ny) || 1, lane = 2.1;   // each keeps to its left
+      const s = 0.55 + 0.45 * near, left = Math.cos(a * Math.PI / 180) < 0;
+      if (left) a -= 180;                                              // heading left: mirrored, never upside down
+      el.setAttribute("transform", `translate(${(p.x - nx / nl * lane).toFixed(1)} ${(p.y - 1 - ny / nl * lane).toFixed(1)}) rotate(${a.toFixed(1)}) scale(${(left ? -s : s).toFixed(2)} ${s.toFixed(2)})`);
+    });
+    place(performance.now());
     const step = now => {
-      if (root.classList.contains("hdr-shrinkable")) return;          // banner gone: stop the animation
-      if (!still.matches) {
-        const f = ((now - t0) / 16000) % 1, p = road.getPointAtLength(L * (1 - f)), q = road.getPointAtLength(Math.max(0, L * (1 - f) - 2));
-        const a = Math.atan2(p.y - q.y, p.x - q.x) * 180 / Math.PI;
-        car.setAttribute("transform", `translate(${p.x.toFixed(1)} ${(p.y - 1).toFixed(1)}) rotate(${a.toFixed(1)}) scale(${(0.55 + 0.45 * (1 - f)).toFixed(2)})`);
-      }
+      if (!root.classList.contains("hdr-shrinkable") && !still.matches && !document.hidden) place(now);
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   }
+
+  /* ---------- EDGAR map: Ireland's gridded emissions, one year every 2 seconds ----------
+     /api/edgar/totals/ sends every year of one gas summed over the sectors, each 0.1° cell as a level on a
+     log scale (explorer/edgar.py). Loaded only once the map is on screen (wide banner). */
+  const OUT = { w: -10.4782, e: -5.4308, s: 51.4457, n: 55.3864 };    // lon/lat extent of the outline above (300 x 393)
+  const PX = lon => (lon - OUT.w) / (OUT.e - OUT.w) * 300, PY = lat => (OUT.n - lat) / (OUT.n - OUT.s) * 393;
+  const RAMP = {                                                       // sequential: light = low, dark = high
+    CO2: ["#FFF6D8", "#FDD883", "#F4A04A", "#DC5A32", "#9C2430", "#3A1218", "#0D0D0F"],
+    CH4: ["#FFF6E2", "#FBDCA0", "#F2B35C", "#DE8A2E", "#AE5A18", "#6B3410", "#2E1608"],
+  };
+  const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
+  const rampAt = (stops, t) => {
+    const x = Math.min(.9999, Math.max(0, t)) * (stops.length - 1), i = Math.floor(x), f = x - i;
+    const a = hex(stops[i]), b = hex(stops[i + 1]);
+    return "rgb(" + a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",") + ")";
+  };
+  const short = v => v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + "M" : v >= 1e3 ? (v / 1e3).toFixed(v >= 1e4 ? 0 : 1) + "k" : v.toFixed(v >= 10 ? 0 : 1);
+  const mass = t => t >= 1e6 ? (t / 1e6).toFixed(1) + " Mt" : (t / 1e3).toFixed(0) + " kt";
+  const holoEl = art.querySelector(".hs-holo"), cellsG = art.querySelector(".hs-cells");
+  const yearEl = art.querySelector(".hs-e-year"), gasEl = art.querySelector(".hs-e-gas"), totEl = art.querySelector(".hs-e-total");
+  const E = { gas: "CO2", data: {}, loading: {}, i: 0, rects: null, colours: [] };
+  function buildCells(d) {
+    const g = d.grid, cols = g.cols, res = g.res;
+    cellsG.innerHTML = g.cells.map(idx => {
+      const r = Math.floor(idx / cols), c = idx % cols, lon = g.west + c * res, lat = g.north - r * res;
+      const x = PX(lon), y = PY(lat), w = PX(lon + res) - x, h = PY(lat - res) - y;
+      return `<rect x="${(x - .2).toFixed(1)}" y="${(y - .2).toFixed(1)}" width="${(w + .4).toFixed(1)}" height="${(h + .4).toFixed(1)}"/>`;
+    }).join("");
+    E.rects = [...cellsG.children];
+  }
+  function legend(d) {
+    const stops = RAMP[d.gas] || RAMP.CO2;
+    art.querySelector(".hs-e-bar").style.background = `linear-gradient(90deg,${stops.join(",")})`;
+    art.querySelector(".hs-e-lo").textContent = "≤" + short(d.lo);
+    art.querySelector(".hs-e-hi").textContent = "≥" + short(d.hi);
+    art.querySelector(".hs-e-unit").textContent = `t ${d.formula} / cell / yr`;
+    gasEl.textContent = d.formula;
+    E.colours = Array.from({ length: d.levels + 1 }, (_, k) => k ? rampAt(stops, (k - 1) / (d.levels - 1)) : "rgba(255,255,255,.12)");
+    art.querySelectorAll(".hs-e-gases button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.gas === d.gas)));
+  }
+  function showEdgarYear(i) {
+    const d = E.data[E.gas]; if (!d) return;
+    if (!E.rects || E.rects.length !== d.grid.cells.length) buildCells(d);
+    E.i = (i + d.years.length) % d.years.length;
+    const row = d.cells[E.i];
+    E.rects.forEach((r, k) => { r.style.fill = E.colours[row[k]]; });
+    yearEl.textContent = d.years[E.i];
+    totEl.textContent = `Island of Ireland: ${mass(d.national[E.i])} ${d.formula}`;
+    holoEl.setAttribute("aria-label", `EDGAR ${d.formula} emission map, ${d.years[E.i]}: ${mass(d.national[E.i])} for the island of Ireland`);
+  }
+  function loadGas(gas) {
+    if (E.data[gas]) { E.gas = gas; legend(E.data[gas]); showEdgarYear(still.matches ? -1 : E.i); return; }
+    if (E.loading[gas]) return;
+    E.loading[gas] = true;
+    fetch(`/api/edgar/totals/?gas=${encodeURIComponent(gas)}`).then(r => r.json()).then(d => {
+      if (!d || !d.ok) throw new Error("no data");
+      E.data[gas] = d; E.gas = gas; holoEl.classList.add("hs-e-ready");
+      legend(d); showEdgarYear(still.matches ? -1 : E.i);               // reduced motion: the latest year, still
+    }).catch(() => { holoEl.classList.add("hs-e-none"); }).finally(() => { E.loading[gas] = false; });
+  }
+  art.querySelectorAll(".hs-e-gases button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); loadGas(b.dataset.gas); }));
+  const mapShown = () => !root.classList.contains("hdr-shrinkable") && art.getClientRects().length > 0;
+  setInterval(() => {
+    if (!mapShown() || document.hidden) return;
+    if (!E.data[E.gas]) { loadGas(E.gas); return; }
+    if (!still.matches) showEdgarYear(E.i + 1);
+  }, 2000);
+  if (mapShown()) loadGas(E.gas);
 })();

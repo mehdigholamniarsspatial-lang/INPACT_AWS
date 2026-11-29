@@ -10,7 +10,7 @@ html:not(.hdr-shrinkable):not(.map-standalone){--header-h:0px;--hero-h:290px}
 @media (max-width:767px){ html:not(.hdr-shrinkable):not(.map-standalone){--hero-h:190px} }
 @media (max-width:575px){ html:not(.hdr-shrinkable):not(.map-standalone){--hero-h:156px} }
 
-.hero-scene,.hs-art,.hs-menu{display:none}
+.hero-scene,.hs-art,.hs-menu,.hs-panel{display:none}
 html:not(.hdr-shrinkable):not(.map-standalone) .hero-scene{display:block}
 html:not(.hdr-shrinkable):not(.map-standalone) .hs-art{display:block}
 html:not(.hdr-shrinkable):not(.map-standalone) .hs-menu{display:grid}
@@ -42,7 +42,10 @@ html:not(.hdr-shrinkable):not(.map-standalone) .header-inner{height:100%;align-i
 .hs-tree circle:first-child{fill:#357A33}
 .hs-road{fill:none;stroke:#8C949A;stroke-width:9;stroke-linecap:round}
 .hs-road-mid{fill:none;stroke:#F2F2EE;stroke-width:1.2;stroke-dasharray:10 12}
-.hs-car rect{fill:#E9EEF2;stroke:#7D8A94;stroke-width:.6}
+.hs-car .hs-body{fill:var(--car,#E9EEF2);stroke:#5E6B75;stroke-width:.6}
+.hs-car .hs-glass{fill:#BFDDF0;stroke:none;opacity:.9}
+.hs-car .hs-wheel{fill:#2A2E33}
+.hs-car .hs-exhaust{fill:none}
 .hs-cow .hs-hide{fill:#FAFAF7}
 .hs-cow .hs-patch,.hs-cow .hs-head{fill:#1F2328}
 .hs-cow .hs-leg,.hs-cow .hs-tail{stroke:#1F2328;stroke-width:2;stroke-linecap:round;fill:none}
@@ -157,9 +160,36 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-hint{display:inline-flex}
 @keyframes hsBarIn{from{transform:translateY(-100%)}to{transform:none}}
 
 /* ---------- Glowing map of Ireland + live trend panel ---------- */
-.hs-art{position:absolute;right:215px;top:-12px;width:196px;height:262px;z-index:1;pointer-events:none}
-.hs-holo{position:absolute;inset:0}
+.hs-art{position:absolute;right:215px;top:-18px;width:190px;height:278px;z-index:1;pointer-events:none}
+.hs-holo{position:absolute;inset:0;display:flex;flex-direction:column;align-items:stretch}
+.hs-e-stage{position:relative;flex:1;min-height:0}
 .hs-map{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+/* EDGAR map (hero.js): the year as a title, the cells, a legend and a CO2 | CH4 switch */
+.hs-e-title{display:flex;align-items:baseline;justify-content:center;gap:.35rem;white-space:nowrap;font-size:.7rem;font-weight:800;letter-spacing:.05em;
+  text-transform:uppercase;color:#23405A;text-shadow:0 0 8px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.9)}
+.hs-e-title b{color:#0B2A45}
+.hs-e-year{font-size:1.05rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;min-width:2.6em;text-align:left}
+.hs-cells rect{stroke:none;transition:fill .9s ease}
+.hs-e-ready .hs-ire{opacity:.28}
+.hs-e-ready .hs-ire-grid{opacity:.35}
+.hs-e-ready .hs-st circle{fill:#0E8C8A}
+.hs-e-ready .hs-st .hs-st-ring{fill:none;stroke:#0E8C8A}
+.hs-e-ready .hs-ire-edge{stroke:rgba(11,42,69,.55);stroke-width:1.2}
+.hs-e-total{position:absolute;left:4px;top:2px;font-size:.64rem;font-weight:800;color:#0B2A45;white-space:nowrap;
+  padding:.1rem .4rem;border-radius:999px;background:rgba(255,255,255,.7);box-shadow:0 2px 6px rgba(11,42,69,.12);font-variant-numeric:tabular-nums}
+.hs-e-total:empty{display:none}
+.hs-e-legend{margin:2px 10px 0}
+.hs-e-bar{height:7px;border-radius:4px;border:1px solid rgba(255,255,255,.9);box-shadow:0 1px 3px rgba(11,42,69,.18)}
+.hs-e-ticks{display:flex;justify-content:space-between;gap:.3rem;font-size:.6rem;font-weight:700;color:#3A566D;margin-top:1px;
+  text-shadow:0 0 6px rgba(255,255,255,.95);white-space:nowrap}
+.hs-e-unit{color:#5C6B7A;font-weight:600}
+.hs-holo:not(.hs-e-ready) .hs-e-legend{visibility:hidden}
+.hs-e-gases{position:absolute;left:-6px;bottom:42px;display:flex;flex-direction:column;gap:3px;pointer-events:auto}
+.hs-e-gases button{border:1px solid rgba(255,255,255,.95);border-radius:999px;background:rgba(255,255,255,.5);color:#0B2A45;font:inherit;
+  font-size:.64rem;font-weight:800;padding:.08rem .45rem;cursor:pointer;box-shadow:0 2px 6px rgba(11,42,69,.12)}
+.hs-e-gases button[aria-pressed="true"]{background:#0B2A45;border-color:#0B2A45;color:#fff}
+.hs-e-gases button:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+.hs-holo.hs-e-none .hs-e-gases,.hs-holo.hs-e-none .hs-e-title{display:none}
 .hs-ire{opacity:.92}
 .hs-ire-edge{fill:none;stroke:rgba(255,255,255,.85);stroke-width:1.6}
 .hs-st circle{fill:#FFFFFF}
@@ -167,7 +197,8 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-hint{display:inline-flex}
 .hs-orbit{position:absolute;left:-34%;right:-34%;top:30%;height:46%;border-radius:50%;border:1px solid rgba(255,255,255,.75);
   box-shadow:0 0 14px rgba(255,255,255,.6);transform:rotate(-14deg);animation:hsOrbit 9s ease-in-out infinite}
 .hs-orbit.o2{left:-22%;right:-22%;top:18%;height:70%;border-color:rgba(14,140,138,.35);box-shadow:none;transform:rotate(12deg);animation-delay:-4s}
-.hs-panel{position:absolute;left:70%;bottom:2px;width:236px;padding:.55rem .7rem .5rem;border-radius:12px;
+/* the national panel sits bottom right, just left of the measurement tower (moved off the map, 29 Nov 2026) */
+.hs-panel{position:absolute;right:calc(clamp(16px,2.6vw,48px) + 52px);bottom:10px;z-index:3;width:236px;pointer-events:none;padding:.55rem .7rem .5rem;border-radius:12px;
   background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.95);
   box-shadow:0 10px 24px rgba(11,42,69,.16);color:#0B2A45}
 .hs-p-top{white-space:nowrap;display:flex;justify-content:space-between;gap:.4rem;font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#3A566D}
@@ -175,7 +206,7 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-hint{display:inline-flex}
 .hs-p-v b{font-size:1.05rem;color:#0B2A45}
 .hs-p-v .dn{color:#00843D;font-weight:700}
 .hs-p-v .up{color:#C84B3C;font-weight:700}
-.hs-spark{display:block;width:100%;height:46px}
+.hs-spark{display:block;width:100%;height:34px}
 .hs-bars rect{fill:rgba(14,140,138,.22)}
 .hs-area{fill:rgba(14,140,138,.14)}
 .hs-line{fill:none;stroke:#0E8C8A;stroke-width:2;stroke-linejoin:round;stroke-dasharray:600;stroke-dashoffset:600;animation:hsDraw 2.4s ease-out .4s forwards}
@@ -191,6 +222,7 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-hint{display:inline-flex}
 /* Wide screens: a wider banner, so the cards, the map and its panel each have room */
 @media (min-width:1600px){ html:not(.hdr-shrinkable):not(.map-standalone) .header-inner{max-width:1600px} }
 @media (max-width:1599px){ html:not(.hdr-shrinkable):not(.map-standalone) .hs-art{display:none} }
+@media (min-width:1200px){ html:not(.hdr-shrinkable):not(.map-standalone) .hs-panel{display:block} }
 @media (max-width:1279px){
   html:not(.hdr-shrinkable):not(.map-standalone) .app-title{font-size:1.6rem}
 }
@@ -218,11 +250,12 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-hint{display:inline-flex}
 }
 
 @media (prefers-reduced-motion:reduce){
+  .hs-cells rect{transition:none}
   .hs-blades,.hs-clouds span,.hs-glint,.hs-blink,.hs-map,.hs-st .hs-st-ring,.hs-orbit,.hs-walk,.hs-bob,.hs-cow .hs-head,.hs-cow .hs-tail,.hs-card{animation:none}
   html:not(.hdr-shrinkable):not(.map-standalone) .brand-inpact{animation:none}
   .hs-line{animation:none;stroke-dashoffset:0}
 }
-@media print{ .hero-scene,.hs-art,.hs-menu{display:none!important} }
+@media print{ .hero-scene,.hs-art,.hs-menu,.hs-panel{display:none!important} }
 
 /* ---------- Methane from the farmland to the measurement tower (hero-ch4.js) ---------- */
 .ch4-canvas,.ch4-tower,.ch4-card{display:none}
@@ -247,7 +280,7 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-hint{display:inline-flex}
 .ch4-tower:hover .ch4-lattice,.ch4-tower.open .ch4-lattice{stroke:#0E8C8A}
 @keyframes ch4Pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.2);opacity:0}}
 /* the live reading, beside the inlet */
-.ch4-chip{position:absolute;right:calc(100% + 6px);top:-14px;display:inline-flex;align-items:baseline;gap:.25rem;white-space:nowrap;
+.ch4-chip{position:absolute;right:calc(100% + 6px);top:-14px;display:inline-flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:0 .25rem;width:236px;box-sizing:border-box;white-space:nowrap;
   padding:.22rem .55rem;border-radius:999px;border:1.5px solid rgba(255,255,255,.9);background:rgba(255,255,255,.55);
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:0 6px 14px rgba(11,42,69,.14);
   color:#0B2A45;font-size:.74rem;font-weight:700;transition:background .2s,transform .2s}
@@ -362,4 +395,6 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide:focus-visible{outline:3
 html:not(.hdr-shrinkable):not(.map-standalone) .brand-funder{margin-left:.9rem}
 /* wide screens: the glowing map sits a little further left, clear of the button */
 @media (min-width:1600px){ html:not(.hdr-shrinkable):not(.map-standalone) .hs-art{right:360px} }
+/* hero.js places the map just right of the funder logo (--hs-art-x), clear of the tower reading */
+html:not(.hdr-shrinkable):not(.map-standalone) .hs-art.hs-placed{left:var(--hs-art-x);right:auto}
 @media (max-width:767px){ html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide{margin-top:16px;padding:.35rem .55rem} html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide span{display:none} }
