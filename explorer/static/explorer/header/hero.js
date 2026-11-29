@@ -129,6 +129,7 @@
   const holo = `
     <div class="hs-holo" role="img">
       <div class="hs-e-title"><span>EDGAR <b class="hs-e-gas">CO₂</b> emission</span> <b class="hs-e-year">&nbsp;</b></div>
+      <div class="hs-e-time" aria-hidden="true"><i></i></div>
       <div class="hs-e-stage">
       <div class="hs-orbit"></div><div class="hs-orbit o2"></div>
       <svg class="hs-map" viewBox="-10 -10 320 413" aria-hidden="true">
@@ -151,7 +152,9 @@
         <div class="hs-e-ticks"><span class="hs-e-lo"></span><span class="hs-e-unit"></span><span class="hs-e-hi"></span></div>
       </div>
       <div class="hs-e-gases" role="group" aria-label="Gas shown on the EDGAR map">
-        <button type="button" data-gas="CO2" aria-pressed="true">CO₂</button><button type="button" data-gas="CH4" aria-pressed="false">CH₄</button></div>
+        <button type="button" data-gas="CO2" aria-pressed="true">CO₂</button><button type="button" data-gas="CH4" aria-pressed="false">CH₄</button><button type="button" data-gas="N2O" aria-pressed="false">N₂O</button></div>
+      <div class="hs-e-modes" role="group" aria-label="What the EDGAR map shows">
+        <button type="button" data-mode="change" aria-pressed="true" title="Each cell against its own 2000 value: red = more, blue = less">Change</button><button type="button" data-mode="amount" aria-pressed="false" title="Tonnes per 0.1° cell per year">Amount</button></div>
     </div>`;
 
   const shares = [["CO₂", co2, "co2"], ["CH₄", ch4, "ch4"], ["N₂O", n2o, "n2o"]].filter(g => g[1] != null && last);
@@ -362,7 +365,11 @@
   const RAMP = {                                                       // sequential: light = low, dark = high
     CO2: ["#FFF6D8", "#FDD883", "#F4A04A", "#DC5A32", "#9C2430", "#3A1218", "#0D0D0F"],
     CH4: ["#FFF6E2", "#FBDCA0", "#F2B35C", "#DE8A2E", "#AE5A18", "#6B3410", "#2E1608"],
+    N2O: ["#F7F3FF", "#DCCFF5", "#B9A2E6", "#9273D2", "#6A4BB0", "#432C7E", "#1E1238"],
   };
+  // "Change" view: each cell against its own first-year value (blue = less, red = more). Year-to-year changes
+  // are only a few per cent, too small to see on the amount scale, so this is the view shown first.
+  const DIVERGE = ["#08306B", "#2166AC", "#4393C3", "#92C5DE", "#E9E9E4", "#F4A582", "#D6604D", "#B2182B", "#67001F"];
   const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
   const rampAt = (stops, t) => {
     const x = Math.min(.9999, Math.max(0, t)) * (stops.length - 1), i = Math.floor(x), f = x - i;
@@ -373,7 +380,8 @@
   const mass = t => t >= 1e6 ? (t / 1e6).toFixed(1) + " Mt" : (t / 1e3).toFixed(0) + " kt";
   const holoEl = art.querySelector(".hs-holo"), cellsG = art.querySelector(".hs-cells");
   const yearEl = art.querySelector(".hs-e-year"), gasEl = art.querySelector(".hs-e-gas"), totEl = art.querySelector(".hs-e-total");
-  const E = { gas: "CO2", data: {}, loading: {}, i: 0, rects: null, colours: [] };
+  const E = { gas: "CO2", mode: "change", data: {}, loading: {}, i: 0, rects: null, colours: [], changeColours: [] };
+  const timeFill = art.querySelector(".hs-e-time i");
   function buildCells(d) {
     const g = d.grid, cols = g.cols, res = g.res;
     cellsG.innerHTML = g.cells.map(idx => {
@@ -384,36 +392,50 @@
     E.rects = [...cellsG.children];
   }
   function legend(d) {
-    const stops = RAMP[d.gas] || RAMP.CO2;
-    art.querySelector(".hs-e-bar").style.background = `linear-gradient(90deg,${stops.join(",")})`;
-    art.querySelector(".hs-e-lo").textContent = "≤" + short(d.lo);
-    art.querySelector(".hs-e-hi").textContent = "≥" + short(d.hi);
-    art.querySelector(".hs-e-unit").textContent = `t ${d.formula} / cell / yr`;
+    const stops = RAMP[d.gas] || RAMP.CO2, change = E.mode === "change" && d.change;
+    const pc = v => (v >= 0 ? "+" : "−") + Math.abs(Math.round(v * 100)) + "%";
+    art.querySelector(".hs-e-bar").style.background = `linear-gradient(90deg,${(change ? DIVERGE : stops).join(",")})`;
+    art.querySelector(".hs-e-lo").textContent = change ? "≤" + pc(1 / d.change_cap - 1) : "≤" + short(d.lo);
+    art.querySelector(".hs-e-hi").textContent = change ? "≥" + pc(d.change_cap - 1) : "≥" + short(d.hi);
+    art.querySelector(".hs-e-unit").textContent = change ? `change since ${d.years[0]}` : `t ${d.formula} / cell / yr`;
     gasEl.textContent = d.formula;
     E.colours = Array.from({ length: d.levels + 1 }, (_, k) => k ? rampAt(stops, (k - 1) / (d.levels - 1)) : "rgba(255,255,255,.12)");
+    // square root: a change of a few per cent already shows a clear tint
+    if (d.change) E.changeColours = Array.from({ length: 2 * d.change_levels + 1 }, (_, k) => {
+      const x = k / d.change_levels - 1;                               // -1 .. 1
+      return rampAt(DIVERGE, 0.5 + 0.5 * Math.sign(x) * Math.sqrt(Math.abs(x)));
+    });
+    if (change) art.querySelector(".hs-e-bar").style.background = `linear-gradient(90deg,${E.changeColours.filter((_, k) => k % 4 === 0).join(",")})`;
     art.querySelectorAll(".hs-e-gases button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.gas === d.gas)));
+    art.querySelectorAll(".hs-e-modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === E.mode)));
   }
   function showEdgarYear(i) {
     const d = E.data[E.gas]; if (!d) return;
     if (!E.rects || E.rects.length !== d.grid.cells.length) buildCells(d);
     E.i = (i + d.years.length) % d.years.length;
-    const row = d.cells[E.i];
-    E.rects.forEach((r, k) => { r.style.fill = E.colours[row[k]]; });
+    const row = d.cells[E.i], chg = E.mode === "change" && d.change ? d.change[E.i] : null, off = d.change_levels;
+    E.rects.forEach((r, k) => { r.style.fill = !row[k] ? E.colours[0] : chg ? E.changeColours[chg[k] + off] : E.colours[row[k]]; });
     yearEl.textContent = d.years[E.i];
-    totEl.textContent = `Island of Ireland: ${mass(d.national[E.i])} ${d.formula}`;
+    if (timeFill) timeFill.style.width = (E.i / Math.max(1, d.years.length - 1) * 100).toFixed(1) + "%";
+    const vs = E.i ? ` (${d.national[E.i] >= d.national[0] ? "+" : "−"}${Math.abs(Math.round((d.national[E.i] / d.national[0] - 1) * 100))}% vs ${d.years[0]})` : "";
+    totEl.textContent = `All-island ${mass(d.national[E.i])} ${d.formula}${vs}`;
     holoEl.setAttribute("aria-label", `EDGAR ${d.formula} emission map, ${d.years[E.i]}: ${mass(d.national[E.i])} for the island of Ireland`);
   }
   function loadGas(gas) {
     if (E.data[gas]) { E.gas = gas; legend(E.data[gas]); showEdgarYear(still.matches ? -1 : E.i); return; }
     if (E.loading[gas]) return;
     E.loading[gas] = true;
-    fetch(`/api/edgar/totals/?gas=${encodeURIComponent(gas)}`).then(r => r.json()).then(d => {
+    fetch(`/api/edgar/totals/?gas=${encodeURIComponent(gas)}&v=3`).then(r => r.json()).then(d => {
       if (!d || !d.ok) throw new Error("no data");
       E.data[gas] = d; E.gas = gas; holoEl.classList.add("hs-e-ready");
       legend(d); showEdgarYear(still.matches ? -1 : E.i);               // reduced motion: the latest year, still
     }).catch(() => { holoEl.classList.add("hs-e-none"); }).finally(() => { E.loading[gas] = false; });
   }
   art.querySelectorAll(".hs-e-gases button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); loadGas(b.dataset.gas); }));
+  art.querySelectorAll(".hs-e-modes button").forEach(b => b.addEventListener("click", e => {
+    e.stopPropagation(); E.mode = b.dataset.mode;
+    const d = E.data[E.gas]; if (d) { legend(d); showEdgarYear(E.i); }
+  }));
   const mapShown = () => !root.classList.contains("hdr-shrinkable") && art.getClientRects().length > 0;
   setInterval(() => {
     if (!mapShown() || document.hidden) return;

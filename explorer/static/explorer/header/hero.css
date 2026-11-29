@@ -188,6 +188,15 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-hint{display:inline-flex}
 .hs-e-gases button{border:1px solid rgba(255,255,255,.95);border-radius:999px;background:rgba(255,255,255,.5);color:#0B2A45;font:inherit;
   font-size:.64rem;font-weight:800;padding:.08rem .45rem;cursor:pointer;box-shadow:0 2px 6px rgba(11,42,69,.12)}
 .hs-e-gases button[aria-pressed="true"]{background:#0B2A45;border-color:#0B2A45;color:#fff}
+/* Change | Amount switch (right) and the year timeline under the title */
+.hs-e-modes{position:absolute;right:-6px;bottom:42px;display:flex;flex-direction:column;gap:3px;pointer-events:auto}
+.hs-e-modes button{border:1px solid rgba(255,255,255,.95);border-radius:999px;background:rgba(255,255,255,.5);color:#0B2A45;font:inherit;
+  font-size:.62rem;font-weight:800;padding:.08rem .45rem;cursor:pointer;box-shadow:0 2px 6px rgba(11,42,69,.12)}
+.hs-e-modes button[aria-pressed="true"]{background:#0E8C8A;border-color:#0E8C8A;color:#fff}
+.hs-e-modes button:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+.hs-holo.hs-e-none .hs-e-modes,.hs-holo.hs-e-none .hs-e-time{display:none}
+.hs-e-time{height:4px;margin:2px 28px 0;border-radius:2px;background:rgba(11,42,69,.14);overflow:hidden}
+.hs-e-time i{display:block;height:100%;width:0;background:#0B2A45;border-radius:2px;transition:width .6s ease}
 .hs-e-gases button:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
 .hs-holo.hs-e-none .hs-e-gases,.hs-holo.hs-e-none .hs-e-title{display:none}
 .hs-ire{opacity:.92}
@@ -250,7 +259,7 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-hint{display:inline-flex}
 }
 
 @media (prefers-reduced-motion:reduce){
-  .hs-cells rect{transition:none}
+  .hs-cells rect,.hs-e-time i{transition:none}
   .hs-blades,.hs-clouds span,.hs-glint,.hs-blink,.hs-map,.hs-st .hs-st-ring,.hs-orbit,.hs-walk,.hs-bob,.hs-cow .hs-head,.hs-cow .hs-tail,.hs-card{animation:none}
   html:not(.hdr-shrinkable):not(.map-standalone) .brand-inpact{animation:none}
   .hs-line{animation:none;stroke-dashoffset:0}
