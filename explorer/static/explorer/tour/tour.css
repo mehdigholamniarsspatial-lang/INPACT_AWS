@@ -148,8 +148,47 @@
 .gt-pk-dot::before{content:"";width:8px;height:8px;border-radius:50%;background:#C9D4DD;transition:background .18s,width .18s}
 .gt-pk-dot[aria-current="step"]::before{width:20px;border-radius:4px;background:var(--navy,#0B2A45)}
 .gt-pk-count{font-size:.72rem;font-weight:700;color:#7A8896}
+/* Compact window (3 Dec 2026): about half the area of the first design (680 x 620 px -> 480 x 490 px; the empty progress bar of a tour not started is hidden, so its Start button shows without scrolling).
+   Placed before the phone rules below, so they still apply on small screens. */
+.gt-pk{width:min(480px,100%);height:min(490px,calc(100vh - 32px));border-radius:14px}
+.gt-pk-head{gap:10px;padding:14px 16px 4px}
+.gt-pk-head h2{font-size:1.05rem;margin:0 0 2px}
+.gt-pk-head p{font-size:.76rem;line-height:1.45}
+.gt-pk-head .gt-x{width:26px;height:26px;font-size:.9rem}
+.gt-pk-nav{gap:4px;margin:6px 16px 0;padding:3px;border-radius:10px}
+.gt-pk-tab{gap:6px;font-size:.76rem;padding:5px 6px;border-radius:8px}
+.gt-pk-tab .n{width:18px;height:18px;font-size:.66rem}
+.gt-pk-panel{padding:10px 16px}
+.gt-pk-lead{margin:0 0 8px;font-size:.76rem;line-height:1.45}
+.gt-pk-subs{margin:0 0 8px;padding:3px;border-radius:9px}
+.gt-pk-sub{gap:6px;font-size:.74rem;padding:4px 9px}
+.gt-tc{padding:12px 14px;border-radius:11px}
+.gt-tc-top{gap:10px}
+.gt-tc .gt-pk-ic{width:34px;height:34px;border-radius:9px;font-size:1rem}
+.gt-tc-txt h3{margin:0 0 3px;font-size:.9rem}
+.gt-tc-txt p{font-size:.76rem;line-height:1.45}
+.gt-tc-meta{gap:4px 12px;margin:8px 0 0;font-size:.7rem}
+.gt-badge{padding:2px 8px;font-size:.68rem}
+.gt-tc-prog{margin:8px 0 0}
+.gt-tc-bar{height:4px}
+.gt-tc-prog-lbl{margin-top:4px;font-size:.68rem}
+.gt-tc-btns{gap:6px;margin:10px 0 0}
+.gt-tc-btns .gt-btn{padding:6px 12px}
+/* the Start and Auto-play buttons share a line with the minutes and steps, so they show without scrolling */
+.gt-tc{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center}
+.gt-tc-top{grid-column:1/-1}
+.gt-tc-meta{grid-column:1;grid-row:2}
+.gt-tc-btns{grid-column:2;grid-row:2;margin:8px 0 0;flex-wrap:nowrap}
+.gt-tc-prog{grid-column:1/-1;grid-row:3}
+@media (max-width:600px){ .gt-tc-btns{grid-column:1/-1;grid-row:4} }
+.gt-pk-pager{gap:10px;padding:6px 16px}
+.gt-pk-pager .gt-btn{padding:5px 10px}
+.gt-pk-dot{width:20px;height:20px}
+.gt-pk-dot::before{width:7px;height:7px}
+.gt-pk-dot[aria-current="step"]::before{width:16px}
+.gt-pk-count{font-size:.66rem}
 @media (max-width:600px){
-  .gt-pk{height:calc(100vh - 32px)}
+  .gt-pk{height:min(660px,calc(100vh - 32px))}
   .gt-pk-head{padding:16px 16px 8px}
   .gt-pk-nav{margin:8px 16px 0}
   .gt-pk-tab{flex-direction:column;gap:2px;font-size:.72rem;padding:6px 4px}
@@ -157,8 +196,7 @@
   .gt-pk-tab .s{display:block}
   .gt-pk-panel{padding:16px}
   .gt-tc{padding:16px}
-  .gt-tc-btns{flex-direction:column}
-  .gt-tc-btns .gt-btn{width:100%;justify-content:center;margin-left:0}
+  .gt-tc-btns .gt-btn{flex:1;justify-content:center;margin-left:0}
   .gt-pk-pager{padding:8px 16px;gap:8px}
   .gt-pk-pager .gt-btn span{display:none}
   .gt-pk-subs{display:flex}
@@ -232,11 +270,11 @@
 .gt-play-state{flex:1 1 100%;font-size:.68rem;color:#6B7A88;min-height:1em}
 .gt-card.playing .gt-bar span{background:linear-gradient(90deg,#E8A33D,var(--teal,#0E8C8A))}
 /* welcome window: "Don't show this again" + "Not now" */
-.gt-pk-foot{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:.8rem 1.3rem 1.1rem;border-top:1px solid #E6EBF0;background:#FAFBFC;flex:none}
+.gt-pk-foot{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding:.5rem 1rem .6rem;border-top:1px solid #E6EBF0;background:#FAFBFC;flex:none}
 .gt-pk-foot[hidden],.gt-pk-wel[hidden]{display:none}
 .gt-pk-wel{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;margin-left:auto}
-.gt-pk-guide{display:inline-flex;align-items:center;gap:.45rem;border:0;background:none;padding:.3rem 0;font:inherit;font-size:.86rem;font-weight:700;color:#0A5E5C;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(10,94,92,.35)}
+.gt-pk-guide{display:inline-flex;align-items:center;gap:.45rem;border:0;background:none;padding:.3rem 0;font:inherit;font-size:.76rem;font-weight:700;color:#0A5E5C;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(10,94,92,.35)}
 .gt-pk-guide:hover{text-decoration-color:currentColor}
 .gt-pk-guide:focus-visible{outline:3px solid #E8A33D;outline-offset:2px;border-radius:4px}
-.gt-pk-never{display:inline-flex;align-items:center;gap:.5rem;font-size:.86rem;color:#41505E;cursor:pointer;user-select:none}
+.gt-pk-never{display:inline-flex;align-items:center;gap:.4rem;font-size:.76rem;color:#41505E;cursor:pointer;user-select:none}
 .gt-pk-never input{width:1rem;height:1rem;accent-color:var(--teal,#0E8C8A);cursor:pointer}

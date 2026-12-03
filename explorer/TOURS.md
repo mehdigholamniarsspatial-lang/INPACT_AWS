@@ -13,6 +13,10 @@ tour on a page, with a `subsection` name when a page holds several tours (they g
 summary, icon, minutes and step count come from the tour itself in `TOURS`. To add a tour, define it in `TOURS`,
 then add one line to `PICKER_TOURS`; a tour you forget to list still appears, on the last page.
 
+The window is compact: 480 × 490 px on a computer (about half its first size), at most 660 px tall on a phone. Each tour
+card shows its **Start** and **Auto-play** buttons on the same line as its minutes and steps, so they are visible without
+scrolling; the empty progress bar of a tour not started is hidden. The sizes are in `tour.css` ("Compact window").
+
 The window opens on the page of the tour in progress (the one started last, `inpact.tour.last`, if several are),
 otherwise on page 1. The last sub-tab chosen on a page is remembered (`inpact.tour.pickerSub`).
 

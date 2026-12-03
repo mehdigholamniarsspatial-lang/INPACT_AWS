@@ -2083,7 +2083,7 @@
           <div class="gt-tc-txt"><h3 id="gtTc-${id}">${esc(t.title)}</h3><p>${esc(t.summary)}</p></div>
         </div>
         <div class="gt-tc-meta"><span><i class="bi bi-clock"></i>About ${t.minutes} min</span><span><i class="bi bi-list-ol"></i>${s.n} steps</span>${badge}</div>
-        <div class="gt-tc-prog"><div class="gt-tc-bar" role="progressbar" aria-label="Progress of this tour" aria-valuemin="0" aria-valuemax="${s.n}"
+        <div class="gt-tc-prog"${s.kind === "new" ? " hidden" : ""}><div class="gt-tc-bar" role="progressbar" aria-label="Progress of this tour" aria-valuemin="0" aria-valuemax="${s.n}"
              aria-valuenow="${s.kind === "done" ? s.n : s.at}" aria-valuetext="${progTxt}"><span class="${s.kind}" style="width:${pct}%"></span></div>
           <span class="gt-tc-prog-lbl">${progTxt}</span></div>
         <div class="gt-tc-btns">${main}${auto}</div>
