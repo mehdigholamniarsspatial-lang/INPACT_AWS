@@ -4,8 +4,8 @@
    A step-by-step tour that dims the dashboard, puts a spotlight on the
    control being explained and shows a short professional description in
    a card beside it. Each step can be done by the viewer (the spotlight is
-   a hole, so the real control is usable) or with "Do it for me", which
-   performs the step on the dashboard.
+   a hole, so the real control is usable). The steps build on each other:
+   pressing Next on a step whose task is not done yet performs it first.
 
    Works on the main dashboard (controls in the page and inside the
    Spatial Mapping frame, /map/?embed=1, same origin) and on /map/ opened
@@ -21,8 +21,8 @@
      prepare : async fn(ctx) run before the step is shown (open a section…)
      task    : what the viewer should do (shown with a tick when done)
      done    : fn(ctx) -> true once the step's task is complete
-     auto    : async fn(ctx) that performs the step ("Do it for me")
-     autoLabel, noReplay (not repeated when a tour is started mid-way, e.g. downloads)
+     auto    : async fn(ctx) that performs the step (Next, when not done; Auto-play)
+     noReplay (not repeated when a tour is started mid-way, e.g. downloads)
      skip    : true leaves the step out (kept for later)
 
    Launch: window.inpactTour.start(id, stepIndex), [data-tour-start="id"]
@@ -171,7 +171,7 @@
                  <li><i class="bi bi-check2-circle"></i>Export a grid of maps with the graph</li>
                  <li><i class="bi bi-check2-circle"></i>Animate the maps over time</li>
                </ul>`,
-        tip: `Each step highlights the control to use. Use it yourself, or press <b>Do it for me</b> and the dashboard performs the step for you. Three steps can save a file to your computer.`
+        tip: `Each step highlights the control to use. Use it yourself, or just press <b>Next</b>: a step you have not done is performed for you before the tour moves on. Three steps can save a file to your computer.`
       },
       {
         id: "open", phase: "Getting started", where: "page", pageOnly: true,
@@ -333,7 +333,6 @@
         target: "#msDlGo", place: "right",
         prepare: c => c.openStep("msStep4Btn"),
         task: "Press Download JPEG map (optional).",
-        autoLabel: "Download it for me",
         auto: c => c.click("#msDlGo")
       },
       {
@@ -408,7 +407,6 @@
                <p>The small <b>CSV</b> button beside it downloads the values of every series in the plot.</p>`,
         target: ".ts-export", place: "left",
         task: "Press JPG to download the image (optional).",
-        autoLabel: "Download it for me",
         auto: c => c.click("#tsPng")
       },
       {
@@ -441,7 +439,6 @@
         target: "#tsAnimBody .ts-anim-btns", place: "left",
         prepare: async c => { const h = c.q("#tsAnimToggle"); if (h && h.getAttribute("aria-expanded") !== "true") { h.click(); await sleep(250); } },
         task: "Press Animated GIF to download it (optional).",
-        autoLabel: "Download it for me",
         auto: c => c.click("#tsAnimGif")
       },
       {
@@ -514,7 +511,7 @@
                  <li><i class="bi bi-check2-circle"></i>Download the map</li>
                  <li><i class="bi bi-check2-circle"></i>Find the largest changes and export the statistics</li>
                </ul>`,
-        tip: `Each step highlights the control to use. Use it yourself, or press <b>Do it for me</b>. Two steps can save a file to your computer.`
+        tip: `Each step highlights the control to use. Use it yourself, or just press <b>Next</b>: a step you have not done is performed for you. Two steps can save a file to your computer.`
       },
       {
         id: "open", phase: "Getting started", where: "page", pageOnly: true,
@@ -709,7 +706,6 @@
         target: "#msDlGo", place: "right",
         prepare: c => c.openStep("msStep4Btn"),
         task: "Press Download JPEG map (optional).",
-        autoLabel: "Download it for me",
         auto: c => c.click("#msDlGo")
       },
       {
@@ -759,7 +755,6 @@
         target: "#cmpCsv", place: "top",
         prepare: async c => { await cmpOpenMore(c); const b = c.q("#cmpCsv"); if (b) { revealEl(b); await c.uncover(b); } await sleep(250); },
         task: "Press Download statistics (CSV) (optional).",
-        autoLabel: "Download it for me",
         auto: c => c.click("#cmpCsv")
       },
       {
@@ -865,7 +860,7 @@
                  <li><i class="bi bi-check2-circle"></i>The User Guide, for more detail on every section</li>
                  <li><i class="bi bi-check2-circle"></i>Opening each section, and coming back here</li>
                </ul>`,
-        tip: `Use <kbd>&rarr;</kbd> and <kbd>&larr;</kbd> to move between steps and <kbd>Esc</kbd> to leave. Press <b>Do it for me</b> on any step, or <b>Auto-play</b> to watch the whole tour.`
+        tip: `Use <kbd>&rarr;</kbd> and <kbd>&larr;</kbd> to move between steps and <kbd>Esc</kbd> to leave. Pressing <b>Next</b> performs a step you have not done; <b>Auto-play</b> runs the whole tour.`
       },
       {
         id: "header", phase: "The main page", where: "page", tab: "explorer",
@@ -1181,7 +1176,7 @@
                  <li><i class="bi bi-check2-circle"></i>Switch the sector and watch the policy list follow</li>
                  <li><i class="bi bi-check2-circle"></i>Download the chart (PNG) and the statistics (CSV)</li>
                </ul>`,
-        tip: `Each step highlights the control to use. Use it yourself, press <b>Do it for me</b>, or press <b>Auto-play</b> to watch every step being performed for you. The last two steps can save a file to your computer.`
+        tip: `Each step highlights the control to use. Use it yourself, press <b>Next</b> to have a step you have not done performed for you, or press <b>Auto-play</b> to watch every step being performed for you. The last two steps can save a file to your computer.`
       },
       {
         id: "open", phase: "Getting started", where: "page",
@@ -1425,7 +1420,6 @@
         target: "#trPngBtn", place: "right",
         prepare: async () => { window.scrollTo({ top: 0, behavior: "smooth" }); await sleep(400); },
         task: "Press PNG to download the chart (optional).",
-        autoLabel: "Download it for me",
         auto: () => pClick("#trPngBtn")
       },
       {
@@ -1435,7 +1429,6 @@
                <p><b>Link</b>, beside it, copies an address that reopens this exact analysis, with its gas, sector, breakpoints and policies.</p>`,
         target: "#trCsvBtn", place: "right",
         task: "Press CSV to download the statistics (optional).",
-        autoLabel: "Download it for me",
         auto: () => pClick("#trCsvBtn")
       },
       {
@@ -1496,7 +1489,6 @@
           <button type="button" class="gt-btn ghost" data-a="back"><i class="bi bi-arrow-left"></i>Back</button>
           <span class="gt-sp"></span>
           <span class="gt-extra"></span>
-          <button type="button" class="gt-btn auto" data-a="auto"><i class="bi bi-magic"></i><span>Do it for me</span></button>
           <button type="button" class="gt-btn primary" data-a="next"><span>Next</span><i class="bi bi-arrow-right"></i></button>
         </div>
       </div>`;
@@ -1515,7 +1507,6 @@
     ui.msg = r.querySelector(".gt-msg");
     ui.extra = r.querySelector(".gt-extra");
     ui.back = r.querySelector('[data-a="back"]');
-    ui.auto = r.querySelector('[data-a="auto"]');
     ui.next = r.querySelector('[data-a="next"]');
     ui.playBox = r.querySelector(".gt-play");
     ui.play = r.querySelector('[data-a="play"]');
@@ -1527,8 +1518,7 @@
     r.querySelector(".gt-x").addEventListener("click", () => stop(false));
     // Any button the viewer presses pauses Auto-play
     ui.back.addEventListener("click", () => { stopPlay(); go(st.i - 1); });
-    ui.next.addEventListener("click", () => { stopPlay(); st.i >= st.steps.length - 1 ? stop(true) : go(st.i + 1); });
-    ui.auto.addEventListener("click", () => { stopPlay(); doAuto(); });
+    ui.next.addEventListener("click", () => { stopPlay(); nextStep(); });
     ui.play.addEventListener("click", () => (play.on ? stopPlay() : runPlay()));
     const setDelay = () => {
       const v = delayOf(ui.delay.value);
@@ -1652,10 +1642,10 @@
   }
   function renderTask(step, ok) {
     if (!step.task) { ui.task.innerHTML = ""; ui.next.classList.remove("ready"); return; }
-    ui.task.innerHTML = `<div class="gt-task${ok ? " ok" : ""}"><i class="bi ${ok ? "bi-check-circle-fill" : "bi-hand-index"}" aria-hidden="true"></i><span>${ok ? "Done. Press Next to continue." : esc(step.task)}</span></div>`;
+    const hint = ok ? "" : willAuto(step) ? `<small>Or press <b>Next</b>: the tour does it for you, then moves on.</small>`
+      : step.noReplay ? `<small>Next moves on without saving a file.</small>` : "";
+    ui.task.innerHTML = `<div class="gt-task${ok ? " ok" : ""}"><i class="bi ${ok ? "bi-check-circle-fill" : "bi-hand-index"}" aria-hidden="true"></i><span>${ok ? "Done. Press Next to continue." : esc(step.task)}${hint}</span></div>`;
     ui.next.classList.toggle("ready", ok);
-    if (step.auto && ok && !step.noReplay) ui.auto.hidden = true;
-    else if (step.auto) ui.auto.hidden = false;
   }
 
   function render() {
@@ -1669,12 +1659,8 @@
                        (step.warn ? `<div class="gt-tip warn"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>${step.warn}</span></div>` : "");
     ui.msg.textContent = ""; ui.msg.classList.remove("info");
     ui.back.hidden = st.i === 0;
-    ui.auto.hidden = !step.auto;
-    ui.auto.disabled = false;
-    ui.auto.querySelector("span").textContent = step.autoLabel || "Do it for me";
     const last = st.i === n - 1;
-    ui.next.innerHTML = st.i === 0 ? `<span>Start the tour</span><i class="bi bi-arrow-right"></i>`
-      : last ? `<i class="bi bi-check2"></i><span>Finish</span>` : `<span>Next</span><i class="bi bi-arrow-right"></i>`;
+    ui.next.innerHTML = nextLabel();
     ui.next.classList.remove("ready");
     ui.extra.innerHTML = "";
     (step.finish || []).forEach(a => {
@@ -1702,9 +1688,13 @@
 
   function setBusy(on, label) {
     st.busy = on;
-    ui.next.disabled = on; ui.back.disabled = on; ui.auto.disabled = on;
-    if (on) ui.auto.innerHTML = `<span class="spin" aria-hidden="true"></span><span>${esc(label || "Working…")}</span>`;
-    else ui.auto.innerHTML = `<i class="bi bi-magic"></i><span>${esc((st.steps[st.i] || {}).autoLabel || "Do it for me")}</span>`;
+    ui.next.disabled = on; ui.back.disabled = on;
+    ui.next.innerHTML = on ? `<span class="spin" aria-hidden="true"></span><span>${esc(label || "Working…")}</span>` : nextLabel();
+  }
+  function nextLabel() {
+    const n = st.steps.length;
+    return st.i === 0 ? `<span>Start the tour</span><i class="bi bi-arrow-right"></i>`
+      : st.i === n - 1 ? `<i class="bi bi-check2"></i><span>Finish</span>` : `<span>Next</span><i class="bi bi-arrow-right"></i>`;
   }
 
   // Tours of one analysis (requireTs, or requireMode: "compare"): switch it back on if it was closed
@@ -1769,25 +1759,23 @@
     if (!st.tour || st.busy) return;
     i = Math.max(0, Math.min(st.steps.length - 1, i));
     const gen = ++st.gen;
-    st.i = i;
+    st.i = i; st.failedAt = -1;
     store.set(STORE_POS, Object.assign(store.get(STORE_POS, {}), { [st.id]: i }));
     const step = st.steps[i];
     render();
     setBusy(true, "Preparing…");
-    ui.auto.hidden = false;
     try { await prepareStep(step); }
     catch (e) { if (gen === st.gen) { ui.msg.classList.remove("info"); ui.msg.textContent = e.message || String(e); } }
     if (gen !== st.gen) return;
     setBusy(false);
-    ui.auto.hidden = !step.auto;
     st.doneNow = null; checkDone();
     st.last = "";
     ui.next.focus({ preventScroll: true });
   }
 
-  // Perform one step's action ("Do it for me"); false when it failed (the message is shown)
-  async function runAuto(step) {
-    setBusy(true);
+  // Perform one step's action; false when it failed (the message is shown)
+  async function runAuto(step, label) {
+    setBusy(true, label);
     ui.msg.textContent = ""; ui.msg.classList.remove("info");
     let ok = true;
     try {
@@ -1799,13 +1787,30 @@
     st.doneNow = null; checkDone();
     return ok;
   }
-  async function doAuto() {
-    const step = st.steps[st.i];
-    if (!step || !step.auto || st.busy) return;
-    const ok = await runAuto(step);
-    // Steps without a "done" check (downloads) move on by themselves once performed
-    if (!step.done && ok && st.i < st.steps.length - 1) setTimeout(() => go(st.i + 1), 700);
-    else ui.next.focus({ preventScroll: true });
+  // Would Next perform this step? When it has an action and its task is not done yet.
+  // Downloads (noReplay) are left to the viewer: Next does not save files.
+  function willAuto(step) {
+    if (!step || !step.auto || step.noReplay || st.failedAt === st.i) return false;
+    try { return step.done ? !step.done(ctx) : true; } catch (e) { return true; }
+  }
+  // Next: the steps build on each other, so a step not done by the viewer is performed first
+  async function nextStep() {
+    if (!st.tour || st.busy) return;
+    const step = st.steps[st.i], at = st.i;
+    if (willAuto(step)) {
+      if (!await runAuto(step, "Doing this step…")) {
+        st.failedAt = at;                                  // pressing Next again moves on without it
+        ui.msg.textContent += " Press Next again to continue without this step.";
+        ui.next.focus({ preventScroll: true });
+        return;
+      }
+      setBusy(true);                                       // let the result be seen; no second press meanwhile
+      ui.next.innerHTML = `<i class="bi bi-check2"></i><span>Done</span>`;
+      await sleep(450);
+      setBusy(false);
+      if (!st.tour || st.i !== at) return;
+    }
+    st.i >= st.steps.length - 1 ? stop(true) : go(st.i + 1);
   }
 
   /* ---------- Auto-play: every remaining step in turn, to the end ----------
