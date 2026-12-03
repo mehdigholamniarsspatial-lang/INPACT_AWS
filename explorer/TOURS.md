@@ -5,6 +5,19 @@ All tours live in **`explorer/static/explorer/tour/tour.js`**, in the `TOURS` ob
 lists in the User Guide (3.1 for Spatial Mapping, chapter 4 for Trend Analysis) are built from the same steps,
 so editing a step here updates both the tour and the guide.
 
+## The Spatial Mapping Compare tour (`TOURS["mapping-compare"]`)
+
+20 steps. Example: methane in 2024 from two inverse models, layer A = ELRIS and layer B = InTEM (both FLEXPART,
+Posterior). The example values are constants just above the tour: `CMP_A` and `CMP_B` (drop-down id → value),
+`CMP_HIDE` (the % of cells hidden by the reverse filter) and `CMP_OPACITY`. The step texts quote this pair's results
+(about 666 against 531 Gg, Pearson r about 0.90): check them if you change the example.
+
+`requireMode: "compare"` keeps the Compare analysis on during the map steps, as `requireTs` does for the time
+series tour; the step that switches it on has `noKeep: true`. On medium and small screens the results panel sits
+below the map, under the map's left panel: the results steps call `c.uncover(el)` to fold the left panel away,
+and `c.openStep(...)` opens it again for the left-panel steps. The floating help button in Spatial Mapping starts
+this tour when Compare is on, and the time series tour otherwise.
+
 ## The Explorer Dashboard overview (`TOURS["dashboard"]`)
 
 28 steps that walk through every section of the Explorer page. The pattern for each section is the same: a step
