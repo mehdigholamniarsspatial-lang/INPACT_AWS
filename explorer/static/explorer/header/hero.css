@@ -392,7 +392,7 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-cow,html:not(.hdr-shrinkable)
 .ch4-t-tipbg{fill:#0B2A45}
 .ch4-t-tip{font-size:10px;font-weight:700;fill:#fff;font-family:inherit}
 
-/* ---------- User Guide button, just left of the funder logo (hero.js) ---------- */
+/* ---------- Guided tours button, just left of the funder logo (hero.js) ---------- */
 .hs-guide{display:none}
 html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide{display:inline-flex;align-items:center;gap:.4rem;align-self:flex-start;margin:44px 0 0 auto;position:relative;z-index:4;
   border:1.5px solid rgba(255,255,255,.9);border-radius:999px;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
@@ -406,4 +406,31 @@ html:not(.hdr-shrinkable):not(.map-standalone) .brand-funder{margin-left:.9rem}
 @media (min-width:1600px){ html:not(.hdr-shrinkable):not(.map-standalone) .hs-art{right:360px} }
 /* hero.js places the map just right of the funder logo (--hs-art-x), clear of the tower reading */
 html:not(.hdr-shrinkable):not(.map-standalone) .hs-art.hs-placed{left:var(--hs-art-x);right:auto}
-@media (max-width:767px){ html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide{margin-top:16px;padding:.35rem .55rem} html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide span{display:none} }
+@media (max-width:767px){ html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide{margin-top:16px;padding:.35rem .55rem} html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide .hs-guide-l{display:none} }
+
+/* Red halo: a soft light that travels slowly round the edge of the Guided tours button.
+   Tweak here:  --halo-color     colour of the light (a muted red)
+                --halo-intensity opacity of the halo, 0–1 (softer: .3, stronger: .7)
+                --halo-speed     time for one turn (slower: 7s, faster: 3s)
+                --halo-width     thickness of the ring of light
+                --halo-blur      softness of its edges (sharper: 1px, softer: 5px)
+                --halo-spread    how far it sits outside the button
+   Built from three layers so that only transform is animated: .hs-halo blurs, .hs-halo-ring cuts out a ring the
+   shape of the button (mask), and its ::before, a large conic gradient, turns inside it. It is placed behind the
+   button with a negative z-index and absolute position, so the layout and the icon are unchanged. */
+.hs-guide{--halo-color:rgb(220,38,38);--halo-intensity:.55;--halo-speed:5s;--halo-width:4px;--halo-blur:2.5px;--halo-spread:5px;white-space:nowrap}
+.hs-halo{position:absolute;inset:calc(-1 * var(--halo-spread));border-radius:999px;pointer-events:none;z-index:-1;
+  filter:blur(var(--halo-blur));opacity:var(--halo-intensity);transition:opacity .4s ease}
+.hs-halo-ring{position:absolute;inset:0;border-radius:inherit;overflow:hidden;padding:var(--halo-width);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.hs-halo-ring::before{content:"";position:absolute;left:50%;top:50%;width:max(220%,160px);aspect-ratio:1;translate:-50% -50%;
+  background:conic-gradient(from 0deg,transparent 0deg,var(--halo-color) 50deg,transparent 120deg,transparent 180deg,var(--halo-color) 230deg,transparent 300deg);
+  animation:hs-halo-turn var(--halo-speed) linear infinite;will-change:transform}
+@keyframes hs-halo-turn{to{transform:rotate(1turn)}}
+/* hover or keyboard focus: the light stops where it is and brightens a little; after a press it stays still and faint */
+.hs-guide:hover .hs-halo-ring::before,.hs-guide:focus-visible .hs-halo-ring::before,.hs-guide.hs-calm .hs-halo-ring::before{animation-play-state:paused}
+.hs-guide:hover .hs-halo,.hs-guide:focus-visible .hs-halo{opacity:calc(var(--halo-intensity) + .2)}
+.hs-guide.hs-calm .hs-halo{opacity:calc(var(--halo-intensity) * .5)}
+/* reduced motion: a still ring, the same colour, no movement */
+@media (prefers-reduced-motion:reduce){ .hs-halo-ring::before{animation:none;background:var(--halo-color);opacity:.55} }

@@ -166,15 +166,20 @@
       <div class="hs-p-legend">${shares.map(([n, v, c]) => `<span><i class="${c}"></i>${n} ${Math.round(v / last[1] * 100)}%</span>`).join("")}</div>
     </div>` : "";
 
-  /* ---------- User Guide button (top right of the banner) ----------
+  /* ---------- Guided tours button (top right of the banner) ----------
      27 Nov 2026: the menu cards were removed from the banner; on this first page the title bar of each
-     panel now opens its section (sections.js), and Guided tours are offered in a welcome window (tour.js). */
+     panel now opens its section (sections.js).
+     3 Dec 2026: this button opens the Guided tours window (data-tour-picker, handled by tour.js; it was the
+     User Guide button, which stays in the menu). A soft red light travels round its edge (.hs-halo, hero.css)
+     until it is pressed; then the halo stays still. */
   const guide = document.createElement("button");
   guide.type = "button";
   guide.className = "hs-guide";
-  guide.innerHTML = `<i class="bi bi-book" aria-hidden="true"></i><span>User Guide</span>`;
-  guide.title = "Open the User Guide: chapters, videos and guided tours";
-  guide.addEventListener("click", () => { if (typeof window.activateTab === "function") window.activateTab("guide"); });
+  guide.setAttribute("data-tour-picker", "");
+  guide.innerHTML = `<span class="hs-halo" aria-hidden="true"><span class="hs-halo-ring"></span></span><i class="bi bi-signpost-split" aria-hidden="true"></i><span class="hs-guide-l">Guided tours</span>`;
+  guide.title = "Take a guided tour of the dashboard";
+  guide.setAttribute("aria-label", "Guided tours: interactive step-by-step walkthroughs of the dashboard");
+  guide.addEventListener("click", () => guide.classList.add("hs-calm"));
   const nav = document.createElement("div");      // no menu cards any more: kept empty, so the drag code below moves only the logo
 
   const wrap = document.createElement("div");

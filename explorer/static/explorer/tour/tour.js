@@ -141,7 +141,7 @@
     if (!root.classList.contains("hdr-shrinkable")) { window.scrollTo({ top: 0, behavior: "smooth" }); await sleep(450); return; }
     if (!railOn() && typeof window.showMainMenu === "function") { window.showMainMenu(false); await sleep(350); }
   }
-  const menuItem = tab => [tab === "guide" ? ".hs-guide" : `.panel-head[data-go-section="${tab}"]`, `#mainMenu .tab-btn[data-tab="${tab}"]`];
+  const menuItem = tab => [`.panel-head[data-go-section="${tab}"]`, `#mainMenu .tab-btn[data-tab="${tab}"]`];
 
   /* =====================================================================
      TOURS
@@ -1074,14 +1074,15 @@
       {
         id: "guide", phase: "Help", where: "page", tab: "explorer",
         title: "The User Guide",
-        summary: "The User Guide, at the top right of the header, explains every section of the dashboard in more detail. Open it.",
-        text: `<p>This tour gave you the overview. For more detail on any section, open the <b>User Guide</b>, at the top right of the header.</p>
-               <p>Press <b>User Guide</b> to open it.</p>`,
-        target: ".app-header .hs-guide", place: "bottom",
-        prepare: exTop,
-        task: "Press User Guide.",
+        summary: "The User Guide, in the menu, explains every section of the dashboard in more detail. Open it.",
+        text: `<p>This tour gave you the overview. For more detail on any section, open the <b>User Guide</b>: from <b>User Guide</b> in the menu, or from <b>Open the User Guide</b> at the bottom of the <b>Guided tours</b> window (the button with the red light at the top right of the header).</p>
+               <p>Open it now, or press <b>Next</b> and the tour opens it for you.</p>`,
+        target: () => { const t = document.querySelector(`#mainMenu .tab-btn[data-tab="guide"]`); return t && t.getBoundingClientRect().width ? t : null; },
+        place: menuSide,
+        prepare: async () => { await exTop(); await menuPrep(); },
+        task: "Open the User Guide.",
         done: () => tabActive("guide"),
-        auto: async () => { await pClick(".app-header .hs-guide"); await waitFor(() => tabActive("guide"), 5000); window.scrollTo({ top: 0 }); await sleep(400); }
+        auto: async () => { window.activateTab("guide"); await waitFor(() => tabActive("guide"), 5000); window.scrollTo({ top: 0 }); await sleep(400); }
       },
       {
         id: "guidelook", phase: "Help", where: "page", tab: "guide",
@@ -1093,7 +1094,7 @@
         prepare: async () => { window.scrollTo({ top: 0 }); await sleep(200); }
       },
       homeStep("home6", "Help",
-        `<p>Return to the main page with <b>Explorer Dashboard</b>. The User Guide is always one click away in the header.</p>`),
+        `<p>Return to the main page with <b>Explorer Dashboard</b>. The User Guide is always one click away in the menu.</p>`),
       {
         id: "finish", phase: "Done",
         title: "You are ready to explore",
@@ -2047,13 +2048,21 @@
               <span class="gt-pk-count" aria-live="polite"></span></div>
             <button type="button" class="gt-btn ghost gt-pk-next"><span>Next</span><i class="bi bi-chevron-right"></i></button>
           </div>
-          <div class="gt-pk-foot" hidden>
-            <label class="gt-pk-never"><input type="checkbox"> Don&rsquo;t show this again</label>
-            <button type="button" class="gt-btn ghost gt-pk-later">Not now</button>
+          <div class="gt-pk-foot">
+            <button type="button" class="gt-pk-guide"><i class="bi bi-book" aria-hidden="true"></i>Open the User Guide</button>
+            <span class="gt-pk-wel">
+              <label class="gt-pk-never"><input type="checkbox"> Don&rsquo;t show this again</label>
+              <button type="button" class="gt-btn ghost gt-pk-later">Not now</button></span>
           </div></div>`;
       document.body.appendChild(p);
       p.addEventListener("click", e => {
         if (e.target === p || e.target.closest(".gt-x") || e.target.closest(".gt-pk-later")) { closePicker(); return; }
+        if (e.target.closest(".gt-pk-guide")) {                 // the User Guide: chapters, videos, worked examples
+          closePicker();
+          if (!STANDALONE && typeof window.activateTab === "function") { window.activateTab("guide"); window.scrollTo({ top: 0 }); }
+          else location.href = "/#guide";
+          return;
+        }
         const go = e.target.closest(".gt-pk-tab, .gt-pk-dot");
         if (go) { renderPkPage(+go.dataset.page); return; }
         if (e.target.closest(".gt-pk-prev")) { renderPkPage(pk.page - 1); return; }
@@ -2077,9 +2086,9 @@
     ui.picker.dataset.welcome = welcome ? "1" : "";
     ui.picker.querySelector("#gtPkTitle").textContent = welcome ? "Welcome to the INPACT Explorer" : "Guided tours";
     ui.picker.querySelector(".gt-pk-intro").textContent = welcome
-      ? "New here? A guided tour shows you around the dashboard step by step, using its real controls. You can open the tours again at any time from the User Guide or the left-hand menu."
-      : "Interactive walkthroughs that show you the real controls of the dashboard, explain each one and can perform the steps for you. Leave at any time; your place is remembered.";
-    ui.picker.querySelector(".gt-pk-foot").hidden = !welcome;
+      ? "New here? A guided tour shows you around the dashboard step by step, using its real controls. You can open the tours again at any time with the Guided tours button at the top right, or from the User Guide."
+      : "Interactive walkthroughs that show you the real controls of the dashboard and explain each one. Do each step yourself, or press Next and the tour does it for you. Leave at any time; your place is remembered.";
+    ui.picker.querySelector(".gt-pk-wel").hidden = !welcome;
     ui.picker.querySelector(".gt-pk-never input").checked = false;
     // First page: the one holding the tour in progress (the one started last if several), else page 1
     let page = 0;
