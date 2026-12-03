@@ -42,16 +42,11 @@
   // ".v3": the default delay became 5 s (3 Dec 2026, a calmer Auto-play), so an earlier saved value does not carry over
   const PLAY_DELAY = 5;
   const STORE_DELAY = "inpact.tour.delay.v3", STORE_DL = "inpact.tour.playDownloads";
-  /* Calm step changes (3 Dec 2026): the card fades out, the highlight glides to the next control, then the new card
-     fades in. Auto-play uses the slower timings and gives each step time to be read (readSecs). Values in ms. */
-  const SWAP = { out: 260, in: 320, playOut: 520, playIn: 650, maxHidden: 900 };
+  /* Soft step changes: the card fades out, the highlight glides to the next control, then the new card fades in.
+     In Auto-play the change from one card to the next takes one second (0.5 s out + 0.5 s in, matching .gt-slow
+     in tour.css). Each step then stays for the Delay only (no extra reading time, 4 Dec 2026). Values in ms. */
+  const SWAP = { out: 260, in: 320, playOut: 500, playIn: 500, maxHidden: 900 };
   const calmMotion = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // Auto-play: seconds a step stays on screen before it is performed: the Delay, or longer for a long text
-  // (about 4 words a second), but never more than 6 s beyond the Delay
-  const readSecs = step => {
-    const words = ((step.title || "") + " " + (step.text || "") + " " + (step.tip || "")).replace(/<[^>]+>|&[a-z#0-9]+;/gi, " ").split(/\s+/).filter(Boolean).length;
-    return Math.max(play.delay, Math.min(play.delay + 6, Math.round(words / 4)));
-  };
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function waitFor(fn, timeout = 9000, every = 120) {
@@ -1558,7 +1553,7 @@
           <button type="button" class="gt-btn primary" data-a="next" title="Next step (→)"><span>Next</span><i class="bi bi-arrow-right"></i></button>
         </div>
         <div class="gt-play" hidden>
-          <label class="gt-delay" title="The shortest time each step stays on screen before and after it is performed; long steps are given more time to read">Delay
+          <label class="gt-delay" title="How long each step stays on screen before and after it is performed">Delay
             <input type="number" min="1" max="30" step="1" value="5" inputmode="numeric" aria-label="Delay for each step, in seconds"><span>s</span></label>
           <label class="gt-dlopt" title="Also save the JPEG map and the exported image while auto-playing"><input type="checkbox">Include downloads</label>
           <span class="gt-play-state" aria-live="polite"></span>
@@ -1941,8 +1936,8 @@
         let done = false;
         try { done = step.done ? !!step.done(ctx) : false; } catch (e) { done = false; }
         const acts = step.auto && !done && !step.opensPage && (!step.noReplay || play.dl);
-        // time to read the step first, then its action, then time to see the result
-        if (!await playWait(readSecs(step) * 1000, t, acts ? "Reading time · the tour performs this step" : "Reading time · next step")) break;
+        // the Delay first, then the step's action, then the Delay again to see the result
+        if (!await playWait(play.delay * 1000, t, acts ? "Next action" : "Next step")) break;
         if (acts) {
           ui.playState.textContent = "Performing this step…";
           if (!await runAuto(step)) break;                 // an error stops Auto-play; its message stays
@@ -1971,7 +1966,7 @@
     ui.play.disabled = last && !play.on;
     ui.card.classList.toggle("playing", play.on);
     ui.root.classList.toggle("gt-slow", play.on);
-    if (!play.on) ui.playState.textContent = last ? "" : "Auto-play: at least " + play.delay + " s a step, more for long ones";
+    if (!play.on) ui.playState.textContent = last ? "" : "Auto-play: " + play.delay + " s a step";
   }
 
   // Starting part-way through: perform the earlier steps so the workspace is ready

@@ -136,13 +136,14 @@ settings (Delay, Include downloads, status) in a slim line under them (`.gt-play
 ## Auto-play
 
 The **Auto-play** button on the tour card (and on the User Guide and *Guided tours* launchers, via
-`data-tour-autoplay`) runs the rest of the tour by itself, at a calm pace. For each step it gives time to read the
-card: **Delay** seconds (5 s by default, 1–30 s in steps of 1 s, remembered in the browser), or longer for a long text
-(about 4 words a second, at most 6 s beyond the Delay: `readSecs`). It then performs the step's `auto` action if the step
-is not already `done`, waits **Delay** again so the result can be seen, then moves to the next step, until the last card.
+`data-tour-autoplay`) runs the rest of the tour by itself. Each step stays on screen for **Delay** seconds (5 s by
+default, 1–30 s in steps of 1 s, remembered in the browser), whatever the length of its text. It then performs the step's
+`auto` action if the step is not already `done`, waits **Delay** again so the result can be seen, then moves to the next
+step, until the last card.
 
-Between steps the card fades out, the highlight glides to the next control and the new card fades in. The timings are
-`SWAP` in `tour.js` (ms; Auto-play uses the slower `playOut`/`playIn`) and the `.gt-swap` and `.gt-slow` rules in
+Between steps the card fades out, the highlight glides to the next control and the new card fades in: in Auto-play the
+change from one card to the next takes one second (0.5 s out, 0.5 s in). The timings are
+`SWAP` in `tour.js` (ms; Auto-play uses `playOut`/`playIn`) and the `.gt-swap` and `.gt-slow` rules in
 `tour.css`. With reduced motion set in the system, there is no fade.
 
 * Steps without `auto` are only shown for the delay.
