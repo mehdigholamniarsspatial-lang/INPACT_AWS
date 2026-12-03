@@ -5,6 +5,21 @@ All tours live in **`explorer/static/explorer/tour/tour.js`**, in the `TOURS` ob
 lists in the User Guide (3.1 for Spatial Mapping, chapter 4 for Trend Analysis) are built from the same steps,
 so editing a step here updates both the tour and the guide.
 
+## The Explorer Dashboard overview (`TOURS["dashboard"]`)
+
+27 steps that walk through every section of the Explorer page. The pattern for each section is the same: a step
+explains the panel and opens it with its **Open …** button, the next step shows the opened page, and a
+`homeStep(...)` step returns to the dashboard with the **Explorer Dashboard** menu tab. To add a section, copy
+one of those three-step groups and change the panel label (`exPanel("Datasets")` uses the panel's `aria-label`).
+
+Example values used: Sector Explorer CO₂ · Energy Industries, Inventory CH₄, years 2009–2030, International and
+EU policies off, map EDGAR · CH4 · AGRICULTURE · 2022 · opacity 40, the "EU Emissions Trading System" roadmap
+item, and the MapEIre card in Datasets. The last step runs `resetExplorer()`, which puts the filters back to their
+defaults. The Feedback panel is only described, because it is behind an access code.
+
+Helpers just above the tour: `exPanel(label)`, `openHead(label)` (clicks the panel's **Open** button),
+`setYears(a, b)`, `setPol(value, on)`, `radio(id)`, `goHome()` and `resetExplorer()`.
+
 ## The Trend Analysis tour (`TOURS["trend"]`)
 
 Example: CO₂ · Agriculture/Forestry fuel combustion (step 4), then CO₂ · Energy Industries (step 17). The
