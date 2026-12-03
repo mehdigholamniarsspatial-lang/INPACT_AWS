@@ -4735,6 +4735,7 @@ a.ug-go.alt:hover{color:var(--navy)}
         <div class="b">
           <button type="button" class="ug-go" data-tour-start="dashboard"><i class="bi bi-compass"></i>Dashboard basics (1 min)</button>
           <button type="button" class="ug-go alt" data-tour-start="mapping-timeseries"><i class="bi bi-graph-up"></i>Spatial Mapping time series</button>
+          <button type="button" class="ug-go alt" data-tour-start="trend"><i class="bi bi-activity"></i>Trend Analysis</button>
         </div>
       </div>
 
@@ -5919,6 +5920,24 @@ a.ug-go.alt:hover{color:var(--navy)}
         </div>
       </div>
 
+      <!-- Interactive walkthrough of this chapter (tour "trend" in tour.js) -->
+      <div class="gt-launch">
+        <span class="gt-pk-ic"><i class="bi bi-signpost-split"></i></span>
+        <div class="t"><b>Interactive walkthrough: a complete trend analysis, about 8 minutes</b>
+          <span>Follow a real example on the live dashboard, <b>CO&#8322; from Energy Industries</b>: detect breakpoints automatically and by hand, adjust and edit the chart, overlay climate policies, switch the gas to see the policy list follow, and export the chart and statistics. Use each control yourself, press <b>Do it for me</b> for one step, or press <b>Auto-play</b> to watch every step being performed for you. Raise the <b>Delay</b> on the tour card for more reading time, and press <b>Pause</b> at any moment to take over.</span></div>
+        <div class="b">
+          <button type="button" class="ug-go" data-tour-start="trend"><i class="bi bi-play-fill"></i>Start the walkthrough</button>
+          <button type="button" class="ug-go alt" data-tour-start="trend" data-tour-autoplay><i class="bi bi-play-circle"></i>Auto-play it</button>
+        </div>
+      </div>
+
+      <!-- The walkthrough as text: filled from the tour definition, so the guide and the tour always match -->
+      <div class="ug-card">
+        <h3 class="ug-card-title"><i class="bi bi-list-ol"></i>Worked example, step by step</h3>
+        <p class="ug-card-lead">The example analyses <b>CO&#8322; &middot; Energy Industries</b>, then switches to <b>CH&#8324;</b>. Read it as a checklist, or press <b>Show me</b> on any step: the walkthrough opens at that step and sets up the earlier ones for you.</p>
+        <div data-tour-outline="trend"><p class="ug-card-lead">Loading the steps&hellip;</p></div>
+      </div>
+
       <!-- Layout -->
       <div class="ug-card">
         <h3 class="ug-card-title"><i class="bi bi-layout-three-columns"></i>The screen at a glance</h3>
@@ -6478,9 +6497,9 @@ a.ug-go.alt:hover{color:var(--navy)}
 <script src="/static/explorer/trend/stats.js"></script>
 <script src="/static/explorer/anim/gifenc.js?v=20261129a"></script>
 <script src="/static/explorer/trend/plot-style.js?v=20261128e"></script>
-<script src="/static/explorer/trend/trend-chart.js?v=20261128f"></script>
+<script src="/static/explorer/trend/trend-chart.js?v=20261203a"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
-<script src="/static/explorer/tour/tour.js?v=20261130a" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261203d" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261129h" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261129e" defer></script>

@@ -504,6 +504,346 @@
     ]
   };
 
+  /* ---------- Trend Analysis: breakpoints, chart settings and policy overlay ----------
+     Example: CO₂ from Energy Industries (power generation and refining), 1990 onwards. The chart
+     actions that need a click on the chart use the hooks in trend-chart.js (window.TrendAnalysis). */
+  const TA = () => window.TrendAnalysis;
+  const trS = () => { const a = TA(); return a && a.ready() ? a.state() : null; };
+  async function ensureTrend() {
+    if (!STANDALONE && !tabActive("trend") && typeof window.activateTab === "function") window.activateTab("trend");
+    const ok = await waitFor(() => TA() && TA().ready(), 20000);
+    if (!ok) throw new Error("Trend Analysis did not load. Please check your connection and try again.");
+  }
+  // Controls of the dashboard page (the ctx helpers act inside the Spatial Mapping frame)
+  async function pClick(sel) {
+    const el = await waitFor(() => { const e = document.querySelector(sel); return e && !e.disabled && e; });
+    if (!el) throw new Error("This control is not available yet. Complete the previous steps first.");
+    el.click(); await sleep(250); return el;
+  }
+  async function pSelect(sel, val) {
+    const match = e => [...e.options].find(o => o.value === val || o.textContent.trim() === val);
+    const el = await waitFor(() => { const e = document.querySelector(sel); return e && !e.disabled && match(e) && e; }, 12000);
+    if (!el) throw new Error("This option is not available yet. Please try again in a moment.");
+    if (el.value !== match(el).value) { el.value = match(el).value; fire(el, "change"); await sleep(300); }
+  }
+  // A policy's tick box in the Policy overlay list (keys can hold quotes and dashes, so no attribute selector)
+  const polBox = key => [...document.querySelectorAll("#trPolBody input[data-polkey]")].find(i => i.dataset.polkey === key);
+  const pinned = key => { const s = trS(); return !!s && s.pins.includes(key); };
+  async function pin(key, tab) {
+    if (trS().polTab !== tab) await pClick(`#trPolPanel [data-poltab="${tab}"]`);
+    // a folded group (Core policies without a filter) lists nothing: open the folded groups
+    if (!polBox(key)) for (const b of document.querySelectorAll('#trPolBody [data-togglegroup][aria-expanded="false"]')) {
+      const g = b.dataset.togglegroup, again = document.querySelector(`#trPolBody [data-togglegroup="${CSS.escape(g)}"]`);
+      if (again && again.getAttribute("aria-expanded") === "false") { again.click(); await sleep(150); }
+      if (polBox(key)) break;
+    }
+    const cb = await waitFor(() => { const b = polBox(key); return b && !b.disabled && b; }, 5000);
+    if (!cb) throw new Error("This policy is not listed. Check the gas, the sector and the start-year filter.");
+    if (!cb.checked) { cb.click(); await sleep(300); }
+  }
+  const TR_GAS = "CO₂", TR_GAS2 = "CH₄", TR_SECTOR = "Energy Industries", TR_MANUAL = 2008;
+  const POL_ETS = "s|capmf-eu-ets--electricity", POL_PARIS = "c|2015|Paris Agreement";
+  const detectedFor = (gas, n) => { const s = trS(); return !!s && !!s.detected && s.detected.current && s.detected.key === `${gas}|${TR_SECTOR}|${n}`; };
+  const trSide = sel => c => { const e = c.page(sel); return e && (e.closest(".form-check") || e); };
+  // leave Edit plot (its box would cover the chart) and turn Split the trend back on
+  async function trTidy() {
+    if (window.TrendPlotStyle) window.TrendPlotStyle.closeEdit();
+    const s = trS(); if (s && s.mode !== "breakpoint") { TA().setMode("breakpoint"); await sleep(200); }
+  }
+
+  TOURS["trend"] = {
+    title: "Trend Analysis: breakpoints and policies",
+    icon: "bi-activity",
+    eyebrow: "Trend Analysis tour",
+    summary: "A complete analysis of CO₂ from Energy Industries: detect breakpoints automatically and by hand, adjust the chart, overlay climate policies, switch the gas and watch the policy list follow, then export the chart and statistics.",
+    minutes: 8,
+    pageOnly: true,
+    steps: [
+      {
+        id: "intro", phase: "Overview",
+        title: "When did the trend change, and which policies were in force?",
+        text: `<p>This walkthrough takes you through a complete Trend Analysis using a real example: <b>carbon dioxide (CO&#8322;) from Energy Industries</b>, mainly power generation, in the EPA&rsquo;s national inventory from 1990.</p>
+               <ul class="gt-outline">
+                 <li><i class="bi bi-check2-circle"></i>Choose a gas and a sector</li>
+                 <li><i class="bi bi-check2-circle"></i>Detect breakpoints automatically, then add one by hand</li>
+                 <li><i class="bi bi-check2-circle"></i>Read the trend of each period</li>
+                 <li><i class="bi bi-check2-circle"></i>Change the chart&rsquo;s settings and edit it directly</li>
+                 <li><i class="bi bi-check2-circle"></i>Overlay climate policies on the chart</li>
+                 <li><i class="bi bi-check2-circle"></i>Switch the gas and watch the policy list follow</li>
+                 <li><i class="bi bi-check2-circle"></i>Download the chart (PNG) and the statistics (CSV)</li>
+               </ul>`,
+        tip: `Each step highlights the control to use. Use it yourself, press <b>Do it for me</b>, or press <b>Auto-play</b> to watch every step being performed for you. The last two steps can save a file to your computer.`
+      },
+      {
+        id: "open", phase: "Getting started", where: "page",
+        title: "Open the Trend Analysis section",
+        text: `<p><b>Trend Analysis</b> fits statistical trends to Ireland&rsquo;s national greenhouse gas inventory, one gas and one sector at a time. Every calculation runs in your browser, so the chart, the headline figures and the statistics update as soon as you change anything.</p>`,
+        target: menuItem("trend"), place: menuSide,
+        prepare: menuPrep,
+        task: "Click the title of panel 2A, Time-Series Emissions Analysis (or Trend Analysis in the menu).",
+        done: () => tabActive("trend"),
+        auto: ensureTrend
+      },
+      {
+        id: "gas", phase: "Choose the series", where: "page", tab: "trend",
+        title: "Panel 1 · Choose the greenhouse gas",
+        summary: "Choose CO₂. Total GHG adds every gas in CO₂-equivalent; CO₂, CH₄ and N₂O show one gas each.",
+        text: `<p><b>Total GHG</b> adds every gas together in CO&#8322;-equivalent. <b>CO&#8322;</b>, <b>CH&#8324;</b> (methane) and <b>N&#8322;O</b> (nitrous oxide) show one gas at a time, still in kilotonnes of CO&#8322;-equivalent so that the gases can be compared.</p>
+               <p>Choose <b>CO&#8322;</b>, the main gas from burning fossil fuels.</p>`,
+        target: c => [c.page('label[for="trGas"]'), c.page("#trGas")], place: "right",
+        task: "Set Greenhouse gas to CO₂.",
+        done: () => { const s = trS(); return !!s && s.gas === TR_GAS; },
+        auto: () => pSelect("#trGas", TR_GAS)
+      },
+      {
+        id: "sector", phase: "Choose the series", where: "page", tab: "trend",
+        title: "Panel 1 · Choose the sector",
+        text: `<p>Sectors follow the inventory&rsquo;s reporting categories, with their subsectors listed beneath them. Choose <b>Energy Industries</b>: electricity and heat production, petroleum refining and other energy industries.</p>
+               <p>The chart now shows the observed emissions (points) and the fitted trend (dashed line with its confidence band).</p>`,
+        tip: `The <b>Regression method</b> and <b>Confidence level</b> below also belong to the model. Ordinary Least Squares at 95% is the standard choice; the robust methods limit the influence of unusual years.`,
+        target: c => [c.page('label[for="trSector"]'), c.page("#trSector")], place: "right",
+        task: "Set Sector / subsector to Energy Industries.",
+        done: () => { const s = trS(); return !!s && s.gas === TR_GAS && s.sector === TR_SECTOR; },
+        auto: () => pSelect("#trSector", TR_SECTOR)
+      },
+      {
+        id: "clearbp", phase: "Find the breakpoints", where: "page", tab: "trend",
+        title: "Panel 2 · Start from a single trend",
+        summary: "A breakpoint is a year in which the trend changes direction or speed. Remove any existing breakpoints with the bin button to start from one trend.",
+        text: `<p>A <b>breakpoint</b> is a year in which the trend changes its direction, its speed, or both. Breakpoints split the series into periods (<b>segments</b>), and each segment gets its own straight-line trend.</p>
+               <p>The current breakpoints are listed as chips above the year box. Press the <b>bin</b> button to remove them all and start from a single trend over the whole period.</p>`,
+        target: c => [c.page("#trBpChips"), c.page("#trBpClear").closest(".input-group")], place: "right",
+        task: "Press the bin button to remove all breakpoints.",
+        done: () => { const s = trS(); return !!s && s.bps.length === 0; },
+        auto: () => pClick("#trBpClear")
+      },
+      {
+        id: "autodetect", phase: "Find the breakpoints", where: "page", tab: "trend",
+        title: "Panel 2 · Detect the breakpoints automatically",
+        summary: "Set the maximum to up to 3 breaks and press Auto-detect: the dashboard tests every combination and keeps the one with the lowest BIC.",
+        text: `<p><b>Auto-detect</b> tests every possible combination of breakpoint years and keeps the set that explains the series best, with a penalty for each extra break (the <b>BIC</b>), so that the series is not split more than the data justify. Each segment keeps at least four years.</p>
+               <p>Set the maximum to <b>up to 3 breaks</b>, then press <b>Auto-detect</b>. For this series it finds <b>2000</b>, <b>2015</b> and <b>2020</b>.</p>`,
+        target: c => c.page("#trBpAuto").closest(".input-group"), place: "right",
+        task: "Choose up to 3 breaks, then press Auto-detect.",
+        done: () => detectedFor(TR_GAS, 3),
+        auto: async () => { await pSelect("#trBpMax", "3"); await pClick("#trBpAuto"); }
+      },
+      {
+        id: "read", phase: "Read the result", where: "page", tab: "trend",
+        title: "Read the trend of each period",
+        summary: "Each segment has its own trend line and colour; Direction of trend under the chart says whether each period rose, fell or stayed flat, with its test statistic.",
+        text: `<p>Each segment now has its own trend line and colour, and the dashed vertical lines mark the breaks. Under the chart, <b>Direction of trend</b> states whether emissions rose, fell or stayed flat in each period, with the statistical test behind it.</p>
+               <p>The figures above the chart summarise the latest year, the change since the start of the series and the slope of the current period, in kt CO&#8322;-eq per year.</p>`,
+        tip: `Read a break as a change in the <b>rate</b> of emissions. A steeper decline after a break means the reduction sped up.`,
+        target: ["#trPlotWrap", "#trDirection"], place: "left",
+        prepare: async () => { if (TA()) TA().setMode("breakpoint"); }
+      },
+      {
+        id: "manual", phase: "Find the breakpoints", where: "page", tab: "trend",
+        title: "Add a breakpoint by hand",
+        summary: "With Split the trend on, click a year on the chart (here 2008, the financial crisis) to add your own break; drag a dashed line to move it.",
+        text: `<p>You can also test a year you have a reason to expect. With the <b>Split the trend</b> tool on, <b>click a year on the chart</b> to add a breakpoint there. Add <b>${TR_MANUAL}</b>, the start of the financial crisis and the economic downturn that followed.</p>
+               <p>Drag any dashed line left or right to move it: the trends are refitted as you drag. Remove a break with the &times; on its chip in panel 2.</p>`,
+        tip: `You can also type years in the box of panel 2, for example <b>2008, 2015</b>, and press <b>Add</b>.`,
+        target: ["#trModes", "#trPlotWrap"], place: "left",
+        prepare: async () => { if (TA()) TA().setMode("breakpoint"); },
+        task: `Click ${TR_MANUAL} on the chart.`,
+        done: () => { const s = trS(); return !!s && s.bps.includes(TR_MANUAL); },
+        auto: async () => { TA().setMode("breakpoint"); TA().addBreakpoint(TR_MANUAL); await sleep(300); }
+      },
+      {
+        id: "display", phase: "Adjust the chart", where: "page", tab: "trend",
+        title: "Panel 3 · Choose what the chart shows",
+        summary: "The Display switches add or remove layers: the confidence band of each trend, the prediction interval, the breakpoint lines, a log scale and the Mann–Kendall test. Switch on Prediction interval.",
+        text: `<p>The <b>Display</b> switches add or remove layers of the chart:</p>
+               <ul><li><b>Confidence band</b>: where the trend line itself is likely to lie.</li>
+                   <li><b>Prediction interval</b>: the wider range in which a single year&rsquo;s value is expected to fall.</li>
+                   <li><b>Log scale</b> and <b>Mann&ndash;Kendall per segment</b>, a test of the direction that does not assume a straight line.</li></ul>
+               <p>Switch on <b>Prediction interval</b>.</p>`,
+        target: c => ["#trShowBand", "#trShowPred", "#trShowBp", "#trLogY", "#trEnableMk"].map(s => trSide(s)(c)), place: "right",
+        task: "Switch on Prediction interval.",
+        done: () => { const s = trS(); return !!s && s.opt.pred; },
+        auto: async () => { const e = document.getElementById("trShowPred"); if (!e.checked) { e.click(); await sleep(300); } }
+      },
+      {
+        id: "edit", phase: "Adjust the chart", where: "page", tab: "trend",
+        title: "Edit the chart directly",
+        summary: "Press Edit plot (key E) in the chart toolbar: the chart becomes selectable, part by part.",
+        text: `<p>The chart toolbar has three tools: <b>Split the trend</b> adds breakpoints, <b>Zoom in</b> draws a box to zoom, and <b>Edit plot</b> changes the look of the chart itself.</p>
+               <p>Press <b>Edit plot</b>. The chart gets a dashed frame, and each part (title, axes, lines, legend) is outlined and named as you move over it.</p>`,
+        target: '#trModes [data-mode="edit"]', place: "bottom",
+        task: "Press Edit plot.",
+        done: () => { const s = trS(); return !!s && s.mode === "edit"; },
+        auto: async () => { TA().setMode("edit"); await sleep(250); }
+      },
+      {
+        id: "editpart", phase: "Adjust the chart", where: "page", tab: "trend",
+        title: "Change one part of the chart",
+        summary: "In Edit plot, click a part of the chart, such as the observed emissions, to open a small box with only its settings; changes show at once.",
+        text: `<p>Click the <b>observed emissions</b> (the line with square markers). A small box opens with only that part&rsquo;s settings: line, colour, width and markers. Changes show at once.</p>
+               <p>Change the marker <b>Symbol</b> to <b>Circle</b>.</p>`,
+        tip: `<b>Reset this part</b> in the box puts it back to its default look; <b>All settings</b> opens Advanced Plot Settings at the same place.`,
+        target: "#trPlotWrap", place: "left",
+        prepare: async () => { if (TA() && trS().mode !== "edit") TA().setMode("edit"); },
+        task: "Click the observed emissions and choose a new marker symbol.",
+        done: () => { const s = trS(); return !!s && s.editing; },
+        auto: async () => {
+          if (!TA().editPart("obs", { meta: "obs" })) throw new Error("The chart is not ready yet. Please try again.");
+          const sel = await waitFor(() => document.querySelector('.ps-pop:not([hidden]) select[data-ps="obs.marker.symbol"]'), 3000);
+          if (sel && sel.value !== "circle") { sel.value = "circle"; fire(sel, "change"); await sleep(300); }
+        }
+      },
+      {
+        id: "plotsettings", phase: "Adjust the chart", where: "page", tab: "trend",
+        title: "Advanced Plot Settings",
+        summary: "Every setting of the chart in one panel, with presets such as Scientific publication, and styles you can save or export.",
+        text: `<p><b>Advanced Plot Settings</b>, under the chart, holds every visual setting in one place: colours, lines, markers, axes, legend and size. It also offers <b>presets</b> (Scientific publication, MATLAB style, Minimal, High contrast) and lets you save a style in this browser or export it as a file.</p>
+               <p>Your chart style is remembered in this browser, so the next chart you open keeps it.</p>`,
+        tip: `The tour has left <b>Edit plot</b> and turned <b>Split the trend</b> back on. Press <b>E</b> at any time to edit the chart again.`,
+        target: ".tr-ps", place: "top",
+        prepare: trTidy
+      },
+      {
+        id: "relevant", phase: "Overlay policies", where: "page", tab: "trend",
+        title: "Policy overlay · The most relevant policies",
+        summary: "The Most relevant tab ranks the policies for the chart's gas and sector by strength, reported effect and key-policy status. Tick EU Emissions Trading System to draw it on the chart.",
+        text: `<p>The <b>Policy overlay</b> panel draws climate policies on the chart as vertical lines at the year they started.</p>
+               <p><b>Most relevant</b> ranks the policies for the gas and sector on the chart, here CO&#8322; and Energy Industries (the Electricity policy sector), by strength, reported effect and key-policy status. Tick <b>EU Emissions Trading System</b> (2005), the carbon price on power stations.</p>`,
+        target: "#trPolPanel", place: "left",
+        prepare: trTidy,
+        task: "Tick EU Emissions Trading System.",
+        done: () => pinned(POL_ETS),
+        auto: () => pin(POL_ETS, "relevant")
+      },
+      {
+        id: "polfilter", phase: "Overlay policies", where: "page", tab: "trend",
+        title: "Filter the policies by start year",
+        summary: "Switch on Filter policies by start year and set 2000: the lists keep only policies that started in 2000 or later.",
+        text: `<p>The policy lists can be long. Switch on <b>Filter policies by start year</b>, then drag the slider or type a year: only policies that started in that year or later are listed. Lines already on the chart stay.</p>
+               <p>Set the filter to <b>2000</b>, the first detected break.</p>`,
+        target: ".tp-filter", place: "left",
+        task: "Switch on the filter and set it to 2000.",
+        done: () => { const s = trS(); return !!s && s.polFilter.on && s.polFilter.a === 2000; },
+        auto: async () => {
+          const on = document.getElementById("trPolFilterOn");
+          if (!on.checked) { on.click(); await sleep(250); }
+          const sl = document.getElementById("trPolMin");
+          sl.value = "2000"; fire(sl, "input"); await sleep(300);
+        }
+      },
+      {
+        id: "core", phase: "Overlay policies", where: "page", tab: "trend",
+        title: "Add a core milestone",
+        summary: "Core policies lists the main national, EU and international climate laws and agreements. Tick the Paris Agreement (2015).",
+        text: `<p><b>Core policies</b> lists the main climate laws, plans and agreements at national, EU and international level, grouped and coloured by level.</p>
+               <p>Open the tab and tick the <b>Paris Agreement</b> (2015). Its line falls on the 2015 break found by Auto-detect.</p>`,
+        warn: `A policy line next to a break is a question worth investigating, not proof that the policy caused the change.`,
+        target: "#trPolPanel", place: "left",
+        task: "Open Core policies and tick Paris Agreement.",
+        done: () => pinned(POL_PARIS),
+        auto: () => pin(POL_PARIS, "core")
+      },
+      {
+        id: "polline", phase: "Overlay policies", where: "page", tab: "trend",
+        title: "Read a policy on the chart",
+        summary: "Hover a policy line for its description and a link to the Policy Timeline; the Policies button hides or shows every policy line.",
+        text: `<p>Each ticked policy is now a labelled vertical line on the chart. <b>Move the pointer over a line</b> to read the policy&rsquo;s full description, with a link to it in the Policy Timeline.</p>
+               <p>In the chart toolbar, <b>Policies</b> hides or shows every policy line, and <b>Clear policies</b> removes them all.</p>`,
+        target: "#trPlotWrap", place: "left"
+      },
+      {
+        id: "gas2", phase: "Switch the gas", where: "page", tab: "trend",
+        title: "Change the gas",
+        summary: "Switch the gas to CH₄ (methane), keeping Energy Industries: the chart is redrawn for the new series.",
+        text: `<p>Now look at another gas from the same sector. Switch the gas to <b>CH&#8324;</b> (methane). The sector stays <b>Energy Industries</b>, and the chart, the headline figures and the statistics are recalculated for the new series.</p>`,
+        target: c => [c.page('label[for="trGas"]'), c.page("#trGas")], place: "right",
+        task: "Set Greenhouse gas to CH₄.",
+        done: () => { const s = trS(); return !!s && s.gas === TR_GAS2 && s.sector === TR_SECTOR; },
+        auto: async () => { await pSelect("#trGas", TR_GAS2); await pSelect("#trSector", TR_SECTOR); }
+      },
+      {
+        id: "polfollow", phase: "Switch the gas", where: "page", tab: "trend",
+        title: "The policy list follows the gas",
+        summary: "The Policy overlay returns to Most relevant, re-ranked for methane: the CO₂ electricity measures leave the list and the cross-sectoral climate laws take their place.",
+        text: `<p>The Policy overlay has returned to <b>Most relevant</b>, now ranked for <b>methane</b> in Energy Industries. A short highlight on the note at the top shows that the list has changed.</p>
+               <p>The Emissions Trading System and the renewable electricity schemes target CO&#8322;, so they have left the list. No Electricity policy targets methane directly, so the cross-sectoral climate laws, which cover every gas, take their place.</p>`,
+        tip: `The policy lines already on the chart stay when you change the series. Remove them with <b>Clear policies</b> (next step).`,
+        target: "#trPolPanel", place: "left"
+      },
+      {
+        id: "clearpol", phase: "Switch the gas", where: "page", tab: "trend",
+        title: "Clear the policy lines",
+        text: `<p>Press <b>Clear policies</b> in the chart toolbar. Every policy line is removed from the chart and unticked in the panel, so you can start again for the new gas.</p>`,
+        target: "#trPolClearChart", place: "bottom",
+        task: "Press Clear policies.",
+        done: () => { const s = trS(); return !!s && s.pins.length === 0; },
+        auto: async () => { if (trS().pins.length) await pClick("#trPolClearChart"); }
+      },
+      {
+        id: "autodetect2", phase: "Switch the gas", where: "page", tab: "trend",
+        title: "Detect the breakpoints of the new series",
+        summary: "Breakpoints belong to a series: set up to 2 breaks and press Auto-detect again for methane.",
+        text: `<p>Breakpoints belong to a series: the years that suit CO&#8322; need not suit methane. Remove the current breaks with the <b>bin</b> button, set <b>up to 2 breaks</b> and press <b>Auto-detect</b> again.</p>
+               <p>For methane from Energy Industries it finds <b>2002</b> and <b>2006</b>.</p>`,
+        target: c => [c.page("#trBpChips"), c.page("#trBpClear").closest(".input-group"), c.page("#trBpAuto").closest(".input-group")], place: "right",
+        task: "Set up to 2 breaks, then press Auto-detect.",
+        done: () => detectedFor(TR_GAS2, 2),
+        auto: async () => { await pClick("#trBpClear"); await pSelect("#trBpMax", "2"); await pClick("#trBpAuto"); }
+      },
+      {
+        id: "stats", phase: "Check the statistics", where: "page", tab: "trend",
+        title: "Advanced Statistics",
+        summary: "The statistics behind the chart: each segment's slope and fit, the Chow test at each break, the Auto-detect BIC table and residual diagnostics.",
+        text: `<p><b>Advanced Statistics</b> shows the evidence behind the chart:</p>
+               <ul><li><b>Segment statistics</b>: slope per year, confidence interval, R&sup2; and p-value of each period.</li>
+                   <li><b>Chow test</b>: whether the lines on either side of each break really differ.</li>
+                   <li><b>Break detection (BIC)</b>: the best set of breaks for each number of breaks.</li>
+                   <li><b>Residual diagnostics</b>: four plots and tests that check the model&rsquo;s assumptions.</li></ul>
+               <p>Open the panel.</p>`,
+        target: c => c.page("#trAdvancedPanel").closest("section"), place: "left",
+        task: "Open Advanced Statistics.",
+        done: c => { const p = c.page("#trAdvancedPanel"); return !!p && p.classList.contains("show"); },
+        auto: async () => {
+          const p = document.getElementById("trAdvancedPanel");
+          if (!p.classList.contains("show")) { p.closest("section").querySelector(".trend-adv-toggle").click(); await waitFor(() => p.classList.contains("show"), 3000); }
+          p.closest("section").scrollIntoView({ block: "start", behavior: "smooth" }); await sleep(500);
+        }
+      },
+      {
+        id: "png", phase: "Export the results", where: "page", tab: "trend", noReplay: true,
+        title: "Download the chart as a PNG image",
+        text: `<p>Press <b>PNG</b> at the bottom of the left panel. The chart is saved as a high-resolution image (1400 px wide), with its title and a full legend, ready for a report or a presentation. It keeps the style you set.</p>`,
+        target: "#trPngBtn", place: "right",
+        prepare: async () => { window.scrollTo({ top: 0, behavior: "smooth" }); await sleep(400); },
+        task: "Press PNG to download the chart (optional).",
+        autoLabel: "Download it for me",
+        auto: () => pClick("#trPngBtn")
+      },
+      {
+        id: "csv", phase: "Export the results", where: "page", tab: "trend", noReplay: true,
+        title: "Download the statistics as CSV",
+        text: `<p>Press <b>CSV</b> to save the statistics as a table that opens in Excel or any analysis software: one row per segment (period, slope, confidence interval, R&sup2;, p-value, Mann&ndash;Kendall and Sen&rsquo;s slope) and one row per Chow test.</p>
+               <p><b>Link</b>, beside it, copies an address that reopens this exact analysis, with its gas, sector, breakpoints and policies.</p>`,
+        target: "#trCsvBtn", place: "right",
+        task: "Press CSV to download the statistics (optional).",
+        autoLabel: "Download it for me",
+        auto: () => pClick("#trCsvBtn")
+      },
+      {
+        id: "finish", phase: "Done",
+        title: "Walkthrough complete",
+        text: `<p>You have completed a full Trend Analysis: you found the breakpoints of a series automatically and by hand, read the trend of each period, adjusted the chart, overlaid climate policies, switched the gas and watched the policy list follow, and exported the chart and the statistics.</p>
+               <p><b>Next, try this:</b></p>
+               <ul><li>Analyse <b>CH&#8324;</b> or <b>N&#8322;O</b> from <b>Agriculture</b>, Ireland&rsquo;s largest source of both, and compare the most relevant policies.</li>
+                   <li>Switch the <b>Regression method</b> to Theil&ndash;Sen and see whether the breaks still hold.</li>
+                   <li>Apply the <b>Scientific publication</b> preset in Advanced Plot Settings before exporting the PNG.</li></ul>`,
+        finish: [
+          { label: "Open User Guide chapter 4", icon: "bi-book", run: () => { if (window.activateTab) { window.activateTab("guide"); location.hash = "#guide/trend"; } } }
+        ]
+      }
+    ]
+  };
+
   /* =====================================================================
      ENGINE
      ===================================================================== */
@@ -734,7 +1074,7 @@
       b.addEventListener("click", () => { stop(true); a.run(); });
       ui.extra.appendChild(b);
     });
-    if (last && st.tour === TOURS["mapping-timeseries"]) {
+    if (last && st.tour.steps.some(s => s.auto)) {
       const b = document.createElement("button");
       b.type = "button"; b.className = "gt-btn ghost";
       b.innerHTML = `<i class="bi bi-arrow-counterclockwise"></i><span>Restart</span>`;
@@ -780,6 +1120,7 @@
 
   async function prepareStep(step) {
     if (step.where === "map") { await ensureMapping(); await keepTsOn(step); }
+    else if (step.where === "page" && step.tab === "trend") await ensureTrend();
     else if (step.where === "page" && !STANDALONE && step.tab && window.activateTab && !tabActive(step.tab)) window.activateTab(step.tab);
     if (step.prepare) await step.prepare(ctx);
     const els = resolveTargets(step);
