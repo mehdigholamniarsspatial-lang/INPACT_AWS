@@ -5,6 +5,17 @@ All tours live in **`explorer/static/explorer/tour/tour.js`**, in the `TOURS` ob
 lists in the User Guide (3.1 for Spatial Mapping, chapter 4 for Trend Analysis) are built from the same steps,
 so editing a step here updates both the tour and the guide.
 
+## The "Guided tours" window (pages)
+
+The window (also the welcome window) shows one page per section: `PICKER_PAGES` lists the pages in order
+(`id`, `label`, `short` = label on phones, `icon`, `lead` = one line under the tabs) and `PICKER_TOURS` places each
+tour on a page, with a `subsection` name when a page holds several tours (they get sub-tabs). The card's title,
+summary, icon, minutes and step count come from the tour itself in `TOURS`. To add a tour, define it in `TOURS`,
+then add one line to `PICKER_TOURS`; a tour you forget to list still appears, on the last page.
+
+The window opens on the page of the tour in progress (the one started last, `inpact.tour.last`, if several are),
+otherwise on page 1. The last sub-tab chosen on a page is remembered (`inpact.tour.pickerSub`).
+
 ## The Spatial Mapping Compare tour (`TOURS["mapping-compare"]`)
 
 20 steps. Example: methane in 2024 from two inverse models, layer A = ELRIS and layer B = InTEM (both FLEXPART,

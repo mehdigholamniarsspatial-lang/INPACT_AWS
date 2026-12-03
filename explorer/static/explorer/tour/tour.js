@@ -36,7 +36,8 @@
   if (root.classList.contains("map-embed")) return;          // the dashboard around the frame runs tours
   const STANDALONE = root.classList.contains("map-standalone");
   const STORE_POS = "inpact.tour.pos", STORE_DONE = "inpact.tour.done", STORE_NUDGE = "inpact.tour.nudged";
-  const STORE_WELCOME = "inpact.tour.welcome";          // { last: time shown, never: true } (welcome window)
+  const STORE_LAST = "inpact.tour.last";                 // id of the tour started last (Guided tours opens on its page)
+  const STORE_WELCOME = "inpact.tour.welcome";         // { last: time shown, never: true } (welcome window)
   const WELCOME_EVERY_DAYS = 30;                         // shown again at most once a month, unless "Don't show this again"
   // ".v2": the default delay became 3 s (Dec 2026), so an earlier saved 1 s does not carry over
   const PLAY_DELAY = 3;
@@ -1883,6 +1884,7 @@
     closePicker(); hideNudge();
     if (st.tour) stop(false, true);
     st.tour = tour; st.id = id; st.steps = stepsOf(tour); st.i = 0; st.busy = false;
+    store.set(STORE_LAST, id);
     ui.root.hidden = false;
     document.addEventListener("keydown", onKey, true);
     root.classList.add("gt-on");
@@ -1915,7 +1917,109 @@
     if (!silent) { syncFab(); renderOutlines(); }
   }
 
-  /* ---------- Tour picker (Guided tours) ---------- */
+  /* ---------- Tour picker (Guided tours): one page per section ----------
+     PICKER_PAGES are the pages, in order; PICKER_TOURS places each tour on a page (and, when a page
+     holds several, under a sub-tab). A tour's title, summary, icon, minutes and step count come from
+     TOURS itself, so they always match the tour. To add a tour: define it in TOURS, then add one line
+     to PICKER_TOURS (a new page: one line in PICKER_PAGES too). A tour listed nowhere goes on the last page. */
+  const PICKER_PAGES = [
+    { id: "dashboard", label: "Dashboard", short: "Dashboard", icon: "bi-compass",
+      lead: "Start here: a guided overview of the main page, panel by panel, and how to move between sections." },
+    { id: "trend", label: "Trend Analysis", short: "Trend", icon: "bi-activity",
+      lead: "Analyse an emission series: find where its trend breaks and set the policies in force beside it." },
+    { id: "mapping", label: "Spatial Mapping", short: "Mapping", icon: "bi-map",
+      lead: "Work with the emission maps: follow a layer through the years, or map the difference between two layers." }
+  ];
+  const PICKER_TOURS = [
+    { tour: "dashboard", page: "dashboard" },
+    { tour: "trend", page: "trend" },
+    { tour: "mapping-timeseries", page: "mapping", subsection: "Build a time series" },
+    { tour: "mapping-compare", page: "mapping", subsection: "Compare two maps" }
+  ];
+  const STORE_PK_SUB = "inpact.tour.pickerSub";          // last sub-tab chosen, per page
+  const pkTours = pageId => {
+    const listed = PICKER_TOURS.filter(e => e.page === pageId && TOURS[e.tour] && available(TOURS[e.tour]));
+    if (pageId === PICKER_PAGES[PICKER_PAGES.length - 1].id)     // a tour not listed anywhere: last page
+      Object.keys(TOURS).forEach(id => { if (!PICKER_TOURS.some(e => e.tour === id) && available(TOURS[id])) listed.push({ tour: id, page: pageId, subsection: TOURS[id].title }); });
+    return listed;
+  };
+  // Saved progress of a tour: "done", "progress" (with the step reached) or "new"
+  function tourState(id) {
+    const n = stepsOf(TOURS[id]).length, at = store.get(STORE_POS, {})[id], done = store.get(STORE_DONE, []).includes(id);
+    if (at > 0 && at < n - 1) return { kind: "progress", at, n, done };
+    return { kind: done ? "done" : "new", at: 0, n, done };
+  }
+  const pk = { page: 0 };
+
+  function tourCard(id) {
+    const t = TOURS[id], s = tourState(id);
+    const pct = s.kind === "done" ? 100 : s.kind === "progress" ? Math.round(s.at / s.n * 100) : 0;
+    const badge = s.kind === "done" ? `<span class="gt-badge done"><i class="bi bi-check-circle-fill"></i>Completed</span>`
+      : s.kind === "progress" ? `<span class="gt-badge prog"><i class="bi bi-hourglass-split"></i>In progress: step ${s.at + 1} of ${s.n}</span>`
+      : `<span class="gt-badge new"><i class="bi bi-circle"></i>Not started</span>`;
+    const progTxt = s.kind === "done" ? `All ${s.n} steps completed` : s.kind === "progress" ? `${s.at} of ${s.n} steps completed` : `0 of ${s.n} steps completed`;
+    const main = s.kind === "progress"
+      ? `<button type="button" class="gt-btn primary" data-tour-start="${id}" data-tour-step="${s.at}"><i class="bi bi-play-fill"></i>Resume (step ${s.at + 1})</button>
+         <button type="button" class="gt-btn ghost" data-tour-start="${id}"><i class="bi bi-arrow-counterclockwise"></i>Start over</button>`
+      : `<button type="button" class="gt-btn primary" data-tour-start="${id}"><i class="bi bi-${s.done ? "arrow-repeat" : "play-fill"}"></i>${s.done ? "Take again" : "Start"}</button>`;
+    const auto = t.steps.some(x => x.auto)
+      ? `<button type="button" class="gt-btn auto" data-tour-start="${id}" data-tour-autoplay title="Watch every step being performed for you, one after another"><i class="bi bi-play-circle"></i>Auto-play</button>` : "";
+    return `<article class="gt-tc" aria-labelledby="gtTc-${id}">
+        <div class="gt-tc-top">
+          <span class="gt-pk-ic"><i class="bi ${t.icon}" aria-hidden="true"></i></span>
+          <div class="gt-tc-txt"><h3 id="gtTc-${id}">${esc(t.title)}</h3><p>${esc(t.summary)}</p></div>
+        </div>
+        <div class="gt-tc-meta"><span><i class="bi bi-clock"></i>About ${t.minutes} min</span><span><i class="bi bi-list-ol"></i>${s.n} steps</span>${badge}</div>
+        <div class="gt-tc-prog"><div class="gt-tc-bar" role="progressbar" aria-label="Progress of this tour" aria-valuemin="0" aria-valuemax="${s.n}"
+             aria-valuenow="${s.kind === "done" ? s.n : s.at}" aria-valuetext="${progTxt}"><span class="${s.kind}" style="width:${pct}%"></span></div>
+          <span class="gt-tc-prog-lbl">${progTxt}</span></div>
+        <div class="gt-tc-btns">${main}${auto}</div>
+      </article>`;
+  }
+
+  function renderPkPage(i, focusTab) {
+    const p = ui.picker, n = PICKER_PAGES.length;
+    pk.page = (i + n) % n;
+    const page = PICKER_PAGES[pk.page];
+    p.querySelectorAll(".gt-pk-tab").forEach((tb, k) => {
+      const on = k === pk.page;
+      tb.setAttribute("aria-selected", String(on)); tb.tabIndex = on ? 0 : -1;
+      if (on && focusTab) tb.focus();
+    });
+    p.querySelectorAll(".gt-pk-dot").forEach((d, k) => { d.setAttribute("aria-current", k === pk.page ? "step" : "false"); });
+    p.querySelector(".gt-pk-count").textContent = `Page ${pk.page + 1} of ${n}`;
+    p.querySelector(".gt-pk-prev").disabled = pk.page === 0;
+    p.querySelector(".gt-pk-next").disabled = pk.page === n - 1;
+    const panel = p.querySelector(".gt-pk-panel");
+    panel.setAttribute("aria-labelledby", "gtPkTab-" + page.id);
+    const entries = pkTours(page.id);
+    const subs = store.get(STORE_PK_SUB, {});
+    let sel = entries.find(e => e.tour === subs[page.id]) || entries[0];
+    const subBar = entries.length > 1 ? `<div class="gt-pk-subs" role="tablist" aria-label="${esc(page.label)} tours">${entries.map(e =>
+        `<button type="button" role="tab" class="gt-pk-sub" id="gtPkSub-${e.tour}" aria-controls="gtPkCard" data-sub="${e.tour}"
+           aria-selected="${e === sel}" tabindex="${e === sel ? 0 : -1}"><i class="bi ${TOURS[e.tour].icon}" aria-hidden="true"></i>${esc(e.subsection || TOURS[e.tour].title)}</button>`).join("")}</div>` : "";
+    panel.innerHTML = `<p class="gt-pk-lead">${esc(page.lead || "")}</p>${subBar}
+      <div id="gtPkCard" ${entries.length > 1 ? `role="tabpanel" aria-labelledby="gtPkSub-${sel.tour}"` : ""}>${sel ? tourCard(sel.tour) : '<p class="gt-pk-lead">No tour on this page yet.</p>'}</div>`;
+    panel.scrollTop = 0;
+    panel.classList.remove("gt-pk-in"); void panel.offsetWidth; panel.classList.add("gt-pk-in");   // subtle fade / slide
+  }
+  function selectPkSub(id, focus) {
+    const page = PICKER_PAGES[pk.page], subs = store.get(STORE_PK_SUB, {});
+    subs[page.id] = id; store.set(STORE_PK_SUB, subs);
+    const box = ui.picker.querySelector("#gtPkCard");
+    ui.picker.querySelectorAll(".gt-pk-sub").forEach(b => { const on = b.dataset.sub === id; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+    box.setAttribute("aria-labelledby", "gtPkSub-" + id);
+    box.innerHTML = tourCard(id);
+    box.classList.remove("gt-pk-in"); void box.offsetWidth; box.classList.add("gt-pk-in");
+  }
+  // Arrow keys / Home / End move along a tab list (roving tabindex); returns the new index or -1
+  function tabKey(e, count, cur) {
+    const k = { ArrowRight: cur + 1, ArrowDown: cur + 1, ArrowLeft: cur - 1, ArrowUp: cur - 1, Home: 0, End: count - 1 }[e.key];
+    if (k === undefined) return -1;
+    e.preventDefault();
+    return (k + count) % count;
+  }
+
   // welcome: true opens it as the welcome window shown on the Explorer Dashboard (title, "Don't show this again")
   function openPicker(welcome) {
     welcome = welcome === true;
@@ -1927,14 +2031,42 @@
             <h2 id="gtPkTitle">Guided tours</h2>
             <p class="gt-pk-intro"></p></div>
             <button type="button" class="gt-x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
-          <div class="gt-pk-list"></div>
+          <div class="gt-pk-nav" role="tablist" aria-label="Tour sections">${PICKER_PAGES.map((pg, k) =>
+            `<button type="button" role="tab" class="gt-pk-tab" id="gtPkTab-${pg.id}" aria-controls="gtPkPanel" aria-label="${k + 1}. ${esc(pg.label)}" aria-selected="false" tabindex="-1" data-page="${k}">
+               <span class="n">${k + 1}</span><i class="bi ${pg.icon}" aria-hidden="true"></i><span class="l">${esc(pg.label)}</span><span class="s">${esc(pg.short || pg.label)}</span></button>`).join("")}</div>
+          <div class="gt-pk-panel" id="gtPkPanel" role="tabpanel" tabindex="0"></div>
+          <div class="gt-pk-pager">
+            <button type="button" class="gt-btn ghost gt-pk-prev"><i class="bi bi-chevron-left"></i><span>Previous</span></button>
+            <div class="gt-pk-dots"><span class="gt-pk-dotrow">${PICKER_PAGES.map((pg, k) =>
+              `<button type="button" class="gt-pk-dot" data-page="${k}" aria-label="Page ${k + 1}: ${esc(pg.label)}"></button>`).join("")}</span>
+              <span class="gt-pk-count" aria-live="polite"></span></div>
+            <button type="button" class="gt-btn ghost gt-pk-next"><span>Next</span><i class="bi bi-chevron-right"></i></button>
+          </div>
           <div class="gt-pk-foot" hidden>
             <label class="gt-pk-never"><input type="checkbox"> Don&rsquo;t show this again</label>
             <button type="button" class="gt-btn ghost gt-pk-later">Not now</button>
           </div></div>`;
       document.body.appendChild(p);
-      p.addEventListener("click", e => { if (e.target === p || e.target.closest(".gt-x") || e.target.closest(".gt-pk-later")) closePicker(); });
-      p.addEventListener("keydown", e => { if (e.key === "Escape") closePicker(); });
+      p.addEventListener("click", e => {
+        if (e.target === p || e.target.closest(".gt-x") || e.target.closest(".gt-pk-later")) { closePicker(); return; }
+        const go = e.target.closest(".gt-pk-tab, .gt-pk-dot");
+        if (go) { renderPkPage(+go.dataset.page); return; }
+        if (e.target.closest(".gt-pk-prev")) { renderPkPage(pk.page - 1); return; }
+        if (e.target.closest(".gt-pk-next")) { renderPkPage(pk.page + 1); return; }
+        const sub = e.target.closest(".gt-pk-sub");
+        if (sub) selectPkSub(sub.dataset.sub);
+      });
+      p.addEventListener("keydown", e => {
+        if (e.key === "Escape") { closePicker(); return; }
+        if (e.target.closest(".gt-pk-tab")) {
+          const k = tabKey(e, PICKER_PAGES.length, pk.page);
+          if (k >= 0) renderPkPage(k, true);
+        } else if (e.target.closest(".gt-pk-sub")) {
+          const subs = [...p.querySelectorAll(".gt-pk-sub")], cur = subs.indexOf(e.target.closest(".gt-pk-sub"));
+          const k = tabKey(e, subs.length, cur);
+          if (k >= 0) selectPkSub(subs[k].dataset.sub, true);
+        }
+      });
       ui.picker = p;
     }
     ui.picker.dataset.welcome = welcome ? "1" : "";
@@ -1944,24 +2076,18 @@
       : "Interactive walkthroughs that show you the real controls of the dashboard, explain each one and can perform the steps for you. Leave at any time; your place is remembered.";
     ui.picker.querySelector(".gt-pk-foot").hidden = !welcome;
     ui.picker.querySelector(".gt-pk-never input").checked = false;
-    const list = ui.picker.querySelector(".gt-pk-list");
-    const pos = store.get(STORE_POS, {}), done = store.get(STORE_DONE, []);
-    list.innerHTML = Object.entries(TOURS).filter(([, t]) => available(t)).map(([id, t]) => {
-      const n = stepsOf(t).length, at = pos[id];
-      const resume = at > 0 && at < n - 1;
-      return `<div class="gt-pk-item">
-          <span class="gt-pk-ic"><i class="bi ${t.icon}"></i></span>
-          <span class="gt-pk-txt"><b>${esc(t.title)}</b><span>${esc(t.summary)}</span>
-            <span class="gt-pk-meta"><span><i class="bi bi-clock"></i> about ${t.minutes} min</span><span><i class="bi bi-list-ol"></i> ${n} steps</span>${done.includes(id) ? '<span style="color:#00843D"><i class="bi bi-check-circle-fill"></i> Completed</span>' : ""}</span></span>
-          <span class="gt-pk-btns">
-            ${resume ? `<button type="button" class="gt-btn primary" data-tour-start="${id}" data-tour-step="${at}"><i class="bi bi-play-fill"></i>Resume (step ${at + 1})</button>
-                        <button type="button" class="gt-btn ghost" data-tour-start="${id}">Start over</button>`
-                     : `<button type="button" class="gt-btn primary" data-tour-start="${id}"><i class="bi bi-play-fill"></i>${done.includes(id) ? "Take again" : "Start"}</button>`}
-            ${t.steps.some(s => s.auto) ? `<button type="button" class="gt-btn auto" data-tour-start="${id}" data-tour-autoplay title="Watch every step being performed for you, one after another"><i class="bi bi-play-circle"></i>Auto-play</button>` : ""}
-          </span></div>`;
-    }).join("");
+    // First page: the one holding the tour in progress (the one started last if several), else page 1
+    let page = 0;
+    const last = store.get(STORE_LAST, null);
+    const open = PICKER_TOURS.filter(e => TOURS[e.tour] && tourState(e.tour).kind === "progress");
+    const cur = open.find(e => e.tour === last) || open[0];
+    if (cur) {
+      page = Math.max(0, PICKER_PAGES.findIndex(pg => pg.id === cur.page));
+      if (cur.subsection) { const subs = store.get(STORE_PK_SUB, {}); subs[cur.page] = cur.tour; store.set(STORE_PK_SUB, subs); }
+    }
+    renderPkPage(page);
     ui.picker.hidden = false;
-    const first = list.querySelector("button"); if (first) first.focus();
+    const tab = ui.picker.querySelector('.gt-pk-tab[aria-selected="true"]'); if (tab) tab.focus();
   }
   function closePicker() {
     if (!ui.picker || ui.picker.hidden) return;

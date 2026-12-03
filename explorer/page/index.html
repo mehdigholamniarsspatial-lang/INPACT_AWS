@@ -41,7 +41,7 @@
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="/static/explorer/trend/trend.css?v=20261128c" rel="stylesheet">
 <!-- In-app guided walkthroughs (static/explorer/tour/) -->
-<link href="/static/explorer/tour/tour.css?v=20261127j" rel="stylesheet">
+<link href="/static/explorer/tour/tour.css?v=20261203b" rel="stylesheet">
 <!-- Leaflet -->
 <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
 <!-- Google Fonts -->
@@ -654,7 +654,9 @@ input[type=range]{accent-color:var(--emerald);width:100%}
 
 /* ============ RESPONSIVE ============ */
 @media (max-width: 1199px){
-  .app-shell{flex-direction:column}
+  /* stacked: each child takes the screen width (flex-start would size the main area to its widest
+     content, the 3,840 px roadmap track, and phones would show the whole page zoomed out) */
+  .app-shell{flex-direction:column;align-items:stretch}
   .sidebar{width:100%;flex:1 1 auto;position:static;min-height:0;max-height:none;border-right:0;border-bottom:1px solid var(--grey-border)}
 }
 @media (max-width: 767px){
@@ -6518,7 +6520,7 @@ a.ug-go.alt:hover{color:var(--navy)}
 <script src="/static/explorer/trend/plot-style.js?v=20261128e"></script>
 <script src="/static/explorer/trend/trend-chart.js?v=20261203a"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
-<script src="/static/explorer/tour/tour.js?v=20261203l" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261203n" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261129h" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261129e" defer></script>

@@ -72,23 +72,88 @@
 .gt-outline i{color:var(--emerald,#00843D);margin-top:.1rem}
 @media (max-width:520px){ .gt-outline{grid-template-columns:1fr} }
 
-/* Tour picker (main menu "Guided tours" button) */
+/* Tour picker ("Guided tours" and the welcome window): one page per section.
+   Fixed height: the header, the section tabs and the pager stay put; only the page scrolls. 8 px grid. */
 .gt-picker{position:fixed;inset:0;z-index:3990;display:grid;place-items:center;background:rgba(9,24,38,.5);padding:16px}
 .gt-picker[hidden]{display:none}
-.gt-pk{width:min(620px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:18px;box-shadow:0 18px 48px rgba(9,24,38,.35)}
-.gt-pk-head{display:flex;align-items:flex-start;gap:.8rem;padding:1.2rem 1.3rem .6rem}
-.gt-pk-head h2{font-size:1.25rem;font-weight:800;color:var(--navy,#0B2A45);margin:0 0 .2rem}
+.gt-pk{width:min(680px,100%);height:min(620px,calc(100vh - 32px));display:flex;flex-direction:column;overflow:hidden;
+  background:#fff;border-radius:18px;box-shadow:0 18px 48px rgba(9,24,38,.35)}
+.gt-pk-head{flex:none;display:flex;align-items:flex-start;gap:16px;padding:20px 24px 8px}
+.gt-pk-head h2{font-size:1.25rem;font-weight:800;color:var(--navy,#0B2A45);margin:0 0 4px}
 .gt-pk-head p{margin:0;font-size:.88rem;color:#5E6E7D;line-height:1.5}
-.gt-pk-list{display:flex;flex-direction:column;gap:.6rem;padding:.4rem 1.3rem 1.3rem}
-.gt-pk-item{display:flex;align-items:center;gap:.9rem;border:1px solid #D5DDE4;border-radius:14px;padding:.85rem 1rem;background:#fff}
-.gt-pk-ic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;
+/* Section tabs: 1 Dashboard · 2 Trend Analysis · 3 Spatial Mapping */
+.gt-pk-nav{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:8px 24px 0;padding:4px;
+  background:#F1F4F7;border-radius:12px}
+.gt-pk-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;border:0;border-radius:9px;background:transparent;
+  font:inherit;font-size:.86rem;font-weight:700;color:#5E6E7D;padding:8px;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}
+.gt-pk-tab .n{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.74rem;font-weight:800;
+  background:#DDE4EA;color:#41505E;transition:background .18s,color .18s}
+.gt-pk-tab i{display:none}
+.gt-pk-tab .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gt-pk-tab .s{display:none}
+.gt-pk-tab:hover{color:var(--navy,#0B2A45)}
+.gt-pk-tab[aria-selected="true"]{background:#fff;color:var(--navy,#0B2A45);box-shadow:0 1px 3px rgba(9,24,38,.14)}
+.gt-pk-tab[aria-selected="true"] .n{background:var(--navy,#0B2A45);color:#fff}
+.gt-pk-tab:focus-visible,.gt-pk-sub:focus-visible,.gt-pk-dot:focus-visible,.gt-pk-panel:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
+/* The page */
+.gt-pk-panel{flex:1;min-height:0;overflow:auto;padding:16px 24px}
+.gt-pk-lead{margin:0 0 16px;font-size:.88rem;color:#5E6E7D;line-height:1.55}
+.gt-pk-subs{display:inline-flex;gap:4px;padding:4px;margin:0 0 16px;border:1px solid #D5DDE4;border-radius:11px;background:#fff;max-width:100%}
+.gt-pk-sub{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:.83rem;
+  font-weight:700;color:#5E6E7D;padding:6px 12px;cursor:pointer;transition:background .18s,color .18s}
+.gt-pk-sub:hover{color:var(--navy,#0B2A45);background:#F5F7F9}
+.gt-pk-sub[aria-selected="true"]{background:#E6F4F3;color:#0A5E5C}
+.gt-pk-in{animation:gtPkIn .18s ease-out}
+@keyframes gtPkIn{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+/* A tour card */
+.gt-tc{border:1px solid #DCE3E9;border-radius:14px;padding:24px;background:#fff;box-shadow:0 1px 2px rgba(9,24,38,.05)}
+.gt-tc-top{display:flex;align-items:flex-start;gap:16px}
+.gt-pk-ic{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:1.35rem;
   background:#E6F4F3;color:var(--teal,#0E8C8A)}
-.gt-pk-txt{flex:1;min-width:0}
-.gt-pk-txt b{display:block;color:var(--navy,#0B2A45);font-size:.98rem}
-.gt-pk-txt>span{display:block;font-size:.83rem;color:#5E6E7D;line-height:1.45}
-.gt-pk-txt>span.gt-pk-meta{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin-top:.25rem;font-size:.74rem;font-weight:700;color:#7A8896}
-.gt-pk-btns{flex:none;display:flex;flex-direction:column;gap:.35rem;align-items:stretch}
-@media (max-width:560px){ .gt-pk-item{flex-wrap:wrap} .gt-pk-btns{flex-direction:row;width:100%} .gt-pk-btns .gt-btn{flex:1;justify-content:center} }
+.gt-tc-txt{flex:1;min-width:0}
+.gt-tc-txt h3{margin:0 0 8px;font-size:1.08rem;font-weight:800;color:var(--navy,#0B2A45);line-height:1.3}
+.gt-tc-txt p{margin:0;font-size:.88rem;color:#5E6E7D;line-height:1.6}
+.gt-tc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:16px 0 0;font-size:.78rem;font-weight:700;color:#7A8896}
+.gt-tc-meta>span{display:inline-flex;align-items:center;gap:6px}
+.gt-badge{padding:3px 10px;border-radius:20px;font-size:.74rem}
+.gt-badge.done{background:#E8F6EE;color:#00843D}
+.gt-badge.prog{background:#FDF3E3;color:#9A5B00}
+.gt-badge.new{background:#F1F4F7;color:#5E6E7D}
+.gt-tc-prog{margin:16px 0 0}
+.gt-tc-bar{height:6px;border-radius:6px;background:#EEF2F5;overflow:hidden}
+.gt-tc-bar span{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--teal,#0E8C8A),#E8A33D)}
+.gt-tc-bar span.done{background:var(--emerald,#00843D)}
+.gt-tc-prog-lbl{display:block;margin-top:6px;font-size:.74rem;color:#7A8896}
+.gt-tc-btns{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0}
+.gt-tc-btns .gt-btn{padding:10px 16px}
+.gt-tc-btns .gt-btn.auto{margin-left:auto}
+/* Pager */
+.gt-pk-pager{flex:none;display:flex;align-items:center;gap:16px;padding:12px 24px;border-top:1px solid #E6EBF0}
+.gt-pk-pager .gt-btn[disabled]{visibility:hidden}
+.gt-pk-dots{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.gt-pk-dotrow{display:flex;gap:4px}
+.gt-pk-dot{width:24px;height:24px;border:0;background:transparent;padding:0;display:grid;place-items:center;cursor:pointer;border-radius:50%}
+.gt-pk-dot::before{content:"";width:8px;height:8px;border-radius:50%;background:#C9D4DD;transition:background .18s,width .18s}
+.gt-pk-dot[aria-current="step"]::before{width:20px;border-radius:4px;background:var(--navy,#0B2A45)}
+.gt-pk-count{font-size:.72rem;font-weight:700;color:#7A8896}
+@media (max-width:600px){
+  .gt-pk{height:calc(100vh - 32px)}
+  .gt-pk-head{padding:16px 16px 8px}
+  .gt-pk-nav{margin:8px 16px 0}
+  .gt-pk-tab{flex-direction:column;gap:2px;font-size:.72rem;padding:6px 4px}
+  .gt-pk-tab .l{display:none}
+  .gt-pk-tab .s{display:block}
+  .gt-pk-panel{padding:16px}
+  .gt-tc{padding:16px}
+  .gt-tc-btns{flex-direction:column}
+  .gt-tc-btns .gt-btn{width:100%;justify-content:center;margin-left:0}
+  .gt-pk-pager{padding:8px 16px;gap:8px}
+  .gt-pk-pager .gt-btn span{display:none}
+  .gt-pk-subs{display:flex}
+  .gt-pk-sub{flex:1;justify-content:center;padding:6px 8px}
+}
+@media (max-width:340px){ .gt-pk-tab .s{display:none} .gt-pk-tab i{display:block;font-size:1rem} .gt-pk-tab .n{display:none} .gt-pk-sub i{display:none} }
+@media (prefers-reduced-motion:reduce){ .gt-pk-in{animation:none} .gt-pk-tab,.gt-pk-sub,.gt-pk-dot::before{transition:none} }
 
 /* "New here?" prompt on the first visit to Spatial Mapping */
 .gt-nudge{position:fixed;right:18px;bottom:18px;z-index:3980;width:min(340px,calc(100vw - 36px));background:#fff;border-radius:14px;
@@ -155,7 +220,7 @@
 .gt-play-state{flex:1 1 100%;font-size:.74rem;color:#7A8896;min-height:1em}
 .gt-card.playing .gt-bar span{background:linear-gradient(90deg,#E8A33D,var(--teal,#0E8C8A))}
 /* welcome window: "Don't show this again" + "Not now" */
-.gt-pk-foot{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:.8rem 1.3rem 1.1rem;border-top:1px solid #E6EBF0;background:#FAFBFC;border-radius:0 0 18px 18px}
+.gt-pk-foot{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:.8rem 1.3rem 1.1rem;border-top:1px solid #E6EBF0;background:#FAFBFC;flex:none}
 .gt-pk-foot[hidden]{display:none}
 .gt-pk-never{display:inline-flex;align-items:center;gap:.5rem;font-size:.86rem;color:#41505E;cursor:pointer;user-select:none}
 .gt-pk-never input{width:1rem;height:1rem;accent-color:var(--teal,#0E8C8A);cursor:pointer}
