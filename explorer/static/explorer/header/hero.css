@@ -91,13 +91,15 @@ html:not(.hdr-shrinkable):not(.map-standalone) .brand-inpact.hs-dragging img{fil
 html:not(.hdr-shrinkable):not(.map-standalone) .hs-returning .brand-inpact{transition:translate .45s cubic-bezier(.2,.8,.2,1)}
 html:not(.hdr-shrinkable):not(.map-standalone) .brand-inpact::after{display:none}
 html:not(.hdr-shrinkable):not(.map-standalone) .brand-inpact img{height:112px;filter:drop-shadow(0 12px 12px rgba(11,42,69,.22)) drop-shadow(0 2px 2px rgba(11,42,69,.12))}
-html:not(.hdr-shrinkable):not(.map-standalone) .brand:hover{background:rgba(255,255,255,.4);box-shadow:inset 0 -2px 0 rgba(0,132,61,.45)}
+/* no box round the logo and title (3 Dec 2026): pointing at them or pressing them changes nothing on the banner */
+html:not(.hdr-shrinkable):not(.map-standalone) .brand,html:not(.hdr-shrinkable):not(.map-standalone) .brand:hover,html:not(.hdr-shrinkable):not(.map-standalone) .brand:active{background:transparent;box-shadow:none}
 html:not(.hdr-shrinkable):not(.map-standalone) .brand:hover .brand-inpact{box-shadow:none}
-html:not(.hdr-shrinkable):not(.map-standalone) .header-text{border-left:2px solid rgba(11,42,69,.22);padding-top:.2rem;padding-bottom:.2rem}
-html:not(.hdr-shrinkable):not(.map-standalone) .app-title{font-size:1.9rem;color:#0B2A45;text-shadow:0 1px 0 rgba(255,255,255,.8),0 0 18px rgba(255,255,255,.9)}
+/* the title and subtitle are centred between the two dividers (logo | title | funder); the subtitle wraps into two even lines */
+html:not(.hdr-shrinkable):not(.map-standalone) .header-text{border-left:2px solid rgba(11,42,69,.22);padding:.2rem 1.4rem;text-align:center}
+html:not(.hdr-shrinkable):not(.map-standalone) .app-title{font-size:1.9rem;letter-spacing:-.01em;color:#0B2A45;text-shadow:0 1px 0 rgba(255,255,255,.8),0 0 18px rgba(255,255,255,.9)}
 html:not(.hdr-shrinkable):not(.map-standalone) .brand:hover .app-title{color:#0B2A45}
 html:not(.hdr-shrinkable):not(.map-standalone) .app-title .accent{background-image:linear-gradient(90deg,#00843D,#0E8C8A)}
-html:not(.hdr-shrinkable):not(.map-standalone) .app-subtitle{font-size:1.02rem;color:#23405A;max-width:560px;margin-top:.45rem;
+html:not(.hdr-shrinkable):not(.map-standalone) .app-subtitle{font-size:1.02rem;color:#23405A;max-width:560px;margin:.45rem auto 0;text-wrap:balance;
   text-shadow:0 0 12px rgba(255,255,255,.95)}
 html:not(.hdr-shrinkable):not(.map-standalone) .brand-funder{border-left:2px solid rgba(11,42,69,.22);align-self:flex-start;margin-top:6px}
 html:not(.hdr-shrinkable):not(.map-standalone) .brand-funder .funded-by{color:#0B2A45;font-size:.7rem}
