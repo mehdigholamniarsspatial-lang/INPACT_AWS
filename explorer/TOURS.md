@@ -7,14 +7,14 @@ so editing a step here updates both the tour and the guide.
 
 ## The Explorer Dashboard overview (`TOURS["dashboard"]`)
 
-27 steps that walk through every section of the Explorer page. The pattern for each section is the same: a step
+28 steps that walk through every section of the Explorer page. The pattern for each section is the same: a step
 explains the panel and opens it with its **Open …** button, the next step shows the opened page, and a
 `homeStep(...)` step returns to the dashboard with the **Explorer Dashboard** menu tab. To add a section, copy
 one of those three-step groups and change the panel label (`exPanel("Datasets")` uses the panel's `aria-label`).
 
 Example values used: Sector Explorer CO₂ · Energy Industries, Inventory CH₄, years 2009–2030, International and
 EU policies off, map EDGAR · CH4 · AGRICULTURE · 2022 · opacity 40, the "EU Emissions Trading System" roadmap
-item, and the MapEIre card in Datasets. The last step runs `resetExplorer()`, which puts the filters back to their
+item (steps 15–17 open its Policy Timeline profile through `openEts()`, so step 17 works even after Next), the MapEIre card in Datasets, and the User Guide. The last step runs `resetExplorer()`, which puts the filters back to their
 defaults. The Feedback panel is only described, because it is behind an access code.
 
 Helpers just above the tour: `exPanel(label)`, `openHead(label)` (clicks the panel's **Open** button),
@@ -88,7 +88,7 @@ To find a control's selector: right-click it in Chrome → **Inspect**, and use 
 
 The **Auto-play** button on the tour card (and on the User Guide and *Guided tours* launchers, via
 `data-tour-autoplay`) runs the rest of the tour by itself. For each step it waits **Delay** seconds
-(1 s by default, 1–30 s, remembered in the browser), performs the step's `auto` action if the step is
+(3 s by default, 1–30 s in steps of 1 s, remembered in the browser), performs the step's `auto` action if the step is
 not already `done`, waits **Delay** again, then moves to the next step, until the last card.
 
 * Steps without `auto` are only shown for the delay.

@@ -38,7 +38,9 @@
   const STORE_POS = "inpact.tour.pos", STORE_DONE = "inpact.tour.done", STORE_NUDGE = "inpact.tour.nudged";
   const STORE_WELCOME = "inpact.tour.welcome";          // { last: time shown, never: true } (welcome window)
   const WELCOME_EVERY_DAYS = 30;                         // shown again at most once a month, unless "Don't show this again"
-  const STORE_DELAY = "inpact.tour.delay", STORE_DL = "inpact.tour.playDownloads";
+  // ".v2": the default delay became 3 s (Dec 2026), so an earlier saved 1 s does not carry over
+  const PLAY_DELAY = 3;
+  const STORE_DELAY = "inpact.tour.delay.v2", STORE_DL = "inpact.tour.playDownloads";
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function waitFor(fn, timeout = 9000, every = 120) {
@@ -480,7 +482,25 @@
     if (ds && ds.value !== "inverse") { ds.value = "inverse"; fire(ds, "change"); }
   }
   const tlNode = name => [...document.querySelectorAll("#tab-explorer .tl-node")].find(n => n.textContent.includes(name));
-  const HOME_TASK = "Click Explorer Dashboard at the top of the left menu.";
+  // The roadmap's EU ETS node, then its profile in the Policy Timeline (used by steps 15 to 17, so the
+  // Policy Timeline step also works when the viewer pressed Next instead of opening the profile)
+  async function pickEts() {
+    if (!tabActive("explorer") && window.activateTab) { window.activateTab("explorer"); await sleep(400); }
+    await setPol("intl", true); await setPol("eu", true);
+    const n = await waitFor(() => tlNode("EU Emissions Trading System"), 8000);
+    if (!n) throw new Error("The roadmap is still loading. Please try again in a moment.");
+    n.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); await sleep(300);
+    n.click(); await sleep(400);
+  }
+  async function openEts() {
+    if (tabActive("policy") && /eu-ets/.test(location.hash)) return;
+    if (!/Emissions Trading/i.test((document.getElementById("piName") || {}).textContent || "")) await pickEts();
+    // the link is matched to the chosen policy a moment after the roadmap click
+    await waitFor(() => /eu-ets/.test((document.getElementById("piTimelineLink") || {}).dataset.path || ""), 6000);
+    await pClick("#piTimelineLink");
+    await waitFor(() => tabActive("policy"), 6000); await sleep(400);
+  }
+  const HOME_TASK ="Click Explorer Dashboard at the top of the left menu.";
   const homeStep = (id, phase, text) => ({
     id, phase, where: "page",
     title: "Back to the Explorer Dashboard",
@@ -505,11 +525,12 @@
         text: `<p>The <b>Ireland Greenhouse Gas Policy Impact Explorer</b> brings Ireland&rsquo;s greenhouse gas emissions, emission maps and climate policies together in one place, so you can ask a simple question with evidence: <b>did the policies make a difference?</b></p>
                <p>This tour takes you through the main page, the <b>Explorer Dashboard</b>, one panel at a time:</p>
                <ul class="gt-outline">
-                 <li><i class="bi bi-check2-circle"></i>The header and the live Mace Head readings</li>
+                 <li><i class="bi bi-check2-circle"></i>The header</li>
                  <li><i class="bi bi-check2-circle"></i>Panel 1: filters for the emissions chart</li>
                  <li><i class="bi bi-check2-circle"></i>Panels 2A and 2B: emissions over time and on the map</li>
                  <li><i class="bi bi-check2-circle"></i>Panels 3 and 4: the policies and the roadmap to 2050</li>
                  <li><i class="bi bi-check2-circle"></i>Panel 5, the research team and panel 6: feedback, people and data</li>
+                 <li><i class="bi bi-check2-circle"></i>The User Guide, for more detail on every section</li>
                  <li><i class="bi bi-check2-circle"></i>Opening each section, and coming back here</li>
                </ul>`,
         tip: `Use <kbd>&rarr;</kbd> and <kbd>&larr;</kbd> to move between steps and <kbd>Esc</kbd> to leave. Press <b>Do it for me</b> on any step, or <b>Auto-play</b> to watch the whole tour.`
@@ -522,15 +543,6 @@
                <p>The landscape behind it is Ireland&rsquo;s emission story in miniature: power, transport, farming and the sea.</p>`,
         tip: `Click one of the cows in the landscape: it releases a puff of methane, a reminder that agriculture is Ireland&rsquo;s largest source of this gas.`,
         target: ".app-header", place: "bottom",
-        prepare: exTop
-      },
-      {
-        id: "macehead", phase: "The main page", where: "page", tab: "explorer",
-        title: "Live readings from Mace Head",
-        summary: "The latest CO₂, CH₄ and N₂O concentrations measured at Mace Head, Co. Galway, Ireland's Atlantic background station.",
-        text: `<p>This badge shows the latest <b>CO&#8322;</b> (ppm), <b>CH&#8324;</b> and <b>N&#8322;O</b> (ppb) concentrations measured at <b>Mace Head</b>, Co. Galway, on the Atlantic coast.</p>
-               <p>Air arriving from the ocean there is among the cleanest in Europe, so these values track the <b>global background</b> that Ireland&rsquo;s own emissions add to. Click it to see how the concentrations have risen over the years.</p>`,
-        target: ".app-header .ch4-tower", place: "bottom",
         prepare: exTop
       },
       {
@@ -650,12 +662,7 @@
         prepare: async () => { await setPol("intl", true); await setPol("eu", true); },
         task: "Click the 2003 EU Emissions Trading System node.",
         done: () => /Emissions Trading/i.test((document.getElementById("piName") || {}).textContent || ""),
-        auto: async () => {
-          const n = tlNode("EU Emissions Trading System");
-          if (!n) throw new Error("The roadmap is still loading. Please try again in a moment.");
-          n.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); await sleep(300);
-          n.click(); await sleep(400);
-        }
+        auto: pickEts
       },
       {
         id: "intel", phase: "Panels 3 and 4 · Policies", where: "page", tab: "explorer",
@@ -667,29 +674,26 @@
         target: exPanel("Policy intelligence"), place: "right",
         task: "Press Open its profile in the Policy Timeline.",
         done: () => tabActive("policy"),
-        auto: async () => {
-          // the link is matched to the chosen policy a moment after the roadmap click
-          await waitFor(() => /eu-ets/.test((document.getElementById("piTimelineLink") || {}).dataset.path || ""), 6000);
-          await pClick("#piTimelineLink"); await sleep(600);
-        }
+        auto: openEts
       },
       {
         id: "timeline", phase: "Panels 3 and 4 · Policies", where: "page",
         title: "The Policy Timeline at a glance",
         summary: "Each policy's profile: overview, timeline, instruments, related policies, OECD policy scores, air-quality links and methods.",
         text: `<p>The <b>Policy Timeline</b> holds a profile for every policy. Its tabs cover the <b>Overview</b>, the <b>Timeline</b> of its stages, its <b>Instruments</b>, the related <b>Policies</b>, its <b>OECD scores</b> for stringency, the links to <b>Air quality</b>, and the <b>Methods</b> behind the figures.</p>
-               <p>Search any policy with the box at the top (or press <kbd>/</kbd>).</p>`,
+               <p>Here it shows the <b>EU Emissions Trading System</b>. Search for any other policy with the box at the top.</p>`,
         target: "#tab-policy", place: "right",
-        prepare: async () => { await waitFor(() => { const l = document.getElementById("ptLoading"); return !l || l.hidden; }, 15000); }
+        prepare: async () => { await openEts(); await waitFor(() => { const l = document.getElementById("ptLoading"); return !l || l.hidden; }, 15000); }
       },
       homeStep("home3", "Panels 3 and 4 · Policies",
         `<p>Return to the main page with <b>Explorer Dashboard</b>.</p>`),
       {
         id: "feedback", phase: "Panel 5 · Have your say", where: "page", tab: "explorer",
         title: "Panel 5 · Public participation",
-        summary: "An anonymous research consultation (5 to 8 minutes) on how effective Ireland's climate policies have been.",
-        text: `<p>INPACT asks people how effective they think Ireland&rsquo;s climate policies have been, and compares their views with the evidence. The consultation takes <b>5 to 8 minutes</b>, is <b>anonymous</b> and is used for research only.</p>
-               <p><b>Open Feedback</b> in the title bar takes you to it.</p>`,
+        summary: "An anonymous research consultation (5 to 8 minutes) on how effective Ireland's climate policies have been. It is being finalised and will open to the public soon.",
+        text: `<p>INPACT will ask people how effective they think Ireland&rsquo;s climate policies have been, and compare their views with the evidence. The consultation takes <b>5 to 8 minutes</b>, is <b>anonymous</b> and is used for research only.</p>
+               <p><b>Open Feedback</b> in the title bar will take you to it.</p>`,
+        warn: `<b>Coming soon.</b> This section is still being prepared and will be open to the public in the near future.`,
         target: exPanel("Public participation"), place: "top"
       },
       {
@@ -741,14 +745,28 @@
       homeStep("home5", "The people and the data",
         `<p>Close the details with <b>&times;</b>, then return to the main page with <b>Explorer Dashboard</b>.</p>`),
       {
-        id: "menu", phase: "Help", where: "page", tab: "explorer",
-        title: "The menu, the User Guide and the tours",
-        summary: "Click the title in the header for the full menu of sections; the User Guide and these guided tours are always one click away.",
-        text: `<p>On this page, click the <b>title in the header</b> to show the full menu: every section, including <b>Structural Break Analysis</b>, which has no panel here. In the other sections the menu stays on the left.</p>
-               <p>The <b>User Guide</b> explains each section chapter by chapter, and lists every guided tour.</p>`,
-        target: [".app-header #brandBtn", ".app-header .hs-guide"], place: "bottom",
-        prepare: exTop
+        id: "guide", phase: "Help", where: "page", tab: "explorer",
+        title: "The User Guide",
+        summary: "The User Guide, at the top right of the header, explains every section of the dashboard in more detail. Open it.",
+        text: `<p>This tour gave you the overview. For more detail on any section, open the <b>User Guide</b>, at the top right of the header.</p>
+               <p>Press <b>User Guide</b> to open it.</p>`,
+        target: ".app-header .hs-guide", place: "bottom",
+        prepare: exTop,
+        task: "Press User Guide.",
+        done: () => tabActive("guide"),
+        auto: async () => { await pClick(".app-header .hs-guide"); await waitFor(() => tabActive("guide"), 5000); window.scrollTo({ top: 0 }); await sleep(400); }
       },
+      {
+        id: "guidelook", phase: "Help", where: "page", tab: "guide",
+        title: "The User Guide at a glance",
+        summary: "One chapter per section, with step-by-step instructions, videos, worked examples and the guided tours.",
+        text: `<p>The guide has one <b>chapter</b> for each section, listed on the left: the Introduction, the Policy Timeline, Spatial Mapping (with Time series, Compare and Air Quality) and Trend Analysis.</p>
+               <p>Each chapter explains the section step by step, with videos and worked examples, and can start its own <b>guided tour</b>. The bar under the chapters shows how much of the guide you have read.</p>`,
+        target: "#tab-guide .ug-side", place: "right",
+        prepare: async () => { window.scrollTo({ top: 0 }); await sleep(200); }
+      },
+      homeStep("home6", "Help",
+        `<p>Return to the main page with <b>Explorer Dashboard</b>. The User Guide is always one click away in the header.</p>`),
       {
         id: "finish", phase: "Done",
         title: "You are ready to explore",
@@ -1108,8 +1126,9 @@
      ===================================================================== */
   const ui = {};
   const st = { tour: null, id: null, steps: [], i: 0, raf: 0, busy: false, last: "", lastCheck: 0, doneNow: false, gen: 0 };
-  // Auto-play: delay in seconds (1 by default, the viewer can raise it), downloads included or not
-  const play = { on: false, token: 0, delay: Math.min(30, Math.max(1, +store.get(STORE_DELAY, 1) || 1)), dl: !!store.get(STORE_DL, false) };
+  // Auto-play: delay in whole seconds (3 by default, 1 to 30, changed 1 s at a time), downloads included or not
+  const delayOf = v => Math.min(30, Math.max(1, Math.round(+v) || PLAY_DELAY));
+  const play = { on: false, token: 0, delay: delayOf(store.get(STORE_DELAY, PLAY_DELAY)), dl: !!store.get(STORE_DL, false) };
   const stepsOf = t => t.steps.filter(s => !s.skip && !(STANDALONE && s.pageOnly));
   const available = t => !(STANDALONE && t.pageOnly);
 
@@ -1137,7 +1156,7 @@
           <button type="button" class="gt-btn play" data-a="play" aria-pressed="false"
                   title="Run the rest of the tour automatically, step by step, to the end"><i class="bi bi-play-circle"></i><span>Auto-play</span></button>
           <label class="gt-delay" title="How long each step stays on screen before and after it is performed">Delay
-            <input type="number" min="1" max="30" step="0.5" value="1" inputmode="decimal" aria-label="Delay for each step, in seconds"><span>s</span></label>
+            <input type="number" min="1" max="30" step="1" value="3" inputmode="numeric" aria-label="Delay for each step, in seconds"><span>s</span></label>
           <label class="gt-dlopt" title="Also save the JPEG map and the exported image while auto-playing"><input type="checkbox">Include downloads</label>
           <span class="gt-play-state" aria-live="polite"></span>
         </div>
@@ -1180,7 +1199,7 @@
     ui.auto.addEventListener("click", () => { stopPlay(); doAuto(); });
     ui.play.addEventListener("click", () => (play.on ? stopPlay() : runPlay()));
     const setDelay = () => {
-      const v = Math.min(30, Math.max(1, parseFloat(ui.delay.value) || 1));
+      const v = delayOf(ui.delay.value);
       play.delay = v; store.set(STORE_DELAY, v);
     };
     ui.delay.addEventListener("input", setDelay);
