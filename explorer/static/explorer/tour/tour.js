@@ -505,7 +505,7 @@
   };
 
   /* ---------- Trend Analysis: breakpoints, chart settings and policy overlay ----------
-     Example: CO₂ from Energy Industries (power generation and refining), 1990 onwards. The chart
+     Example: CO₂ from Agriculture/Forestry fuel combustion, then from Energy Industries. The chart
      actions that need a click on the chart use the hooks in trend-chart.js (window.TrendAnalysis). */
   const TA = () => window.TrendAnalysis;
   const trS = () => { const a = TA(); return a && a.ready() ? a.state() : null; };
@@ -541,9 +541,9 @@
     if (!cb) throw new Error("This policy is not listed. Check the gas, the sector and the start-year filter.");
     if (!cb.checked) { cb.click(); await sleep(300); }
   }
-  const TR_GAS = "CO₂", TR_GAS2 = "CH₄", TR_SECTOR = "Energy Industries", TR_MANUAL = 2008;
-  const POL_ETS = "s|capmf-eu-ets--electricity", POL_PARIS = "c|2015|Paris Agreement";
-  const detectedFor = (gas, n) => { const s = trS(); return !!s && !!s.detected && s.detected.current && s.detected.key === `${gas}|${TR_SECTOR}|${n}`; };
+  const TR_GAS = "CO₂", TR_SECTOR = "Agriculture/Forestry fuel combustion", TR_SECTOR2 = "Energy Industries", TR_MANUAL = 2020;
+  const POL_ACT = "s|capmf-act-2015--cross-sectoral", POL_ESD = "c|2009|2020 Climate & Energy Package — Effort Sharing Decision 406/2009";
+  const detectedFor = (sector, n) => { const s = trS(); return !!s && !!s.detected && s.detected.current && s.detected.key === `${TR_GAS}|${sector}|${n}`; };
   const trSide = sel => c => { const e = c.page(sel); return e && (e.closest(".form-check") || e); };
   // leave Edit plot (its box would cover the chart) and turn Split the trend back on
   async function trTidy() {
@@ -555,21 +555,21 @@
     title: "Trend Analysis: breakpoints and policies",
     icon: "bi-activity",
     eyebrow: "Trend Analysis tour",
-    summary: "A complete analysis of CO₂ from Energy Industries: detect breakpoints automatically and by hand, adjust the chart, overlay climate policies, switch the gas and watch the policy list follow, then export the chart and statistics.",
+    summary: "A complete analysis of CO₂ from agricultural and forestry fuel use: detect breakpoints automatically and by hand, adjust the chart, overlay climate policies, switch to Energy Industries and watch the policy list follow, then export the chart and statistics.",
     minutes: 8,
     pageOnly: true,
     steps: [
       {
         id: "intro", phase: "Overview",
         title: "When did the trend change, and which policies were in force?",
-        text: `<p>This walkthrough takes you through a complete Trend Analysis using a real example: <b>carbon dioxide (CO&#8322;) from Energy Industries</b>, mainly power generation, in the EPA&rsquo;s national inventory from 1990.</p>
+        text: `<p>This walkthrough takes you through a complete Trend Analysis using a real example: <b>carbon dioxide (CO&#8322;) from fuel burned in agriculture and forestry</b>, in the EPA&rsquo;s national inventory from 1990. It then compares it with <b>Energy Industries</b>.</p>
                <ul class="gt-outline">
                  <li><i class="bi bi-check2-circle"></i>Choose a gas and a sector</li>
                  <li><i class="bi bi-check2-circle"></i>Detect breakpoints automatically, then add one by hand</li>
                  <li><i class="bi bi-check2-circle"></i>Read the trend of each period</li>
                  <li><i class="bi bi-check2-circle"></i>Change the chart&rsquo;s settings and edit it directly</li>
                  <li><i class="bi bi-check2-circle"></i>Overlay climate policies on the chart</li>
-                 <li><i class="bi bi-check2-circle"></i>Switch the gas and watch the policy list follow</li>
+                 <li><i class="bi bi-check2-circle"></i>Switch the sector and watch the policy list follow</li>
                  <li><i class="bi bi-check2-circle"></i>Download the chart (PNG) and the statistics (CSV)</li>
                </ul>`,
         tip: `Each step highlights the control to use. Use it yourself, press <b>Do it for me</b>, or press <b>Auto-play</b> to watch every step being performed for you. The last two steps can save a file to your computer.`
@@ -598,11 +598,11 @@
       {
         id: "sector", phase: "Choose the series", where: "page", tab: "trend",
         title: "Panel 1 · Choose the sector",
-        text: `<p>Sectors follow the inventory&rsquo;s reporting categories, with their subsectors listed beneath them. Choose <b>Energy Industries</b>: electricity and heat production, petroleum refining and other energy industries.</p>
+        text: `<p>Sectors follow the inventory&rsquo;s reporting categories, with their subsectors listed beneath them. Choose <b>Agriculture/Forestry fuel combustion</b>: the diesel, oil and other fuels burned in tractors, farm machinery, forestry and heated farm buildings.</p>
                <p>The chart now shows the observed emissions (points) and the fitted trend (dashed line with its confidence band).</p>`,
         tip: `The <b>Regression method</b> and <b>Confidence level</b> below also belong to the model. Ordinary Least Squares at 95% is the standard choice; the robust methods limit the influence of unusual years.`,
         target: c => [c.page('label[for="trSector"]'), c.page("#trSector")], place: "right",
-        task: "Set Sector / subsector to Energy Industries.",
+        task: "Set Sector / subsector to Agriculture/Forestry fuel combustion.",
         done: () => { const s = trS(); return !!s && s.gas === TR_GAS && s.sector === TR_SECTOR; },
         auto: () => pSelect("#trSector", TR_SECTOR)
       },
@@ -622,10 +622,10 @@
         title: "Panel 2 · Detect the breakpoints automatically",
         summary: "Set the maximum to up to 3 breaks and press Auto-detect: the dashboard tests every combination and keeps the one with the lowest BIC.",
         text: `<p><b>Auto-detect</b> tests every possible combination of breakpoint years and keeps the set that explains the series best, with a penalty for each extra break (the <b>BIC</b>), so that the series is not split more than the data justify. Each segment keeps at least four years.</p>
-               <p>Set the maximum to <b>up to 3 breaks</b>, then press <b>Auto-detect</b>. For this series it finds <b>2000</b>, <b>2015</b> and <b>2020</b>.</p>`,
+               <p>Set the maximum to <b>up to 3 breaks</b>, then press <b>Auto-detect</b>. For this series it finds <b>1995</b>, <b>2008</b> and <b>2014</b>: 2008 marks the financial crisis, after which emissions fell steeply until 2014.</p>`,
         target: c => c.page("#trBpAuto").closest(".input-group"), place: "right",
         task: "Choose up to 3 breaks, then press Auto-detect.",
-        done: () => detectedFor(TR_GAS, 3),
+        done: () => detectedFor(TR_SECTOR, 3),
         auto: async () => { await pSelect("#trBpMax", "3"); await pClick("#trBpAuto"); }
       },
       {
@@ -641,10 +641,10 @@
       {
         id: "manual", phase: "Find the breakpoints", where: "page", tab: "trend",
         title: "Add a breakpoint by hand",
-        summary: "With Split the trend on, click a year on the chart (here 2008, the financial crisis) to add your own break; drag a dashed line to move it.",
-        text: `<p>You can also test a year you have a reason to expect. With the <b>Split the trend</b> tool on, <b>click a year on the chart</b> to add a breakpoint there. Add <b>${TR_MANUAL}</b>, the start of the financial crisis and the economic downturn that followed.</p>
+        summary: "With Split the trend on, click a year on the chart (here 2020, the COVID-19 pandemic) to add your own break; drag a dashed line to move it.",
+        text: `<p>You can also test a year you have a reason to expect. With the <b>Split the trend</b> tool on, <b>click a year on the chart</b> to add a breakpoint there. Add <b>${TR_MANUAL}</b>, the year of the COVID-19 pandemic, to check whether the rise after 2014 changed pace.</p>
                <p>Drag any dashed line left or right to move it: the trends are refitted as you drag. Remove a break with the &times; on its chip in panel 2.</p>`,
-        tip: `You can also type years in the box of panel 2, for example <b>2008, 2015</b>, and press <b>Add</b>.`,
+        tip: `You can also type years in the box of panel 2, for example <b>2008, 2020</b>, and press <b>Add</b>.`,
         target: ["#trModes", "#trPlotWrap"], place: "left",
         prepare: async () => { if (TA()) TA().setMode("breakpoint"); },
         task: `Click ${TR_MANUAL} on the chart.`,
@@ -706,21 +706,21 @@
       {
         id: "relevant", phase: "Overlay policies", where: "page", tab: "trend",
         title: "Policy overlay · The most relevant policies",
-        summary: "The Most relevant tab ranks the policies for the chart's gas and sector by strength, reported effect and key-policy status. Tick EU Emissions Trading System to draw it on the chart.",
+        summary: "The Most relevant tab ranks the policies for the chart's gas and sector by strength, reported effect and key-policy status. Tick the Climate Action and Low Carbon Development Act 2015.",
         text: `<p>The <b>Policy overlay</b> panel draws climate policies on the chart as vertical lines at the year they started.</p>
-               <p><b>Most relevant</b> ranks the policies for the gas and sector on the chart, here CO&#8322; and Energy Industries (the Electricity policy sector), by strength, reported effect and key-policy status. Tick <b>EU Emissions Trading System</b> (2005), the carbon price on power stations.</p>`,
+               <p><b>Most relevant</b> ranks the policies for the gas and sector on the chart, here CO&#8322; and agricultural fuel use (matched to the <b>Agriculture</b> policy sector), by strength, reported effect and key-policy status. Tick the <b>Climate Action and Low Carbon Development Act 2015</b>, Ireland&rsquo;s first climate law, which came into force just after the 2014 break.</p>`,
         target: "#trPolPanel", place: "left",
         prepare: trTidy,
-        task: "Tick EU Emissions Trading System.",
-        done: () => pinned(POL_ETS),
-        auto: () => pin(POL_ETS, "relevant")
+        task: "Tick Climate Action and Low Carbon Development Act 2015.",
+        done: () => pinned(POL_ACT),
+        auto: () => pin(POL_ACT, "relevant")
       },
       {
         id: "polfilter", phase: "Overlay policies", where: "page", tab: "trend",
         title: "Filter the policies by start year",
         summary: "Switch on Filter policies by start year and set 2000: the lists keep only policies that started in 2000 or later.",
         text: `<p>The policy lists can be long. Switch on <b>Filter policies by start year</b>, then drag the slider or type a year: only policies that started in that year or later are listed. Lines already on the chart stay.</p>
-               <p>Set the filter to <b>2000</b>, the first detected break.</p>`,
+               <p>Set the filter to <b>2000</b>, to focus on the policies of the last two decades.</p>`,
         target: ".tp-filter", place: "left",
         task: "Switch on the filter and set it to 2000.",
         done: () => { const s = trS(); return !!s && s.polFilter.on && s.polFilter.a === 2000; },
@@ -734,14 +734,14 @@
       {
         id: "core", phase: "Overlay policies", where: "page", tab: "trend",
         title: "Add a core milestone",
-        summary: "Core policies lists the main national, EU and international climate laws and agreements. Tick the Paris Agreement (2015).",
+        summary: "Core policies lists the main national, EU and international climate laws and agreements. Tick the EU Effort Sharing Decision (2009).",
         text: `<p><b>Core policies</b> lists the main climate laws, plans and agreements at national, EU and international level, grouped and coloured by level.</p>
-               <p>Open the tab and tick the <b>Paris Agreement</b> (2015). Its line falls on the 2015 break found by Auto-detect.</p>`,
+               <p>Open the tab and tick the <b>2020 Climate &amp; Energy Package &mdash; Effort Sharing Decision</b> (2009), which set Ireland&rsquo;s targets for the sectors outside the EU Emissions Trading System, agriculture among them. Its line falls just after the 2008 break.</p>`,
         warn: `A policy line next to a break is a question worth investigating, not proof that the policy caused the change.`,
         target: "#trPolPanel", place: "left",
-        task: "Open Core policies and tick Paris Agreement.",
-        done: () => pinned(POL_PARIS),
-        auto: () => pin(POL_PARIS, "core")
+        task: "Open Core policies and tick the Effort Sharing Decision (2009).",
+        done: () => pinned(POL_ESD),
+        auto: () => pin(POL_ESD, "core")
       },
       {
         id: "polline", phase: "Overlay policies", where: "page", tab: "trend",
@@ -752,42 +752,42 @@
         target: "#trPlotWrap", place: "left"
       },
       {
-        id: "gas2", phase: "Switch the gas", where: "page", tab: "trend",
-        title: "Change the gas",
-        summary: "Switch the gas to CH₄ (methane), keeping Energy Industries: the chart is redrawn for the new series.",
-        text: `<p>Now look at another gas from the same sector. Switch the gas to <b>CH&#8324;</b> (methane). The sector stays <b>Energy Industries</b>, and the chart, the headline figures and the statistics are recalculated for the new series.</p>`,
-        target: c => [c.page('label[for="trGas"]'), c.page("#trGas")], place: "right",
-        task: "Set Greenhouse gas to CH₄.",
-        done: () => { const s = trS(); return !!s && s.gas === TR_GAS2 && s.sector === TR_SECTOR; },
-        auto: async () => { await pSelect("#trGas", TR_GAS2); await pSelect("#trSector", TR_SECTOR); }
+        id: "sector2", phase: "Switch the sector", where: "page", tab: "trend",
+        title: "Change the sector to Energy Industries",
+        summary: "Keep CO₂ and switch the sector to Energy Industries (power generation and refining): the chart is redrawn for the new series.",
+        text: `<p>Now compare a very different source of the same gas. Keep <b>CO&#8322;</b> and switch the sector to <b>Energy Industries</b>: electricity and heat production, petroleum refining and other energy industries. The chart, the headline figures and the statistics are recalculated for the new series.</p>`,
+        target: c => [c.page('label[for="trSector"]'), c.page("#trSector")], place: "right",
+        task: "Set Sector / subsector to Energy Industries.",
+        done: () => { const s = trS(); return !!s && s.gas === TR_GAS && s.sector === TR_SECTOR2; },
+        auto: async () => { await pSelect("#trGas", TR_GAS); await pSelect("#trSector", TR_SECTOR2); }
       },
       {
-        id: "polfollow", phase: "Switch the gas", where: "page", tab: "trend",
-        title: "The policy list follows the gas",
-        summary: "The Policy overlay returns to Most relevant, re-ranked for methane: the CO₂ electricity measures leave the list and the cross-sectoral climate laws take their place.",
-        text: `<p>The Policy overlay has returned to <b>Most relevant</b>, now ranked for <b>methane</b> in Energy Industries. A short highlight on the note at the top shows that the list has changed.</p>
-               <p>The Emissions Trading System and the renewable electricity schemes target CO&#8322;, so they have left the list. No Electricity policy targets methane directly, so the cross-sectoral climate laws, which cover every gas, take their place.</p>`,
+        id: "polfollow", phase: "Switch the sector", where: "page", tab: "trend",
+        title: "The policy list follows the series",
+        summary: "The Policy overlay returns to Most relevant, now matched to the Electricity policy sector: the EU Emissions Trading System and the renewable electricity schemes lead the list.",
+        text: `<p>The Policy overlay has returned to <b>Most relevant</b>, now matched to the <b>Electricity</b> policy sector. A short highlight on the note at the top shows that the list has changed.</p>
+               <p>The electricity measures now lead the ranking: the <b>EU Emissions Trading System</b> (the carbon price on power stations), the <b>REFIT/RESS</b> renewable electricity schemes and <b>CHP deployment</b>, followed by the cross-sectoral climate laws. Changing the gas works the same way: the list keeps only the policies that act on the gas shown.</p>`,
         tip: `The policy lines already on the chart stay when you change the series. Remove them with <b>Clear policies</b> (next step).`,
         target: "#trPolPanel", place: "left"
       },
       {
-        id: "clearpol", phase: "Switch the gas", where: "page", tab: "trend",
+        id: "clearpol", phase: "Switch the sector", where: "page", tab: "trend",
         title: "Clear the policy lines",
-        text: `<p>Press <b>Clear policies</b> in the chart toolbar. Every policy line is removed from the chart and unticked in the panel, so you can start again for the new gas.</p>`,
+        text: `<p>Press <b>Clear policies</b> in the chart toolbar. Every policy line is removed from the chart and unticked in the panel, so you can start again for the new series.</p>`,
         target: "#trPolClearChart", place: "bottom",
         task: "Press Clear policies.",
         done: () => { const s = trS(); return !!s && s.pins.length === 0; },
         auto: async () => { if (trS().pins.length) await pClick("#trPolClearChart"); }
       },
       {
-        id: "autodetect2", phase: "Switch the gas", where: "page", tab: "trend",
+        id: "autodetect2", phase: "Switch the sector", where: "page", tab: "trend",
         title: "Detect the breakpoints of the new series",
-        summary: "Breakpoints belong to a series: set up to 2 breaks and press Auto-detect again for methane.",
-        text: `<p>Breakpoints belong to a series: the years that suit CO&#8322; need not suit methane. Remove the current breaks with the <b>bin</b> button, set <b>up to 2 breaks</b> and press <b>Auto-detect</b> again.</p>
-               <p>For methane from Energy Industries it finds <b>2002</b> and <b>2006</b>.</p>`,
+        summary: "Breakpoints belong to a series: set up to 2 breaks and press Auto-detect again for Energy Industries.",
+        text: `<p>Breakpoints belong to a series: the years that suit farm fuel use need not suit power generation. Remove the current breaks with the <b>bin</b> button, set <b>up to 2 breaks</b> and press <b>Auto-detect</b> again.</p>
+               <p>For CO&#8322; from Energy Industries it finds <b>2000</b> and <b>2014</b>.</p>`,
         target: c => [c.page("#trBpChips"), c.page("#trBpClear").closest(".input-group"), c.page("#trBpAuto").closest(".input-group")], place: "right",
         task: "Set up to 2 breaks, then press Auto-detect.",
-        done: () => detectedFor(TR_GAS2, 2),
+        done: () => detectedFor(TR_SECTOR2, 2),
         auto: async () => { await pClick("#trBpClear"); await pSelect("#trBpMax", "2"); await pClick("#trBpAuto"); }
       },
       {
@@ -832,7 +832,7 @@
       {
         id: "finish", phase: "Done",
         title: "Walkthrough complete",
-        text: `<p>You have completed a full Trend Analysis: you found the breakpoints of a series automatically and by hand, read the trend of each period, adjusted the chart, overlaid climate policies, switched the gas and watched the policy list follow, and exported the chart and the statistics.</p>
+        text: `<p>You have completed a full Trend Analysis: you found the breakpoints of a series automatically and by hand, read the trend of each period, adjusted the chart, overlaid climate policies, switched the sector and watched the policy list follow, and exported the chart and the statistics.</p>
                <p><b>Next, try this:</b></p>
                <ul><li>Analyse <b>CH&#8324;</b> or <b>N&#8322;O</b> from <b>Agriculture</b>, Ireland&rsquo;s largest source of both, and compare the most relevant policies.</li>
                    <li>Switch the <b>Regression method</b> to Theil&ndash;Sen and see whether the breaks still hold.</li>
