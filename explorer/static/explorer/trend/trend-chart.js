@@ -1600,8 +1600,19 @@
         detected: best !== null && T.detectKey ? { key: T.detectKey, current: best === T.bps.join(",") } : null,
         pins: [...T.pins], polTab: T.polTab, polSort: T.polSort, polFilter: { ...T.polFilter },
         editing: !!(window.TrendPlotStyle && window.TrendPlotStyle.editing()),
+        card: T.card && !T.card.hidden ? T.cardKey : null,                 // the policy whose card is open
       };
     },
+    // open a pinned policy line's detail card and keep it open, as a click on the line does (guided tour)
+    showPolicy(key) {
+      const g = plotGeom(), R = T.result;
+      if (!g || !R) return false;
+      const hit = pinnedInView(q => q.year >= R.x[0] && q.year <= R.x[R.x.length - 1]).find(e => e.p.key === key);
+      if (!hit) return false;
+      showCard(key, g.xa._offset + g.xa.c2p(hit.x), true);
+      return true;
+    },
+    closePolicy() { hideCard(true); },
     addBreakpoint(year) { addBreakpoint(year); recompute(); },
     setMode(mode) { if (DRAGMODE[mode] !== undefined) setMode(mode); },
     // open the Edit plot box for one part, as a click on it would

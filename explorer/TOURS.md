@@ -51,7 +51,9 @@ Helpers just above the tour: `exPanel(label)`, `openHead(label)` (clicks the pan
 
 ## The Trend Analysis tour (`TOURS["trend"]`)
 
-Example: CO₂ · Agriculture/Forestry fuel combustion (step 4), then CO₂ · Energy Industries (step 17). The
+Example: CO₂ · Agriculture/Forestry fuel combustion (step 4), then CO₂ · Energy Industries (step 19). Steps 17–18
+open the card of the Climate Action Act 2015 line on the chart (`TrendAnalysis.showPolicy(key)`) and its Policy Timeline
+profile in a new browser tab. The
 example values are constants just above the tour (`TR_GAS`, `TR_SECTOR`, `TR_SECTOR2`, `TR_MANUAL` = the
 hand-added breakpoint year, `POL_ACT`, `POL_ESD` = policy keys). Steps with `tab: "trend"` open the tab and wait for the chart before they run.
 
@@ -94,7 +96,8 @@ whose `done` check is still false, the tour runs its `auto` action first, shows 
 (a step with `auto` but no `done` is always performed). Steps with `noReplay: true` (downloads) are never performed
 by Next: no file is saved unless the viewer presses the button. If the action fails, its message is shown and the
 next press of Next moves on without it. There is no separate "Do it for me" button.
-Add `noReplay: true` to steps that download a file, so they are not repeated when a tour is
+Add `opensPage: true` to a step that opens a new browser tab: only Next performs it (not Auto-play, nor a
+tour started part-way through). Add `noReplay: true` to steps that download a file, so they are not repeated when a tour is
 started part-way through from the User Guide.
 
 ## Common edits
