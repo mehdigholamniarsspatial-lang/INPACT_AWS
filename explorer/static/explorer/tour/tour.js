@@ -1148,6 +1148,29 @@
   }
   const TR_GAS = "CO₂", TR_SECTOR = "Agriculture/Forestry fuel combustion", TR_SECTOR2 = "Energy Industries", TR_MANUAL = 2020;
   const POL_ACT = "s|capmf-act-2015--cross-sectoral", POL_ESD = "c|2009|2020 Climate & Energy Package — Effort Sharing Decision 406/2009";
+  // the policy card on the chart (opened by clicking a policy line) and its "new tab" link
+  const polCardOpen = key => { const s = trS(); return !!s && s.card === key; };
+  const polCardLink = () => document.querySelector('.tr-pcard:not([hidden]) a[target="_blank"]');
+  let polTabOpened = null;                                      // the policy whose page was opened in a new tab
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest('.tr-pcard a[target="_blank"]');
+    if (a) { const s = trS(); polTabOpened = s && s.card; }
+  }, true);
+  // the policy card opens at the top of the chart: bring the chart just below the dashboard's header
+  async function chartBelowHeader() {
+    const wrap = document.getElementById("trPlotWrap"), hdr = document.querySelector(".app-header");
+    if (!wrap) return;
+    const hb = hdr && /sticky|fixed/.test(getComputedStyle(hdr).position) ? Math.max(0, hdr.getBoundingClientRect().bottom) : 0;
+    const want = window.scrollY + wrap.getBoundingClientRect().top - hb - 8;
+    if (Math.abs(want - window.scrollY) > 4) { window.scrollTo({ top: Math.max(0, want) }); await sleep(250); }
+  }
+  async function openPolCard(key) {
+    await trTidy();
+    await chartBelowHeader();
+    if (!pinned(key)) await pin(key, "relevant");
+    if (!polCardOpen(key) && !TA().showPolicy(key)) throw new Error("The policy line is not on the chart. Tick the Climate Action and Low Carbon Development Act 2015 in the Policy overlay first.");
+    await sleep(300);
+  }
   const detectedFor = (sector, n) => { const s = trS(); return !!s && !!s.detected && s.detected.current && s.detected.key === `${TR_GAS}|${sector}|${n}`; };
   const trSide = sel => c => { const e = c.page(sel); return e && (e.closest(".form-check") || e); };
   // leave Edit plot (its box would cover the chart) and turn Split the trend back on
@@ -1174,6 +1197,7 @@
                  <li><i class="bi bi-check2-circle"></i>Read the trend of each period</li>
                  <li><i class="bi bi-check2-circle"></i>Change the chart&rsquo;s settings and edit it directly</li>
                  <li><i class="bi bi-check2-circle"></i>Overlay climate policies on the chart</li>
+                 <li><i class="bi bi-check2-circle"></i>Open a policy&rsquo;s details and its Policy Timeline page</li>
                  <li><i class="bi bi-check2-circle"></i>Switch the sector and watch the policy list follow</li>
                  <li><i class="bi bi-check2-circle"></i>Download the chart (PNG) and the statistics (CSV)</li>
                </ul>`,
@@ -1357,11 +1381,47 @@
         target: "#trPlotWrap", place: "left"
       },
       {
+        id: "polcard", phase: "Policy details", where: "page", tab: "trend",
+        title: "Open a policy&rsquo;s details on the chart",
+        summary: "Click the line of the Climate Action and Low Carbon Development Act 2015: its card stays open with the policy's description, its details and links to the Policy Timeline.",
+        text: `<p><b>Click</b> the line of the <b>Climate Action and Low Carbon Development Act 2015</b>, labelled at 2015. Its card stays open, so you can read it and use its links:</p>
+               <ul><li>the policy&rsquo;s <b>sector</b>, <b>mechanism</b>, <b>years in force</b> and <b>description</b>;</li>
+                   <li>its <b>instrument</b>, the <b>gases</b> it acts on, its <b>strength</b> and its <b>reported effect</b>, as recorded in the Policy Timeline;</li>
+                   <li><b>Open policy profile</b> and <b>new tab</b>, which open the policy in the Policy Timeline, and <b>Remove line</b>.</li></ul>`,
+        tip: `Moving the pointer over a line shows the same card for a moment; a click keeps it open. Close it with <b>&times;</b> or by clicking elsewhere on the page.`,
+        target: "#trPlotWrap", place: "left",
+        prepare: async () => { await trTidy(); await chartBelowHeader(); },
+        task: "Click the line of the Climate Action and Low Carbon Development Act 2015.",
+        done: () => polCardOpen(POL_ACT),
+        auto: () => openPolCard(POL_ACT)
+      },
+      {
+        id: "polnewtab", phase: "Policy details", where: "page", tab: "trend", opensPage: true,
+        title: "Open the policy in a new web page",
+        summary: "Press new tab in the policy card: the policy's profile in the Policy Timeline opens in a new browser tab, and the chart stays as it is here.",
+        text: `<p>Press <b>new tab</b> in the card. The policy&rsquo;s profile in the <b>Policy Timeline</b> opens in a <b>new browser tab</b>: its full description, its sector and instrument, and its place among the other policies over time.</p>
+               <p>Your chart stays as it is in this tab. When you have looked at the profile, <b>come back to this tab</b> to continue the tour.</p>`,
+        tip: `<b>Open policy profile</b> opens the same page in this tab instead, which leaves Trend Analysis. During the tour, use <b>new tab</b>. Auto-play shows this step without opening a tab.`,
+        target: () => { const a = polCardLink(); return a ? a.closest(".tr-pcard") : "#trPlotWrap"; }, place: "right",
+        prepare: async () => { polTabOpened = null; await openPolCard(POL_ACT); },
+        task: "Press new tab in the policy card.",
+        done: () => polTabOpened === POL_ACT,
+        auto: async () => {
+          await openPolCard(POL_ACT);
+          const a = polCardLink();
+          if (!a) throw new Error("The policy card is not open. Click the policy line on the chart first.");
+          window.open(a.href, "_blank", "noopener");
+          polTabOpened = POL_ACT;
+          await sleep(300);
+        }
+      },
+      {
         id: "sector2", phase: "Switch the sector", where: "page", tab: "trend",
         title: "Change the sector to Energy Industries",
         summary: "Keep CO₂ and switch the sector to Energy Industries (power generation and refining): the chart is redrawn for the new series.",
         text: `<p>Now compare a very different source of the same gas. Keep <b>CO&#8322;</b> and switch the sector to <b>Energy Industries</b>: electricity and heat production, petroleum refining and other energy industries. The chart, the headline figures and the statistics are recalculated for the new series.</p>`,
         target: c => [c.page('label[for="trSector"]'), c.page("#trSector")], place: "right",
+        prepare: async () => { if (TA()) TA().closePolicy(); },
         task: "Set Sector / subsector to Energy Industries.",
         done: () => { const s = trS(); return !!s && s.gas === TR_GAS && s.sector === TR_SECTOR2; },
         auto: async () => { await pSelect("#trGas", TR_GAS); await pSelect("#trSector", TR_SECTOR2); }
@@ -1788,6 +1848,8 @@
     st.doneNow = null; checkDone();
     return ok;
   }
+  // A step with opensPage: true (it opens a new browser tab) is performed only when the viewer presses Next:
+  // never by Auto-play, nor when a tour is started part-way through.
   // Would Next perform this step? When it has an action and its task is not done yet.
   // Downloads (noReplay) are left to the viewer: Next does not save files.
   function willAuto(step) {
@@ -1839,7 +1901,7 @@
         if (!await playWait(play.delay * 1000, t)) break;
         let done = false;
         try { done = step.done ? !!step.done(ctx) : false; } catch (e) { done = false; }
-        if (step.auto && !done && (!step.noReplay || play.dl)) {
+        if (step.auto && !done && !step.opensPage && (!step.noReplay || play.dl)) {
           ui.playState.textContent = "Performing this step…";
           if (!await runAuto(step)) break;                 // an error stops Auto-play; its message stays
           if (!await playWait(play.delay * 1000, t)) break;
@@ -1872,7 +1934,7 @@
   async function fastForward(to) {
     for (let j = 0; j < to; j++) {
       const s = st.steps[j];
-      if (!s.auto || s.noReplay) continue;
+      if (!s.auto || s.noReplay || s.opensPage) continue;
       let ok = false; try { ok = s.done ? !!s.done(ctx) : false; } catch (e) { ok = false; }
       if (ok) continue;
       ui.title.textContent = "Preparing the workspace…";
