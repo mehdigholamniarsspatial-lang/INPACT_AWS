@@ -334,6 +334,7 @@
       const res = S.detectBreaks(x, y, maxB, 4);
       T.bps = res.best.breaks.slice();
       T.detect = res;
+      T.detectKey = `${T.gas}|${T.sector}|${maxB}`;       // which series and setting the detection ran on
       setError(res.best.breaks.length ? null : "No break improved the BIC; a single trend fits best.");
       recompute();
     } catch (e) { setError(e.message); }
@@ -1581,4 +1582,36 @@
   }
 
   window.initTrendTab = initTrendTab;
+
+  // ------------------------------------------------------------------
+  // Hooks for the guided tour (static/explorer/tour/tour.js): read the
+  // state, and perform the chart actions that need a click on the chart
+  // (a breakpoint at a year, a part opened in Edit plot).
+  // ------------------------------------------------------------------
+  window.TrendAnalysis = {
+    ready: () => !!(T.data && T.result && T.gd && T.gd._fullLayout),
+    state: () => {
+      const R = T.result || {};
+      const best = T.detect && T.detect.best ? T.detect.best.breaks.join(",") : null;
+      return {
+        gas: T.gas, sector: T.sector, mode: T.mode, opt: { ...T.opt }, conf: T.conf,
+        bps: T.bps.slice(), used: R.pw ? R.pw.used.slice() : [],
+        // detected: the breakpoints on the chart are those Auto-detect found for this series and setting
+        detected: best !== null && T.detectKey ? { key: T.detectKey, current: best === T.bps.join(",") } : null,
+        pins: [...T.pins], polTab: T.polTab, polSort: T.polSort, polFilter: { ...T.polFilter },
+        editing: !!(window.TrendPlotStyle && window.TrendPlotStyle.editing()),
+      };
+    },
+    addBreakpoint(year) { addBreakpoint(year); recompute(); },
+    setMode(mode) { if (DRAGMODE[mode] !== undefined) setMode(mode); },
+    // open the Edit plot box for one part, as a click on it would
+    editPart(part, info) {
+      if (T.mode !== "edit") setMode("edit");
+      const r = partRect(part, info || {});
+      if (!r || !window.TrendPlotStyle) return false;
+      ED.sel = { part, info: info || {} }; paintEdit();
+      window.TrendPlotStyle.editPart(part, info || {}, (r.left + r.right) / 2, (r.top + r.bottom) / 2);
+      return true;
+    },
+  };
 })();

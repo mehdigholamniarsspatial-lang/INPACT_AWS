@@ -1,9 +1,25 @@
 # Guided tours: how to edit them
 
 All tours live in **`explorer/static/explorer/tour/tour.js`**, in the `TOURS` object near the top of the file
-(`TOURS["mapping-timeseries"]` and `TOURS["dashboard"]`). The text in the User Guide's
-3.1 "Worked example, step by step" list is built from the same steps, so editing a step here
-updates both the tour and the guide.
+(`TOURS["mapping-timeseries"]`, `TOURS["dashboard"]` and `TOURS["trend"]`). The "Worked example, step by step"
+lists in the User Guide (3.1 for Spatial Mapping, chapter 4 for Trend Analysis) are built from the same steps,
+so editing a step here updates both the tour and the guide.
+
+## The Trend Analysis tour (`TOURS["trend"]`)
+
+Example: CO₂ · Energy Industries, then CH₄. The example values are constants just above the tour
+(`TR_GAS`, `TR_GAS2`, `TR_SECTOR`, `TR_MANUAL` = the hand-added breakpoint year, `POL_ETS`, `POL_PARIS`
+= policy keys). Steps with `tab: "trend"` open the tab and wait for the chart before they run.
+
+Actions that need a click on the chart use the hooks at the end of `trend/trend-chart.js`:
+`window.TrendAnalysis.state()` (gas, sector, breakpoints, detection, pins, mode…), `.addBreakpoint(year)`,
+`.setMode("breakpoint" | "zoom" | "edit")` and `.editPart(part, info)`. In tour steps, use `pClick(sel)` and
+`pSelect(sel, value)` for controls on the dashboard page (the `c.click` / `c.select` helpers act inside the
+Spatial Mapping frame), and `pin(policyKey, "relevant" | "core" | "sector")` to tick a policy.
+
+A policy key is `c|<year>|<name>` for a core policy and `s|<slug>` for a sector policy: read it from the
+`data-polkey` of its tick box (right-click → Inspect). If you change the example gas or sector, check the
+breakpoint years quoted in the `autodetect` steps against what Auto-detect finds.
 
 ## A step
 
@@ -73,7 +89,10 @@ So a new step works with Auto-play as long as its `auto` action really completes
   analysis and its panel. The time-series tour has `requireTs: true`, so it switches the analysis
   back on if a user closes it. Keep that line when you copy this tour for another time-series topic.
 * After editing, bump the version in `explorer/page/index.html`
-  (`tour.js?v=…` and `tour.css?v=…`), otherwise browsers keep the old file.
+  (`tour.js?v=…` and `tour.css?v=…`, and `trend-chart.js?v=…` if you changed it), otherwise browsers keep the old file.
+* Testing locally with `runserver`: restart the server after editing a static file. WhiteNoise remembers each
+  file's size from its first request, so an edited file that grew is served cut short (the console shows
+  "Unexpected end of input") until the server restarts.
 * Test locally, then deploy: commit, push, and
   `ssh inpact-aws 'cd ~/INPACT_AWS && bash deploy/update.sh'`.
 * Quick check: open the browser console and run `inpactTour.start("mapping-timeseries", 5)`
