@@ -125,9 +125,14 @@ To find a control's selector: right-click it in Chrome → **Inspect**, and use 
 ## Auto-play
 
 The **Auto-play** button on the tour card (and on the User Guide and *Guided tours* launchers, via
-`data-tour-autoplay`) runs the rest of the tour by itself. For each step it waits **Delay** seconds
-(3 s by default, 1–30 s in steps of 1 s, remembered in the browser), performs the step's `auto` action if the step is
-not already `done`, waits **Delay** again, then moves to the next step, until the last card.
+`data-tour-autoplay`) runs the rest of the tour by itself, at a calm pace. For each step it gives time to read the
+card: **Delay** seconds (5 s by default, 1–30 s in steps of 1 s, remembered in the browser), or longer for a long text
+(about 4 words a second, at most 6 s beyond the Delay: `readSecs`). It then performs the step's `auto` action if the step
+is not already `done`, waits **Delay** again so the result can be seen, then moves to the next step, until the last card.
+
+Between steps the card fades out, the highlight glides to the next control and the new card fades in. The timings are
+`SWAP` in `tour.js` (ms; Auto-play uses the slower `playOut`/`playIn`) and the `.gt-swap` and `.gt-slow` rules in
+`tour.css`. With reduced motion set in the system, there is no fade.
 
 * Steps without `auto` are only shown for the delay.
 * Steps with `noReplay: true` (downloads) are skipped unless **Include downloads** is ticked.
