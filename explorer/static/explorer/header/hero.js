@@ -191,13 +191,34 @@
   art.innerHTML = holo;
   inner.appendChild(art);
   if (panel) header.insertAdjacentHTML("beforeend", panel);    // bottom right, beside the measurement tower (hero.css)
-  inner.appendChild(guide);
+  header.appendChild(guide);                    // top right corner of the banner (hero.css)
 
   // The cards line up under the title (its left edge moves with the logo size)
   const text = inner.querySelector(".header-text");
   const funder = inner.querySelector(".brand-funder");
   const align = () => {
     if (text) inner.style.setProperty("--hs-text-x", (text.offsetLeft + 22) + "px");
+    // the Guided tours button sits in the corner. Where the funder logo reaches under it, the button first
+    // shows its icon only (.hs-compact); if that is not enough the logo moves left, clear of it (or down, if
+    // there is no room beside the title)
+    if (funder) {
+      funder.style.marginRight = ""; funder.style.marginTop = "";
+      guide.classList.remove("hs-compact");
+      const hits = () => {
+        const g = guide.getBoundingClientRect(), f = funder.getBoundingClientRect();
+        return g.width && f.width && f.right > g.left - 10 && f.left < g.right && f.top < g.bottom + 6;
+      };
+      if (hits()) guide.classList.add("hs-compact");
+      const g = guide.getBoundingClientRect(), f = funder.getBoundingClientRect();
+      if (hits()) {
+        funder.style.marginRight = Math.ceil(f.right - (g.left - 10)) + "px";
+        const f2 = funder.getBoundingClientRect(), t = text ? text.getBoundingClientRect() : null;
+        if (f2.right > g.left - 10 || (t && f2.top < t.bottom && f2.left < t.right + 8)) {
+          funder.style.marginRight = "";
+          funder.style.marginTop = Math.ceil(parseFloat(getComputedStyle(funder).marginTop) + g.bottom + 6 - f.top) + "px";
+        }
+      }
+    }
     // the EDGAR map sits just right of the funder logo (hero.css .hs-placed)
     if (funder && funder.offsetParent) {
       art.style.setProperty("--hs-art-x", Math.round(funder.getBoundingClientRect().right - inner.getBoundingClientRect().left + 14) + "px");
@@ -205,15 +226,17 @@
     }
   };
   align();
-  window.addEventListener("resize", () => { align(); clampAll(); });
+  window.addEventListener("resize", () => { align(); clampAll(); requestAnimationFrame(align); });
+  if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(align)).observe(header);   // also once the fonts and logos have loaded
   if (window.ResizeObserver && text) new ResizeObserver(align).observe(text);
 
   /* ---------- Movable cards and logo: they stay still until you drag them ----------
      A card (or the INPACT logo) follows the pointer (mouse, pen or touch) once it has moved a few
      pixels; a short press is still a click (a card opens its section). Shift + arrow keys move the
-     focused card or logo. Positions are offsets from their places, kept in this browser
-     (localStorage); "Reset layout" puts everything back. Nothing floats or tilts by itself
-     (27 Nov 2026: the slow floating was dizzying). */
+     focused card or logo. Positions are offsets from their places. Nothing floats or tilts by itself
+     (27 Nov 2026: the slow floating was dizzying).
+     3 Dec 2026: the "Reset layout" button was removed, so positions are no longer kept between visits:
+     a moved logo goes back to its place when the page is loaded again (old saved positions are cleared). */
   const POS_KEY = "inpact.hero.cards";
   const cards = [...nav.querySelectorAll(".hs-card")];
   cards.forEach(c => { c.dataset.key = c.dataset.tab || "tours"; });
@@ -226,9 +249,9 @@
     logo.addEventListener("dragstart", e => e.preventDefault());
   }
   const items = logo ? [...cards, logo] : cards;                  // everything that can be moved
-  let pos = {};
-  try { pos = JSON.parse(localStorage.getItem(POS_KEY) || "{}") || {}; } catch (e) { pos = {}; }
-  const savePos = () => { try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch (e) { /* storage blocked */ } };
+  const pos = {};
+  try { localStorage.removeItem(POS_KEY); } catch (e) { /* storage blocked */ }
+  const savePos = () => {};
   const setOff = (c, x, y) => {
     c.style.setProperty("--dx", Math.round(x) + "px"); c.style.setProperty("--dy", Math.round(y) + "px");
     if (x || y) pos[c.dataset.key] = [Math.round(x), Math.round(y)]; else delete pos[c.dataset.key];
@@ -247,18 +270,8 @@
     savePos(); syncReset();
   }
 
-  // Reset layout + a one-time hint
-  const reset = document.createElement("button");
-  reset.type = "button"; reset.className = "hs-reset"; reset.hidden = true;
-  reset.innerHTML = `<i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset layout`;
-  reset.title = "Put the logo back in its place";
-  reset.addEventListener("click", () => {
-    header.classList.add("hs-returning");
-    items.forEach(c => { setOff(c, 0, 0); c.style.zIndex = ""; }); savePos(); syncReset();
-    setTimeout(() => header.classList.remove("hs-returning"), 500);
-  });
-  inner.appendChild(reset);
-  const syncReset = () => { reset.hidden = !Object.keys(pos).length; };
+  // A one-time hint (the "Reset layout" button that was here was removed on 3 Dec 2026)
+  const syncReset = () => {};
   const hint = document.createElement("div");
   hint.className = "hs-hint"; hint.setAttribute("role", "status");
   hint.innerHTML = `<i class="bi bi-arrows-move" aria-hidden="true"></i>Tip: drag the cards or the logo to arrange the banner`;

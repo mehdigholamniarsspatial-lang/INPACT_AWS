@@ -131,14 +131,6 @@ html:not(.hdr-shrinkable):not(.map-standalone) .brand-funder img{height:56px;fil
   background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.72),rgba(255,255,255,.4) 70%)}
 .hs-menu.hs-has-drag .hs-card:not(.hs-dragging){opacity:.85}
 .hs-returning .hs-card{transition:translate .45s cubic-bezier(.2,.8,.2,1)}
-.hs-reset{position:absolute;left:var(--hs-text-x,300px);top:102px;z-index:4;display:none;align-items:center;gap:.35rem;border:1.5px solid rgba(255,255,255,.88);
-  border-radius:999px;background:rgba(255,255,255,.3);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:#0B2A45;font:inherit;
-  font-size:.74rem;font-weight:700;padding:.28rem .7rem;cursor:pointer;box-shadow:0 6px 14px rgba(11,42,69,.12);text-shadow:0 0 6px rgba(255,255,255,.9)}
-/* only on the main page's banner (it was showing in the slim header of other sections) */
-html:not(.hdr-shrinkable):not(.map-standalone) .hs-reset:not([hidden]){display:inline-flex}
-.hs-reset i{color:#0E8C8A}
-.hs-reset:hover{background:rgba(255,255,255,.7)}
-.hs-reset:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
 .hs-hint{position:absolute;left:var(--hs-text-x,300px);top:104px;z-index:5;display:none;align-items:center;gap:.4rem;padding:.25rem .65rem;
   border-radius:999px;background:rgba(11,42,69,.82);color:#fff;font-size:.74rem;font-weight:700;box-shadow:0 6px 16px rgba(11,42,69,.25);
   opacity:0;transform:translateY(4px);transition:opacity .35s ease,transform .35s ease;pointer-events:none}
@@ -247,7 +239,7 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-hint{display:inline-flex}
   .hs-card>i{width:28px;height:28px;font-size:1rem}
 }
 @media (max-width:767px){
-  html:not(.hdr-shrinkable):not(.map-standalone) .hs-menu,html:not(.hdr-shrinkable):not(.map-standalone) .hs-reset,html:not(.hdr-shrinkable):not(.map-standalone) .hs-hint{display:none}
+  html:not(.hdr-shrinkable):not(.map-standalone) .hs-menu,html:not(.hdr-shrinkable):not(.map-standalone) .hs-hint{display:none}
   html:not(.hdr-shrinkable):not(.map-standalone) .app-header{padding-top:14px}
   html:not(.hdr-shrinkable):not(.map-standalone) .brand-inpact img{height:84px}
 
@@ -392,9 +384,9 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-cow,html:not(.hdr-shrinkable)
 .ch4-t-tipbg{fill:#0B2A45}
 .ch4-t-tip{font-size:10px;font-weight:700;fill:#fff;font-family:inherit}
 
-/* ---------- Guided tours button, just left of the funder logo (hero.js) ---------- */
+/* ---------- Guided tours button, in the top right corner of the banner (hero.js) ---------- */
 .hs-guide{display:none}
-html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide{display:inline-flex;align-items:center;gap:.4rem;align-self:flex-start;margin:44px 0 0 auto;position:relative;z-index:4;
+html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide{display:inline-flex;align-items:center;gap:.4rem;position:absolute;top:14px;right:18px;margin:0;z-index:6;
   border:1.5px solid rgba(255,255,255,.9);border-radius:999px;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
   color:#0B2A45;font:inherit;font-size:.84rem;font-weight:700;padding:.4rem .9rem;cursor:pointer;box-shadow:0 6px 14px rgba(11,42,69,.12);
   text-shadow:0 0 6px rgba(255,255,255,.9);transition:background .2s ease,box-shadow .2s ease}
@@ -406,7 +398,11 @@ html:not(.hdr-shrinkable):not(.map-standalone) .brand-funder{margin-left:.9rem}
 @media (min-width:1600px){ html:not(.hdr-shrinkable):not(.map-standalone) .hs-art{right:360px} }
 /* hero.js places the map just right of the funder logo (--hs-art-x), clear of the tower reading */
 html:not(.hdr-shrinkable):not(.map-standalone) .hs-art.hs-placed{left:var(--hs-art-x);right:auto}
-@media (max-width:767px){ html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide{margin-top:16px;padding:.35rem .55rem} html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide .hs-guide-l{display:none} }
+/* where the name does not fit beside the funder logo (hero.js adds .hs-compact) and on phones: a round icon button
+   in the corner; the name stays in its aria-label and tooltip */
+html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide.hs-compact{top:10px;right:10px;padding:.45rem .6rem}
+html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide.hs-compact .hs-guide-l{display:none}
+@media (max-width:767px){ html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide{top:10px;right:10px;padding:.45rem .6rem} html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide .hs-guide-l{display:none} }
 
 /* Red halo: a soft light that travels slowly round the edge of the Guided tours button.
    Tweak here:  --halo-color     colour of the light (a muted red)
