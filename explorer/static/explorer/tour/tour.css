@@ -21,8 +21,8 @@
 /* step change: the card fades out, then the next one fades in at its new place (tour.js go(), SWAP) */
 .gt-card.gt-swap{opacity:0;transform:translateY(6px) scale(.985);transition:opacity .26s ease,transform .26s ease}
 /* Auto-play: slower, gentler movement of the card, the highlight and the dimmed area */
-.gt-slow .gt-card{transition:top .7s cubic-bezier(.4,0,.2,1),left .7s cubic-bezier(.4,0,.2,1),opacity .65s ease,transform .65s ease}
-.gt-slow .gt-card.gt-swap{transition:opacity .52s ease,transform .52s ease}
+.gt-slow .gt-card{transition:top .5s cubic-bezier(.4,0,.2,1),left .5s cubic-bezier(.4,0,.2,1),opacity .5s ease-in-out,transform .5s ease-in-out}
+.gt-slow .gt-card.gt-swap{transition:opacity .5s ease-in-out,transform .5s ease-in-out}
 .gt-slow .gt-dim,.gt-slow .gt-ring{transition:all .8s cubic-bezier(.4,0,.2,1)}
 .gt-slow .gt-ring::after{animation-duration:2.6s}
 .gt-card.center{width:min(400px,calc(100vw - 24px))}
