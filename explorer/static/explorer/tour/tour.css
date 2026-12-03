@@ -6,10 +6,10 @@
    ===================================================================== */
 .gt-root{position:fixed;inset:0;z-index:4000;pointer-events:none;font-family:inherit}
 .gt-root[hidden]{display:none}
-.gt-dim{position:fixed;background:rgba(9,24,38,.58);pointer-events:auto;transition:all .25s ease}
+.gt-dim{position:fixed;background:rgba(9,24,38,.58);pointer-events:auto;transition:all .4s cubic-bezier(.4,0,.2,1)}
 .gt-dim.full{inset:0}
 .gt-ring{position:fixed;border-radius:12px;pointer-events:none;
-  box-shadow:0 0 0 3px #E8A33D,0 0 0 7px rgba(232,163,61,.28);transition:all .25s ease}
+  box-shadow:0 0 0 3px #E8A33D,0 0 0 7px rgba(232,163,61,.28);transition:all .4s cubic-bezier(.4,0,.2,1)}
 .gt-ring::after{content:"";position:absolute;inset:-3px;border-radius:14px;animation:gtPulse 1.8s ease-out infinite}
 @keyframes gtPulse{0%{box-shadow:0 0 0 0 rgba(232,163,61,.55)}100%{box-shadow:0 0 0 16px rgba(232,163,61,0)}}
 .gt-ring[hidden]{display:none}
@@ -17,7 +17,14 @@
 /* The step card */
 .gt-card{position:fixed;width:min(380px,calc(100vw - 24px));background:#fff;color:#1E2B37;border-radius:16px;
   box-shadow:0 18px 48px rgba(9,24,38,.35),0 2px 6px rgba(9,24,38,.15);pointer-events:auto;
-  transition:top .25s ease,left .25s ease,opacity .2s ease;overflow:hidden;outline:none}
+  transition:top .35s cubic-bezier(.4,0,.2,1),left .35s cubic-bezier(.4,0,.2,1),opacity .32s ease,transform .32s ease;overflow:hidden;outline:none}
+/* step change: the card fades out, then the next one fades in at its new place (tour.js go(), SWAP) */
+.gt-card.gt-swap{opacity:0;transform:translateY(6px) scale(.985);transition:opacity .26s ease,transform .26s ease}
+/* Auto-play: slower, gentler movement of the card, the highlight and the dimmed area */
+.gt-slow .gt-card{transition:top .7s cubic-bezier(.4,0,.2,1),left .7s cubic-bezier(.4,0,.2,1),opacity .65s ease,transform .65s ease}
+.gt-slow .gt-card.gt-swap{transition:opacity .52s ease,transform .52s ease}
+.gt-slow .gt-dim,.gt-slow .gt-ring{transition:all .8s cubic-bezier(.4,0,.2,1)}
+.gt-slow .gt-ring::after{animation-duration:2.6s}
 .gt-card.center{width:min(520px,calc(100vw - 24px))}
 .gt-head{display:flex;align-items:center;gap:.6rem;padding:.85rem 1rem .2rem}
 .gt-eyebrow{flex:1;min-width:0;font-size:.7rem;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--teal,#0E8C8A);
@@ -49,7 +56,7 @@
 .gt-task.ok i{color:#00843D}
 .gt-foot{display:flex;align-items:center;gap:.45rem;padding:.55rem 1rem .85rem;border-top:1px solid #EEF2F5;flex-wrap:wrap}
 .gt-bar{height:4px;background:#EEF2F5}
-.gt-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal,#0E8C8A),var(--emerald,#00843D));transition:width .3s ease}
+.gt-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal,#0E8C8A),var(--emerald,#00843D));transition:width .6s cubic-bezier(.4,0,.2,1)}
 .gt-sp{flex:1}
 .gt-btn{display:inline-flex;align-items:center;gap:.4rem;border:0;border-radius:9px;font:inherit;font-size:.84rem;font-weight:700;
   padding:.48rem .85rem;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
@@ -195,7 +202,7 @@
 .gt-ol .gt-link:hover{text-decoration:underline}
 
 @media (prefers-reduced-motion:reduce){
-  .gt-dim,.gt-ring,.gt-card,.gt-bar span{transition:none}
+  .gt-dim,.gt-ring,.gt-card,.gt-bar span,.gt-slow .gt-card,.gt-slow .gt-dim,.gt-slow .gt-ring{transition:none}
   .gt-ring::after,.gt-nudge{animation:none}
 }
 

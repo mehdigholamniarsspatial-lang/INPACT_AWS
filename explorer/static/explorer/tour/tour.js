@@ -39,9 +39,19 @@
   const STORE_LAST = "inpact.tour.last";                 // id of the tour started last (Guided tours opens on its page)
   const STORE_WELCOME = "inpact.tour.welcome";         // { last: time shown, never: true } (welcome window)
   const WELCOME_EVERY_DAYS = 30;                         // shown again at most once a month, unless "Don't show this again"
-  // ".v2": the default delay became 3 s (Dec 2026), so an earlier saved 1 s does not carry over
-  const PLAY_DELAY = 3;
-  const STORE_DELAY = "inpact.tour.delay.v2", STORE_DL = "inpact.tour.playDownloads";
+  // ".v3": the default delay became 5 s (3 Dec 2026, a calmer Auto-play), so an earlier saved value does not carry over
+  const PLAY_DELAY = 5;
+  const STORE_DELAY = "inpact.tour.delay.v3", STORE_DL = "inpact.tour.playDownloads";
+  /* Calm step changes (3 Dec 2026): the card fades out, the highlight glides to the next control, then the new card
+     fades in. Auto-play uses the slower timings and gives each step time to be read (readSecs). Values in ms. */
+  const SWAP = { out: 260, in: 320, playOut: 520, playIn: 650, maxHidden: 900 };
+  const calmMotion = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Auto-play: seconds a step stays on screen before it is performed: the Delay, or longer for a long text
+  // (about 4 words a second), but never more than 6 s beyond the Delay
+  const readSecs = step => {
+    const words = ((step.title || "") + " " + (step.text || "") + " " + (step.tip || "")).replace(/<[^>]+>|&[a-z#0-9]+;/gi, " ").split(/\s+/).filter(Boolean).length;
+    return Math.max(play.delay, Math.min(play.delay + 6, Math.round(words / 4)));
+  };
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function waitFor(fn, timeout = 9000, every = 120) {
@@ -1541,8 +1551,8 @@
         <div class="gt-play" hidden>
           <button type="button" class="gt-btn play" data-a="play" aria-pressed="false"
                   title="Run the rest of the tour automatically, step by step, to the end"><i class="bi bi-play-circle"></i><span>Auto-play</span></button>
-          <label class="gt-delay" title="How long each step stays on screen before and after it is performed">Delay
-            <input type="number" min="1" max="30" step="1" value="3" inputmode="numeric" aria-label="Delay for each step, in seconds"><span>s</span></label>
+          <label class="gt-delay" title="The shortest time each step stays on screen before and after it is performed; long steps are given more time to read">Delay
+            <input type="number" min="1" max="30" step="1" value="5" inputmode="numeric" aria-label="Delay for each step, in seconds"><span>s</span></label>
           <label class="gt-dlopt" title="Also save the JPEG map and the exported image while auto-playing"><input type="checkbox">Include downloads</label>
           <span class="gt-play-state" aria-live="polite"></span>
         </div>
@@ -1816,18 +1826,43 @@
     }
   }
 
+  // one frame, or 80 ms where frames are paused (a hidden tab), so a card is never left invisible
+  const frame = () => new Promise(r => { requestAnimationFrame(() => r()); setTimeout(r, 80); });
   async function go(i) {
     if (!st.tour || st.busy) return;
     i = Math.max(0, Math.min(st.steps.length - 1, i));
     const gen = ++st.gen;
+    const calm = calmMotion(), slow = play.on;
+    // fade the current card out before its text changes
+    if (calm && st.shown) {
+      st.busy = true; ui.next.disabled = true; ui.back.disabled = true;
+      ui.root.classList.toggle("gt-slow", slow);
+      ui.card.classList.add("gt-swap");
+      await sleep(slow ? SWAP.playOut : SWAP.out);
+      st.busy = false;
+      if (gen !== st.gen || !st.tour) return;
+    } else if (calm) ui.card.classList.add("gt-swap");
     st.i = i; st.failedAt = -1;
     store.set(STORE_POS, Object.assign(store.get(STORE_POS, {}), { [st.id]: i }));
     const step = st.steps[i];
     render();
     setBusy(true, "Preparing…");
+    // the new card fades in once the step is ready (and placed), or after maxHidden if preparing takes longer
+    let shown = false;
+    const reveal = async () => {
+      if (shown || gen !== st.gen) return;
+      shown = true;
+      st.last = ""; await frame(); await frame();          // let layout() place the card first
+      if (gen !== st.gen) return;
+      ui.card.classList.remove("gt-swap"); st.shown = true;
+    };
+    const early = calm ? sleep(SWAP.maxHidden).then(reveal) : null;
     try { await prepareStep(step); }
     catch (e) { if (gen === st.gen) { ui.msg.classList.remove("info"); ui.msg.textContent = e.message || String(e); } }
     if (gen !== st.gen) return;
+    if (calm) { await reveal(); await sleep(slow ? SWAP.playIn : SWAP.in); if (gen !== st.gen) return; }
+    else st.shown = true;
+    void early;
     setBusy(false);
     st.doneNow = null; checkDone();
     st.last = "";
@@ -1880,12 +1915,15 @@
      For each step: show it for "Delay" seconds, perform it if it has an action and is not done yet
      (downloads only with "Include downloads"), show the result for "Delay" seconds, then move on.
      Any button the viewer presses, Esc or an error pauses it. */
-  async function playWait(ms, t) {
+  // waits, showing a quiet count in whole seconds (it changes once a second, not every tenth)
+  async function playWait(ms, t, what) {
     const end = Date.now() + ms;
+    let shownSecs = -1;
     while (Date.now() < end) {
       if (!play.on || t !== play.token || !st.tour) return false;
-      ui.playState.textContent = "Next action in " + Math.max(0, (end - Date.now()) / 1000).toFixed(1) + " s";
-      await sleep(100);
+      const secs = Math.ceil((end - Date.now()) / 1000);
+      if (secs !== shownSecs) { shownSecs = secs; ui.playState.textContent = (what || "Next step") + " in " + secs + " s"; }
+      await sleep(200);
     }
     return play.on && t === play.token && !!st.tour;
   }
@@ -1898,15 +1936,18 @@
       while (play.on && t === play.token && st.tour) {
         if (!await waitFor(() => !st.busy, 30000)) break;
         const step = st.steps[st.i];
-        if (!await playWait(play.delay * 1000, t)) break;
         let done = false;
         try { done = step.done ? !!step.done(ctx) : false; } catch (e) { done = false; }
-        if (step.auto && !done && !step.opensPage && (!step.noReplay || play.dl)) {
+        const acts = step.auto && !done && !step.opensPage && (!step.noReplay || play.dl);
+        // time to read the step first, then its action, then time to see the result
+        if (!await playWait(readSecs(step) * 1000, t, acts ? "Reading time · the tour performs this step" : "Reading time · next step")) break;
+        if (acts) {
           ui.playState.textContent = "Performing this step…";
           if (!await runAuto(step)) break;                 // an error stops Auto-play; its message stays
-          if (!await playWait(play.delay * 1000, t)) break;
+          if (!await playWait(play.delay * 1000, t, "Next step")) break;
         }
         if (st.i >= st.steps.length - 1) break;
+        ui.playState.textContent = "Moving to the next step…";
         await go(st.i + 1);
         if (ui.msg.textContent && !ui.msg.classList.contains("info")) break;   // the next step could not be prepared
       }
@@ -1927,7 +1968,8 @@
       : `<i class="bi bi-play-circle"></i><span>${st.i > 0 ? "Auto-play the rest" : "Auto-play"}</span>`;
     ui.play.disabled = last && !play.on;
     ui.card.classList.toggle("playing", play.on);
-    if (!play.on) ui.playState.textContent = last ? "" : "Runs each step for you, " + play.delay + " s apart";
+    ui.root.classList.toggle("gt-slow", play.on);
+    if (!play.on) ui.playState.textContent = last ? "" : "Runs each step for you at a calm pace: at least " + play.delay + " s per step, more for long steps";
   }
 
   // Starting part-way through: perform the earlier steps so the workspace is ready
@@ -1978,8 +2020,9 @@
       const pos = store.get(STORE_POS, {}); delete pos[st.id]; store.set(STORE_POS, pos);
     }
     cancelAnimationFrame(st.raf);
-    st.tour = null; st.gen++; st.busy = false;
+    st.tour = null; st.gen++; st.busy = false; st.shown = false;
     ui.root.hidden = true;
+    ui.card.classList.remove("gt-swap");
     document.removeEventListener("keydown", onKey, true);
     root.classList.remove("gt-on");
     if (!silent) { syncFab(); renderOutlines(); }
