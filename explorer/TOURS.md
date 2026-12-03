@@ -7,9 +7,9 @@ so editing a step here updates both the tour and the guide.
 
 ## The Trend Analysis tour (`TOURS["trend"]`)
 
-Example: CO₂ · Energy Industries, then CH₄. The example values are constants just above the tour
-(`TR_GAS`, `TR_GAS2`, `TR_SECTOR`, `TR_MANUAL` = the hand-added breakpoint year, `POL_ETS`, `POL_PARIS`
-= policy keys). Steps with `tab: "trend"` open the tab and wait for the chart before they run.
+Example: CO₂ · Agriculture/Forestry fuel combustion (step 4), then CO₂ · Energy Industries (step 17). The
+example values are constants just above the tour (`TR_GAS`, `TR_SECTOR`, `TR_SECTOR2`, `TR_MANUAL` = the
+hand-added breakpoint year, `POL_ACT`, `POL_ESD` = policy keys). Steps with `tab: "trend"` open the tab and wait for the chart before they run.
 
 Actions that need a click on the chart use the hooks at the end of `trend/trend-chart.js`:
 `window.TrendAnalysis.state()` (gas, sector, breakpoints, detection, pins, mode…), `.addBreakpoint(year)`,
