@@ -16,7 +16,8 @@ then add one line to `PICKER_TOURS`; a tour you forget to list still appears, on
 The window opens on the page of the tour in progress (the one started last, `inpact.tour.last`, if several are),
 otherwise on page 1. The last sub-tab chosen on a page is remembered (`inpact.tour.pickerSub`).
 
-The **Guided tours** button at the top right of the landing banner (`.hs-guide`, made in `header/hero.js`) opens this
+The **Guided tours** button in the top right corner of the landing banner (`.hs-guide`, made in `header/hero.js`; where its
+name does not fit beside the funder logo it shows its icon only, `.hs-compact`) opens this
 window through `data-tour-picker`. Its moving red halo is pure CSS in `header/hero.css`: change `--halo-color`,
 `--halo-intensity`, `--halo-speed`, `--halo-width`, `--halo-blur` and `--halo-spread` there.
 
