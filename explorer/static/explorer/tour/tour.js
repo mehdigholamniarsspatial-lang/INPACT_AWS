@@ -95,8 +95,21 @@
     sleep,
     // Open a numbered step of the map's left panel (its header button) if it is folded
     async openStep(btnId) {
+      await ctx.showSide();
       const b = await waitFor(() => ctx.q("#" + btnId));
       if (b && b.getAttribute("aria-expanded") !== "true") { b.click(); await sleep(260); }
+    },
+    // The map's left (layer) panel: on medium and small screens it lies over the results panel below
+    // the map. showSide opens it again; uncover folds it away when it covers the element of a step.
+    sideHidden() { const d = mapDoc(); return !!d && d.documentElement.classList.contains("ms-side-hidden"); },
+    async showSide() { if (ctx.sideHidden()) { const t = ctx.q("#msSideToggle"); if (t) { t.click(); await sleep(350); } } },
+    async uncover(el) {
+      const side = ctx.q("#mapSide");
+      if (!el || !side || ctx.sideHidden()) return;
+      const a = side.getBoundingClientRect(), b = el.getBoundingClientRect();
+      if (a.width && a.right > b.left + 4 && a.left < b.right - 4 && a.bottom > b.top && a.top < b.bottom) {
+        const t = ctx.q("#msSideToggle"); if (t) { t.click(); await sleep(400); }
+      }
     },
     async click(sel) {
       const el = await waitFor(() => { const e = ctx.q(sel); return e && !e.disabled && e; });
@@ -441,6 +454,324 @@
                    <li>Animate <b>EDGAR</b> to watch 25 years of maps, with a shorter time per frame.</li></ul>`,
         finish: [
           { label: "Open User Guide 3.1", icon: "bi-book", run: () => { if (!STANDALONE && window.activateTab) { window.activateTab("guide"); location.hash = "#guide/mapping"; } else window.open("/#guide/mapping", "_blank"); } }
+        ]
+      }
+    ]
+  };
+
+  /* ---------- Spatial Mapping: Compare two layers (B − A) ----------
+     Example: two independent inverse models of Ireland's methane in 2024, ELRIS (layer A) and InTEM
+     (layer B), both run with the FLEXPART transport model, posterior estimates. Change the example
+     here; the step texts quote the results of this pair (totals, agreement, hotspots). */
+  const CMP_A = { invModel: "ELRIS", invTransport: "FLEXPART", invGas: "CH4", invYear: "2024", invEstimate: "posterior" };
+  const CMP_B = { cmpB_model: "InTEM", cmpB_transport: "FLEXPART", cmpB_year: "2024", cmpB_estimate: "posterior" };
+  const CMP_HIDE = 67;            // % of the cells closest to zero hidden by the reverse filter
+  const CMP_OPACITY = "65";       // % layer opacity (the slider moves in steps of 5)
+  const cmpOn = c => c.pressed("#msTabCompare");
+  const valsAre = (c, o) => Object.entries(o).every(([id, v]) => { const e = c.q("#" + id); return !!e && e.value === v; });
+  const cmpReady = c => { const t = c.q("#cmpResTitle"); return !!c.q("#cmpMoreBtn") && !!t && /−/.test(t.textContent) && t.textContent.length > 6; };
+  const cmpMoreOpen = c => { const m = c.q("#cmpMore"); return !!m && m.classList.contains("open"); };
+  async function cmpWait(c) {
+    if (!await c.wait(() => cmpReady(c), 20000)) throw new Error("The comparison is not ready. Check that layers A and B are both complete (steps 4 and 5).");
+  }
+  async function cmpOpenMore(c) {
+    await cmpWait(c);
+    if (!cmpMoreOpen(c)) { c.q("#cmpMoreBtn").click(); await sleep(450); }
+  }
+  // A ranked cell (first of "Largest increases" or "Largest decreases") is shown: its values are open on the map
+  const cellShown = (c, cls) => {
+    const b = c.q(`#cmpMore button.${cls}`), pane = c.q(".leaflet-tooltip-pane");
+    const where = b && b.querySelector("span");
+    return !!where && !!pane && pane.textContent.includes(where.textContent.trim());
+  };
+  async function showCell(c, cls) {
+    await cmpOpenMore(c);
+    const b = await c.wait(() => c.q(`#cmpMore button.${cls}`), 5000);
+    if (!b) throw new Error("No cell is listed here for this comparison.");
+    b.scrollIntoView({ block: "nearest" }); await sleep(250);
+    b.click(); await sleep(900);
+  }
+
+  TOURS["mapping-compare"] = {
+    title: "Spatial Mapping: compare two maps",
+    icon: "bi-layout-split",
+    eyebrow: "Compare tour",
+    summary: "A short, complete comparison with a real example: methane in 2024 from two independent inverse models, ELRIS and InTEM. Map the difference B − A, read its statistics, filter out the small differences, download the map and locate the largest changes.",
+    minutes: 6,
+    requireMode: "compare",
+    steps: [
+      {
+        id: "intro", phase: "Overview",
+        title: "Compare two emission maps",
+        text: `<p><b>Compare</b> places two emission maps side by side in a single picture: the map shows, cell by cell, <b>layer B minus layer A</b>. It answers questions such as <i>where did emissions rise between two years?</i> or <i>where do two models disagree?</i></p>
+               <p>This walkthrough compares two independent estimates of Ireland&rsquo;s <b>methane (CH&#8324;) in 2024</b>, from the inverse models <b>ELRIS</b> and <b>InTEM</b>:</p>
+               <ul class="gt-outline">
+                 <li><i class="bi bi-check2-circle"></i>Switch on the Compare analysis</li>
+                 <li><i class="bi bi-check2-circle"></i>Choose layers A and B</li>
+                 <li><i class="bi bi-check2-circle"></i>Read the difference map and its statistics</li>
+                 <li><i class="bi bi-check2-circle"></i>Style the map and hide the small differences</li>
+                 <li><i class="bi bi-check2-circle"></i>Download the map</li>
+                 <li><i class="bi bi-check2-circle"></i>Find the largest changes and export the statistics</li>
+               </ul>`,
+        tip: `Each step highlights the control to use. Use it yourself, or press <b>Do it for me</b>. Two steps can save a file to your computer.`
+      },
+      {
+        id: "open", phase: "Getting started", where: "page", pageOnly: true,
+        title: "Open the Spatial Mapping section",
+        text: `<p><b>Spatial Mapping</b> is the dashboard&rsquo;s map workspace, where gridded emission estimates for Ireland are drawn on a satellite base map. Both of its analyses, Time series and Compare, start here.</p>`,
+        target: menuItem("mapping"), place: menuSide,
+        prepare: menuPrep,
+        task: "Click the title of panel 2B, Spatial Environmental Mapping (or Spatial Mapping in the menu).",
+        done: () => tabActive("mapping"),
+        auto: async () => { await ensureMapping(); }
+      },
+      {
+        id: "analysis", phase: "Getting started", where: "map", noKeep: true,
+        title: "Switch on the Compare analysis",
+        summary: "Under Choose an analysis, select Compare: layer B appears beside layer A and the Comparison results panel opens beside the map.",
+        text: `<p>Under <b>Choose an analysis</b>, select <b>Compare</b>. Its tab moves to the front and shows <b>ON</b>, and the workspace changes:</p>
+               <ul><li>Step 2 gets a second column, <b>Layer B</b>, beside Layer A.</li>
+                   <li>The <b>Comparison results</b> panel opens beside the map, ready for the statistics.</li></ul>`,
+        warn: `Select <b>Compare</b> once. An analysis tab works as a switch: clicking it when it already shows ON closes it. If this happens, the tour switches it back on for you.`,
+        target: "#msModes", place: "right",
+        task: "Select Compare, so that it shows ON.",
+        done: cmpOn,
+        auto: async c => { if (!cmpOn(c)) await c.click("#msTabCompare"); }
+      },
+      {
+        id: "dataset", phase: "Choose the layers", where: "map",
+        title: "Step 1 · Choose the dataset",
+        summary: "Both layers always come from one dataset, so like is compared with like. Choose the Inverse model.",
+        text: `<p>Both layers come from the <b>same dataset</b> and the <b>same gas</b>, so the difference is meaningful. What you can vary depends on the dataset: the year, month or sector, or, for the inverse model, the inversion system, the transport model and the estimate.</p>
+               <p>Select <b>Inverse model</b>: top-down estimates from the PARIS project, derived from atmospheric measurements. Comparing two inversion systems shows how far independent estimates of the same emissions agree.</p>`,
+        target: '[data-step="1"]', place: "right",
+        prepare: c => c.openStep("msStep1Btn"),
+        task: "Select the Inverse model card.",
+        done: c => { const s = c.q("#mapDataset"); return !!s && s.value === "inverse"; },
+        auto: c => c.click('.ms-ds-card[data-ds="inverse"]')
+      },
+      {
+        id: "layerA", phase: "Choose the layers", where: "map",
+        title: "Step 2 · Layer A: the reference",
+        summary: "Layer A is the reference that B is measured against: ELRIS · FLEXPART · CH₄ · 2024 · Posterior.",
+        text: `<p><b>Layer A</b> is the reference: every difference on the map is measured <b>from A</b>. Its drop-downs unlock one after another. Choose:</p>
+               <ul><li><b>Inverse model</b>: ELRIS</li>
+                   <li><b>Transport model</b>: FLEXPART, which simulates how air moves from the sources to the measuring stations</li>
+                   <li><b>Gas</b>: CH&#8324; &middot; Methane</li>
+                   <li><b>Year</b>: 2024</li>
+                   <li><b>Estimate</b>: Posterior, the emissions corrected by the atmospheric measurements</li></ul>`,
+        tip: `As soon as layer A is complete, <b>layer B starts as a copy of it</b>. You then change only what you want to compare.`,
+        target: c => { const e = c.q("#inverseFields"); return e && (e.closest(".raster-bar") || e); }, place: "right",
+        prepare: c => c.openStep("msStep2Btn"),
+        task: "Set layer A to ELRIS · FLEXPART · CH₄ · 2024 · Posterior.",
+        done: c => valsAre(c, CMP_A),
+        auto: async c => { for (const [id, v] of Object.entries(CMP_A)) await c.select("#" + id, v); }
+      },
+      {
+        id: "layerB", phase: "Choose the layers", where: "map",
+        title: "Step 2 · Layer B: what you compare",
+        summary: "Change only the inverse model of layer B to InTEM; the gas is locked to layer A's.",
+        text: `<p><b>Layer B</b> holds the same choices as A. Its <b>Gas</b> is locked (&ldquo;Same as layer A&rdquo;): a difference between two gases would mean nothing.</p>
+               <p>Change only the <b>Inverse model</b> to <b>InTEM</b>, the UK Met Office&rsquo;s inversion system. Keep FLEXPART, 2024 and Posterior, so that the map shows the difference between the two <b>models</b> and nothing else.</p>`,
+        tip: `Changing one field at a time is what makes a comparison clear. Change the <b>Year</b> instead to see how emissions changed over time.`,
+        target: "#cmpColB", place: "right",
+        prepare: c => c.openStep("msStep2Btn"),
+        task: "Set layer B's Inverse model to InTEM (keep FLEXPART, 2024 and Posterior).",
+        done: c => valsAre(c, CMP_B),
+        auto: async c => {
+          await c.wait(() => c.q("#cmpB_model"), 8000);
+          for (const [id, v] of Object.entries(CMP_B)) await c.select("#" + id, v);
+          await cmpWait(c);
+        }
+      },
+      {
+        id: "mode", phase: "Choose the layers", where: "map",
+        title: "Absolute difference or % change",
+        summary: "Absolute shows B − A in the layer's units; % change shows it relative to A. Keep Absolute.",
+        text: `<p><b>Map shows B &minus; A as</b> sets how the difference is expressed:</p>
+               <ul><li><b>Absolute</b>: B &minus; A in the layer&rsquo;s own units (here kg CH&#8324; per km&sup2; per year). Large sources dominate the map.</li>
+                   <li><b>% change</b>: (B &minus; A) / A &times; 100. Small and large sources count equally; cells where A is close to zero are left out to avoid misleading ratios.</li></ul>
+               <p>Try <b>% change</b> to see the map redrawn, then return to <b>Absolute</b> for the rest of the walkthrough.</p>`,
+        target: "#cmpModeBox", place: "right",
+        prepare: c => c.openStep("msStep2Btn"),
+        task: "Keep (or set back) Absolute.",
+        done: c => c.pressed('#cmpModeBox [data-mode="abs"]') && cmpReady(c),
+        auto: async c => {
+          await c.click('#cmpModeBox [data-mode="pct"]'); await sleep(900);
+          await c.click('#cmpModeBox [data-mode="abs"]'); await cmpWait(c);
+        }
+      },
+      {
+        id: "readmap", phase: "Read the result", where: "map",
+        title: "Read the difference map",
+        summary: "The card names layers B and A; the legend shows which colour means higher or lower in B, on a scale of ±98th percentile of |B − A|.",
+        text: `<p>The map now shows <b>InTEM &minus; ELRIS</b> for every grid cell. The card at the top right names the two layers, and the legend at the bottom left gives the colours: one colour where <b>B is higher</b>, another where it is <b>lower</b>, and a neutral colour where they agree.</p>
+               <p>The colour scale ends at the 98th percentile of the differences, so one extreme cell cannot wash out the rest of the map. Hover over any cell to read A, B and their difference.</p>`,
+        target: c => [c.q(".leaflet-control-container .raster-title.cmp-card"), c.q(".leaflet-control-container .raster-colorbar.cmp-card")].filter(Boolean),
+        place: "left",
+        prepare: cmpWait
+      },
+      {
+        id: "results", phase: "Read the result", where: "map",
+        title: "Comparison results",
+        summary: "National totals of A and B and their difference, the cell statistics of B − A, a histogram of the cell differences and the share of cells higher or lower in B.",
+        text: `<p>The <b>Comparison results</b> panel summarises the whole map:</p>
+               <ul><li><b>Total A</b>, <b>Total B</b> and <b>B &minus; A</b>: here InTEM estimates about 531 Gg of methane against 666 Gg for ELRIS, roughly <b>20% lower</b>.</li>
+                   <li><b>Cell difference</b>: the mean, median, spread, minimum and maximum of B &minus; A.</li>
+                   <li><b>Distribution</b>: a histogram of the cell differences, with zero, the mean and the median marked. Hover over a bar for its count.</li>
+                   <li><b>Cells that changed</b>: the share of cells lower in B, unchanged and higher in B.</li></ul>`,
+        target: "#cmpResults", place: "left",
+        prepare: async c => { await cmpWait(c); await c.uncover(c.q("#cmpResults")); const b = c.q("#cmpResBody"); if (b) b.scrollTop = 0; }
+      },
+      {
+        id: "palette", phase: "Style the map", where: "map",
+        title: "Step 3 · Map style: a diverging palette",
+        summary: "A difference map uses diverging palettes (two colours either side of a neutral middle). Choose Spectral.",
+        text: `<p>For a difference, <b>Map style</b> offers <b>diverging</b> palettes: two contrasting colours either side of a neutral middle, so that increases and decreases stand apart and zero stays neutral.</p>
+               <p>Click the palette bar (it reads <b>Blue &ndash; red</b>) and choose <b>Spectral</b>. The map, its legend and the histogram are recoloured together.</p>`,
+        tip: `The small box to the right of the palette <b>reverses</b> it, swapping the colours of increases and decreases.`,
+        target: ["#msCpPop", "#msCp"], place: "right",
+        prepare: c => c.openStep("msStep3Btn"),
+        task: "Open the palette list and choose Spectral.",
+        done: c => { const n = c.q("#msCpName"); return !!n && /^Spectral/.test(n.textContent.trim()); },
+        auto: async c => {
+          const pop = c.q("#msCpPop");
+          if (pop && pop.hidden) await c.click("#msCpBtn");
+          const opt = await c.wait(() => c.q("#msCpOpt-spectral"));
+          if (!opt) throw new Error("The palette list did not open. Click the palette bar and choose Spectral.");
+          (opt.querySelector(".bar") || opt).click(); await sleep(300);
+        }
+      },
+      {
+        id: "reverse", phase: "Style the map", where: "map",
+        title: "Step 3 · The reverse filter: hide the small differences",
+        summary: "Only on a Compare map: the box at the right end of the Filter turns the slider into the share of cells closest to zero to hide, so only the larger differences stay on the map.",
+        text: `<p>Most cells of a difference map change only a little, and their many faint colours can hide the pattern that matters. The small box at the <b>right end of the Filter</b> is the <b>reverse filter</b>, and it appears only on a Compare map.</p>
+               <p>Tick it and the Filter changes meaning:</p>
+               <ul><li>The slider no longer sets a range of values: it becomes the <b>share of cells closest to zero to hide</b>, from 0% to 99% (10% when you tick it).</li>
+                   <li>The cells are ranked by the size of their difference, <b>|B &minus; A|</b>, whatever its sign. That share of the smallest is left uncoloured, while increases and decreases stay on the map.</li>
+                   <li>The colours, the legend scale and the statistics do not change: only what is drawn. The legend states how many cells are hidden and below which difference.</li></ul>`,
+        tip: `Untick the box to return to the ordinary Filter, which shows a range of values.`,
+        target: c => { const e = c.q("#msRs"); return e && e.closest(".ms-bgrow"); }, place: "right",
+        prepare: async c => { await c.openStep("msStep3Btn"); await cmpWait(c); },
+        task: "Tick the box at the right end of the Filter.",
+        done: c => { const b = c.q("#msRsInv"); return !!b && b.checked; },
+        auto: async c => {
+          const b = await c.wait(() => { const e = c.q("#msRsInv"); return e && !e.hidden && e; }, 6000);
+          if (!b) throw new Error("The box appears once the difference map is drawn. Complete layers A and B first.");
+          if (!b.checked) { b.click(); await sleep(400); }
+        }
+      },
+      {
+        id: "hide", phase: "Style the map", where: "map",
+        title: `Step 3 · Hide the ${CMP_HIDE}% of cells closest to zero`,
+        summary: `Drag the slider to ${CMP_HIDE}%: two thirds of the cells, those that hardly differ, disappear and the largest disagreements stand out.`,
+        text: `<p>Drag the slider to <b>${CMP_HIDE}%</b>. The value at its right end gives the share hidden. Two thirds of the cells, those where the models nearly agree, disappear, and what remains are the places where <b>InTEM and ELRIS disagree most</b>.</p>
+               <p>Read the line at the foot of the legend: it gives the hidden share, the size of difference below which cells are hidden and how many cells that is.</p>`,
+        target: c => { const e = c.q("#msRs"); return e && e.closest(".ms-bgrow"); }, place: "right",
+        prepare: async c => { await c.openStep("msStep3Btn"); const b = c.q("#msRsInv"); if (b && !b.hidden && !b.checked) { b.click(); await sleep(300); } },
+        task: `Drag the slider to ${CMP_HIDE}%.`,
+        done: c => { const h = c.q("#msRsHi"), b = c.q("#msRsInv"); return !!b && b.checked && !!h && h.textContent.trim() === CMP_HIDE + "%"; },
+        auto: async c => {
+          const s = c.q("#msRsMax");
+          if (!s || s.disabled) throw new Error("Show the difference map first.");
+          s.value = String(Math.round(CMP_HIDE / 99 * 1000)); c.fire(s, "input"); c.fire(s, "change"); await sleep(400);
+        }
+      },
+      {
+        id: "opacity", phase: "Style the map", where: "map",
+        title: "Step 3 · Opacity",
+        summary: `Lower the layer opacity to ${CMP_OPACITY}% to see the land beneath the cells.`,
+        text: `<p><b>Opacity</b> sets how strongly the difference layer covers the base map. Lower it to <b>${CMP_OPACITY}%</b> so that the land, coast and towns beneath the remaining cells show through.</p>`,
+        target: c => { const e = c.q("#rasterOpacity"); return e && e.closest(".raster-field"); }, place: "right",
+        prepare: c => c.openStep("msStep3Btn"),
+        task: `Set Opacity to ${CMP_OPACITY}%.`,
+        done: c => { const o = c.q("#rasterOpacity"); return !!o && o.value === CMP_OPACITY; },
+        auto: async c => { const o = c.q("#rasterOpacity"); o.value = CMP_OPACITY; c.fire(o, "input"); c.fire(o, "change"); await sleep(300); }
+      },
+      {
+        id: "format", phase: "Download the map", where: "map",
+        title: "Step 4 · Download the map: file format",
+        summary: "Save the difference map as a JPEG with legend, as GeoTIFF values for GIS software, or both in one ZIP. Select JPEG.",
+        text: `<p>The difference map can be saved as a <b>JPEG</b> image with its title, legend and sources, as <b>GeoTIFF</b> cell values for GIS software, or as <b>Both</b> in one ZIP file. The JPEG keeps your palette, opacity and reverse filter.</p>
+               <p>Select <b>JPEG</b>.</p>`,
+        target: "#msDl", place: "right",
+        prepare: c => c.openStep("msStep4Btn"),
+        task: "Select JPEG.",
+        done: c => c.pressed('#msDlFmts [data-fmt="jpeg"]'),
+        auto: c => c.click('#msDlFmts [data-fmt="jpeg"]')
+      },
+      {
+        id: "download", phase: "Download the map", where: "map", noReplay: true,
+        title: "Step 4 · Save the JPEG",
+        text: `<p>Press <b>Download JPEG map</b>. The image of B &minus; A is prepared and saved to your computer, normally in the Downloads folder.</p>`,
+        target: "#msDlGo", place: "right",
+        prepare: c => c.openStep("msStep4Btn"),
+        task: "Press Download JPEG map (optional).",
+        autoLabel: "Download it for me",
+        auto: c => c.click("#msDlGo")
+      },
+      {
+        id: "more", phase: "Find the largest changes", where: "map",
+        title: "More statistics",
+        summary: "The full distribution, how well A and B agree (Pearson r, Spearman ρ, RMSD, bias), a scatter plot of A against B, and the cells that changed most.",
+        text: `<p>Press <b>More statistics</b>, below the summary in the results panel. It adds:</p>
+               <ul><li><b>Full distribution</b>: quartiles, 5th and 95th percentiles and skewness of B &minus; A.</li>
+                   <li><b>Agreement between A and B</b>: <b>Pearson r</b> (the same spatial pattern; about 0.90 here), <b>Spearman &rho;</b> (the same ranking of cells), the root-mean-square and mean absolute differences, and the <b>normalised mean bias</b>.</li>
+                   <li>A <b>scatter plot</b> of A against B, one point per cell, with the 1:1 line.</li>
+                   <li>The <b>Largest increases</b> and <b>Largest decreases</b>.</li></ul>`,
+        target: "#cmpResults", place: "left",
+        prepare: async c => { await cmpWait(c); await c.uncover(c.q("#cmpResults")); const b = c.q("#cmpMoreBtn"); if (b) revealEl(b); },
+        task: "Press More statistics.",
+        done: cmpMoreOpen,
+        auto: cmpOpenMore
+      },
+      {
+        id: "maxcell", phase: "Find the largest changes", where: "map",
+        title: "Show the largest increase on the map",
+        summary: "Click the first cell of Largest increases: the map zooms to it and shows its A and B values.",
+        text: `<p><b>Largest increases</b> lists the five cells where B is most above A, with the position of each cell and its difference.</p>
+               <p>Click the <b>first cell</b> in the list. The map zooms to it and opens its values: B, A, the difference and the percentage change.</p>`,
+        target: c => { const h = c.q("#cmpMore .cmp-two"); return h && h.children[0]; }, place: "top",
+        prepare: async c => { await cmpOpenMore(c); const s = c.q("#cmpMore .cmp-two"); if (s) { revealEl(s); await c.uncover(s); } await sleep(250); },
+        task: "Click the first cell under Largest increases.",
+        done: c => cellShown(c, "up"),
+        auto: c => showCell(c, "up")
+      },
+      {
+        id: "mincell", phase: "Find the largest changes", where: "map",
+        title: "Show the largest decrease on the map",
+        summary: "Click the first cell of Largest decreases to jump to the place where B is furthest below A.",
+        text: `<p><b>Largest decreases</b> lists the cells where B is most below A. Click its <b>first cell</b>: the map moves to the place where InTEM is furthest below ELRIS.</p>
+               <p>These hotspots are where to look first, for instance to check which sources the two models treat differently.</p>`,
+        tip: `<b>Reset View</b>, in the toolbar above the map, zooms back out to the whole of Ireland.`,
+        target: c => { const h = c.q("#cmpMore .cmp-two"); return h && h.children[1]; }, place: "top",
+        prepare: async c => { await cmpOpenMore(c); const s = c.q("#cmpMore .cmp-two"); if (s) { revealEl(s); await c.uncover(s); } await sleep(250); },
+        task: "Click the first cell under Largest decreases.",
+        done: c => cellShown(c, "down"),
+        auto: c => showCell(c, "down")
+      },
+      {
+        id: "csv", phase: "Find the largest changes", where: "map", noReplay: true,
+        title: "Download the statistics (CSV)",
+        text: `<p><b>Download statistics (CSV)</b> saves every figure of the panel in one table: the two layers, the totals, the cell statistics, the shares of cells and the agreement measures. It opens in Excel or any statistics software.</p>`,
+        target: "#cmpCsv", place: "top",
+        prepare: async c => { await cmpOpenMore(c); const b = c.q("#cmpCsv"); if (b) { revealEl(b); await c.uncover(b); } await sleep(250); },
+        task: "Press Download statistics (CSV) (optional).",
+        autoLabel: "Download it for me",
+        auto: c => c.click("#cmpCsv")
+      },
+      {
+        id: "finish", phase: "Done",
+        title: "Comparison complete",
+        text: `<p>You have compared two emission maps: chosen layers A and B, read the difference map and its statistics, hidden the small differences, saved the map and located the largest changes.</p>
+               <p><b>Next, try this:</b></p>
+               <ul><li>Keep ELRIS and change layer B&rsquo;s <b>Year</b> to see how methane changed over time.</li>
+                   <li>Compare the <b>Prior</b> and <b>Posterior</b> of one model, to see what the atmospheric measurements corrected.</li>
+                   <li>With <b>EDGAR</b> or <b>MapEIre</b>, compare two years of one sector.</li></ul>`,
+        finish: [
+          { label: "Open User Guide 3.2", icon: "bi-book", primary: true, run: () => { if (!STANDALONE && window.activateTab) { window.activateTab("guide"); location.hash = "#guide/mapping/compare"; } else window.open("/#guide/mapping/compare", "_blank"); } },
+          { label: "Time series tour", icon: "bi-graph-up", run: () => setTimeout(() => api.start("mapping-timeseries"), 50) }
         ]
       }
     ]
@@ -1375,10 +1706,15 @@
     else ui.auto.innerHTML = `<i class="bi bi-magic"></i><span>${esc((st.steps[st.i] || {}).autoLabel || "Do it for me")}</span>`;
   }
 
-  // Time series tours: switch the analysis back on if it was closed (true when it had to be)
+  // Tours of one analysis (requireTs, or requireMode: "compare"): switch it back on if it was closed
+  // (true when it had to be). A step with noKeep (the step that switches it on) is left alone.
+  const MODE_TAB = { ts: "#msTabTs", compare: "#msTabCompare" };
+  const MODE_NAME = { ts: "Time series", compare: "Compare" };
+  const tourMode = () => (st.tour ? (st.tour.requireTs ? "ts" : st.tour.requireMode) : null);
   async function keepTsOn(step) {
-    if (!st.tour || !st.tour.requireTs || step.where !== "map" || !mapDoc() || tsOn(ctx)) return false;
-    const tab = ctx.q("#msTabTs");
+    const mode = tourMode();
+    if (!mode || step.noKeep || step.where !== "map" || !mapDoc() || ctx.pressed(MODE_TAB[mode])) return false;
+    const tab = ctx.q(MODE_TAB[mode]);
     if (!tab || tab.disabled) return false;
     tab.click(); await sleep(350);
     return true;
@@ -1391,7 +1727,7 @@
     try {
       if (await keepTsOn(step)) {
         ui.msg.classList.add("info");
-        ui.msg.textContent = "Time series was switched off, which closes its panel. The tour has switched it back on, as the next steps need it.";
+        ui.msg.textContent = `${MODE_NAME[tourMode()]} was switched off, which closes its panel. The tour has switched it back on, as the next steps need it.`;
         st.last = "";
       }
     } finally { tsFixing = false; }
@@ -1664,7 +2000,11 @@
     fab.type = "button"; fab.className = "gt-fab";
     fab.innerHTML = `<i class="bi bi-signpost-split"></i><span>Guided tour: time series</span>`;
     fab.title = "Start the step-by-step walkthrough of a Spatial Mapping time series";
-    fab.addEventListener("click", () => start("mapping-timeseries", resumeAt("mapping-timeseries")));
+    // The tour of the analysis now on: Compare when its tab shows ON, otherwise Time series
+    const fabTour = () => (mapDoc() && ctx.pressed("#msTabCompare") ? "mapping-compare" : "mapping-timeseries");
+    const fabLabel = () => { const t = fabTour() === "mapping-compare" ? "compare" : "time series"; const s = fab.querySelector("span"); if (s && s.textContent !== "Guided tour: " + t) s.textContent = "Guided tour: " + t; };
+    setInterval(() => { if (fab.classList.contains("on")) fabLabel(); }, 1500);
+    fab.addEventListener("click", () => { const id = fabTour(); start(id, resumeAt(id)); });
     document.body.appendChild(fab);
     ui.fab = fab;
     const pane = document.getElementById("tab-mapping");

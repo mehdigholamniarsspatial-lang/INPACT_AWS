@@ -4735,6 +4735,7 @@ a.ug-go.alt:hover{color:var(--navy)}
         <div class="b">
           <button type="button" class="ug-go" data-tour-start="dashboard"><i class="bi bi-compass"></i>Explorer Dashboard overview (8 min)</button>
           <button type="button" class="ug-go alt" data-tour-start="mapping-timeseries"><i class="bi bi-graph-up"></i>Spatial Mapping time series</button>
+          <button type="button" class="ug-go alt" data-tour-start="mapping-compare"><i class="bi bi-layout-split"></i>Spatial Mapping compare</button>
           <button type="button" class="ug-go alt" data-tour-start="trend"><i class="bi bi-activity"></i>Trend Analysis</button>
         </div>
       </div>
@@ -5169,7 +5170,7 @@ a.ug-go.alt:hover{color:var(--navy)}
         <div class="gt-launch">
           <span class="gt-pk-ic"><i class="bi bi-signpost-split"></i></span>
           <div class="t"><b>Interactive walkthrough: your first time series, about 7 minutes</b>
-            <span>Follow a complete analysis on the live workspace using a real example, <b>methane from livestock in MapEIre</b>. Each control is highlighted and explained in turn. Use it yourself, press <b>Do it for me</b> for one step, or press <b>Auto-play</b> to watch every step being performed for you, one after another, to the end. Auto-play waits 1 second on each step by default; raise the <b>Delay</b> on the tour card for more reading time, and press <b>Pause</b> at any moment to take over.</span></div>
+            <span>Follow a complete analysis on the live workspace using a real example, <b>methane from livestock in MapEIre</b>. Each control is highlighted and explained in turn. Use it yourself, press <b>Do it for me</b> for one step, or press <b>Auto-play</b> to watch every step being performed for you, one after another, to the end. Auto-play waits 3 seconds on each step by default; change the <b>Delay</b> on the tour card, and press <b>Pause</b> at any moment to take over.</span></div>
           <div class="b">
             <button type="button" class="ug-go" data-tour-start="mapping-timeseries"><i class="bi bi-play-fill"></i>Start the walkthrough</button>
             <button type="button" class="ug-go alt" data-tour-start="mapping-timeseries" data-tour-autoplay><i class="bi bi-play-circle"></i>Auto-play it</button>
@@ -5536,6 +5537,17 @@ a.ug-go.alt:hover{color:var(--navy)}
       <!-- ---------- 3.2 Compare ---------- -->
       <div class="ug-sub" data-sub="compare" id="ugSubCmp" role="tabpanel" hidden>
 
+        <!-- Interactive walkthrough of this subsection (tour "mapping-compare" in tour.js) -->
+        <div class="gt-launch">
+          <span class="gt-pk-ic"><i class="bi bi-signpost-split"></i></span>
+          <div class="t"><b>Interactive walkthrough: compare two maps, about 6 minutes</b>
+            <span>Follow a complete comparison on the live workspace using a real example, <b>methane in 2024 from two inverse models, ELRIS and InTEM</b>: map B &minus; A, read its statistics, hide the small differences with the reverse filter, download the map and find the largest changes. Use it yourself, press <b>Do it for me</b> for one step, or press <b>Auto-play</b> to watch every step being performed for you. Auto-play waits 3 seconds on each step by default; change the <b>Delay</b> on the tour card, and press <b>Pause</b> at any moment to take over.</span></div>
+          <div class="b">
+            <button type="button" class="ug-go" data-tour-start="mapping-compare"><i class="bi bi-play-fill"></i>Start the walkthrough</button>
+            <button type="button" class="ug-go alt" data-tour-start="mapping-compare" data-tour-autoplay><i class="bi bi-play-circle"></i>Auto-play it</button>
+          </div>
+        </div>
+
         <div class="ug-video-card">
           <div class="ug-video" data-yt="t-hrU9bEgq4" data-title="INPACT Explorer: Spatial Mapping compare tutorial">
             <button type="button" class="ug-poster" aria-label="Play the Spatial Mapping compare video"
@@ -5559,6 +5571,13 @@ a.ug-go.alt:hover{color:var(--navy)}
             <div class="ug-idea"><b>Absolute or relative.</b><span><em>Absolute</em> shows the difference in the layer&rsquo;s own units; <em>% change</em> shows it relative to A. In % change, cells where A is below 1% of its mean are left out to avoid misleading ratios.</span></div>
           </div>
           <div class="ug-note"><i class="bi bi-info-circle"></i><span>Compare works within one dataset. For <b>MapEIre</b>, layer B keeps layer A&rsquo;s pollutant and can change the year and the sector, e.g. 2019 &minus; 2015 for road-transport NO&#8339;.</span></div>
+        </div>
+
+        <!-- The walkthrough as text: filled from the tour definition, so the guide and the tour always match -->
+        <div class="ug-card">
+          <h3 class="ug-card-title"><i class="bi bi-list-ol"></i>Worked example, step by step</h3>
+          <p class="ug-card-lead">The example compares the inverse models <b>InTEM (B) and ELRIS (A)</b>, both FLEXPART &middot; CH&#8324; &middot; 2024 &middot; Posterior. Read it as a checklist, or press <b>Show me</b> on any step: the walkthrough opens at that step and sets up the earlier ones for you.</p>
+          <div data-tour-outline="mapping-compare"><p class="ug-card-lead">Loading the steps&hellip;</p></div>
         </div>
 
         <div class="ug-steps-head">
@@ -6499,7 +6518,7 @@ a.ug-go.alt:hover{color:var(--navy)}
 <script src="/static/explorer/trend/plot-style.js?v=20261128e"></script>
 <script src="/static/explorer/trend/trend-chart.js?v=20261203a"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
-<script src="/static/explorer/tour/tour.js?v=20261203i" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261203l" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261129h" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261129e" defer></script>
