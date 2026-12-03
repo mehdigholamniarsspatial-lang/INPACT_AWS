@@ -3,8 +3,7 @@
    On the landing page (before any tab is chosen) the header becomes a wide
    banner: an Irish landscape drawn in SVG (sky, hills, coast, wind turbines,
    a power station, grazing cattle and an atmospheric measurement mast), a
-   glowing map of Ireland with the measurement stations, a glass panel with
-   the live national emissions trend, and the dashboard's sections as
+   glowing map of Ireland with the measurement stations, and the dashboard's sections as
    floating cards with figures read from the page's own data (Explorer
    Dashboard is this page, so it has no card). Choosing a section turns the
    header into the slim bar with the menu on the left (atmosphere.css,
@@ -23,38 +22,6 @@
   const STATIONS = [                                                  // [x, y, label] on that outline
     [34, 205, "Mace Head"], [186, 12, "Malin Head"], [240, 316, "Carnsore Point"], [251, 203, "Dublin"]
   ];
-
-  /* ---------- Live figures from the dashboard's own data ---------- */
-  // REAL_DATA, DATA_YEARS and POLICIES_RAW are defined by the page's main script (injected by the server)
-  const data = typeof REAL_DATA !== "undefined" ? REAL_DATA : {};
-  const years = typeof DATA_YEARS !== "undefined" ? DATA_YEARS : [];
-  const pols = typeof POLICIES_RAW !== "undefined" ? POLICIES_RAW : [];
-  const key = Object.keys(data).find(k => /^all greenhouse/i.test(k)) || Object.keys(data)[0];
-  const total = key ? data[key] : [];
-  const pts = years.map((y, i) => [y, total[i]]).filter(p => p[1] != null && isFinite(p[1]));
-  const last = pts[pts.length - 1], first = pts[0];
-  const peak = pts.reduce((a, b) => (b[1] > a[1] ? b : a), pts[0] || [0, 0]);
-  const pct = (a, b) => ((a / b - 1) * 100);
-  const fmtMt = v => (v / 1000).toFixed(1);
-  const gasVal = re => { const k = Object.keys(data).find(n => re.test(n)); const a = k ? data[k] : []; return a.length ? a[years.indexOf(last && last[0])] : null; };
-  const co2 = gasVal(/^CO2$/), ch4 = gasVal(/^CH4/), n2o = gasVal(/^N2O/);
-  const polReal = pols.filter(p => String(p.level || "").toLowerCase() !== "target");
-  const polYears = polReal.map(p => +p.year).filter(isFinite);
-
-  /* Sparkline of the national total (glass panel) */
-  function sparkline(w, h) {
-    if (pts.length < 2) return "";
-    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys) * 0.96, y1 = Math.max(...ys) * 1.02;
-    const X = x => ((x - x0) / (x1 - x0)) * w, Y = y => h - ((y - y0) / (y1 - y0)) * h;
-    const line = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
-    const bars = pts.filter((_, i) => i % 3 === 0).map(p =>
-      `<rect x="${(X(p[0]) - 2).toFixed(1)}" y="${Y(p[1]).toFixed(1)}" width="4" height="${(h - Y(p[1])).toFixed(1)}" rx="1"/>`).join("");
-    return `<svg class="hs-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
-      <g class="hs-bars">${bars}</g>
-      <path class="hs-area" d="${line}L${w} ${h}L0 ${h}Z"/><path class="hs-line" d="${line}"/>
-      <circle class="hs-dot" cx="${X(last[0]).toFixed(1)}" cy="${Y(last[1]).toFixed(1)}" r="3.2"/></svg>`;
-  }
 
   /* ---------- The landscape (viewBox 1600 x 260, anchored to the bottom) ---------- */
   const turbine = (x, y, s, d) => `<g class="hs-turbine" transform="translate(${x} ${y}) scale(${s})">
@@ -123,7 +90,7 @@
     </svg>
     <div class="hs-clouds" aria-hidden="true"><span></span><span></span><span></span><span></span></div>`;
 
-  /* ---------- Glowing map of Ireland with the live trend panel ---------- */
+  /* ---------- Glowing map of Ireland ---------- */
   const stations = STATIONS.map(([x, y, n], i) =>
     `<g class="hs-st" style="animation-delay:${i * .7}s"><circle class="hs-st-ring" cx="${x}" cy="${y}" r="9"/><circle cx="${x}" cy="${y}" r="3.4"/><title>${n}</title></g>`).join("");
   const holo = `
@@ -157,15 +124,6 @@
         <button type="button" data-mode="change" aria-pressed="true" title="Each cell against its own 2000 value: red = more, blue = less">Change</button><button type="button" data-mode="amount" aria-pressed="false" title="Tonnes per 0.1° cell per year">Amount</button></div>
     </div>`;
 
-  const shares = [["CO₂", co2, "co2"], ["CH₄", ch4, "ch4"], ["N₂O", n2o, "n2o"]].filter(g => g[1] != null && last);
-  const panel = last ? `
-    <div class="hs-panel" aria-hidden="true">
-      <div class="hs-p-top"><span class="hs-p-k">National GHG emissions</span><span class="hs-p-y">${first[0]}–${last[0]}</span></div>
-      <div class="hs-p-v"><b>${fmtMt(last[1])}</b> Mt CO₂e <span class="${last[1] <= peak[1] ? "dn" : "up"}">${pct(last[1], peak[1]).toFixed(0)}% vs ${peak[0]} peak</span></div>
-      ${sparkline(190, 46)}
-      <div class="hs-p-legend">${shares.map(([n, v, c]) => `<span><i class="${c}"></i>${n} ${Math.round(v / last[1] * 100)}%</span>`).join("")}</div>
-    </div>` : "";
-
   /* ---------- Guided tours button (top right of the banner) ----------
      27 Nov 2026: the menu cards were removed from the banner; on this first page the title bar of each
      panel now opens its section (sections.js).
@@ -190,7 +148,6 @@
   art.className = "hs-art";
   art.innerHTML = holo;
   inner.appendChild(art);
-  if (panel) header.insertAdjacentHTML("beforeend", panel);    // bottom right, beside the measurement tower (hero.css)
   header.appendChild(guide);                    // top right corner of the banner (hero.css)
 
   // The cards line up under the title (its left edge moves with the logo size)

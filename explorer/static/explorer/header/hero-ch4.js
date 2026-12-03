@@ -7,14 +7,14 @@
    methane (CH4, amber) rises from the grazing cattle, the bog pools of
    the peatland and the farm fields; nitrous oxide (N2O, violet) rises from
    fertilised and grazed soils. Both drift slowly with the wind across the
-   banner and are drawn into the inlet of a measurement tower like the one at
-   Mace Head (Co. Galway). The tower is a button: its readings rise as the gases
+   banner and are drawn into the inlet of a simulated atmospheric station, a
+   tower that measures their concentrations in the air. The tower is a button: its readings rise as the gases
    arrive, and it opens a short card that explains what the station measures,
    with live traces and a link to the inverse-model maps in Spatial Mapping.
    Clicking a cow releases a puff of methane; clicking the bog makes it bubble.
 
    The particles and readings are an illustration, not data: they move around
-   typical Mace Head levels (CO2 about 424-428 ppm, CH4 about 1,950-2,000 ppb,
+   typical background levels (CO2 about 424-428 ppm, CH4 about 1,950-2,000 ppb,
    N2O about 337-339 ppb).
    Runs only on the landing banner, pauses when the banner is off screen or the
    tab is hidden, and is still (no particles) for reduced motion.
@@ -34,7 +34,7 @@
      29 Nov 2026 version (asked for the same day); 1 = that version. Clicks on a cow or the bog are unchanged. */
   const EMIT = 0.5;
 
-  /* The two gases: colours of the particles, typical background level at Mace Head (illustrative),
+  /* The two gases: colours of the particles, typical background level (illustrative),
      how much one arriving plume adds to the reading, and the number of decimals shown */
   const GAS = {
     co2: { name: "CO₂", long: "carbon dioxide", unit: "ppm", core: "rgba(18,18,20,1)", mid: "rgba(6,6,8,.82)", edge: "rgba(0,0,0,0)",
@@ -53,7 +53,7 @@
   tower.className = "ch4-tower";
   tower.setAttribute("aria-haspopup", "dialog");
   tower.setAttribute("aria-expanded", "false");
-  tower.setAttribute("aria-label", "Mace Head atmospheric station: CO₂ over the years and live readings. Open details");
+  tower.setAttribute("aria-label", "Simulated atmospheric station: measures the concentration of CO₂, CH₄ and N₂O in the air. Open details");
   tower.innerHTML = `
     <svg class="ch4-mast" viewBox="0 0 60 190" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <path class="ch4-lattice" d="M22 188L30 26L38 188M24 150H36M25.5 112H34.5M27 76H33M28.5 46H31.5M23 168L35 132M25 132L34 96M26.5 96L33 62M37 168L25 132M35 132L26 96M33.5 96L27 62"/>
@@ -69,21 +69,21 @@
       <span class="ch4-sep" aria-hidden="true">·</span>
       <b>CH₄</b> <span class="ch4-val" data-gas="ch4">${fmt(GAS.ch4.base, 0)}</span>
       <span class="ch4-sep" aria-hidden="true">·</span>
-      <b class="n2o">N₂O</b> <span class="ch4-val" data-gas="n2o">${fmt(GAS.n2o.base, 1)}</span> ppb<small>Mace Head</small></span>`;
+      <b class="n2o">N₂O</b> <span class="ch4-val" data-gas="n2o">${fmt(GAS.n2o.base, 1)}</span> ppb<small>Simulated station</small></span>`;
   header.appendChild(tower);
 
   const card = document.createElement("div");
   card.className = "ch4-card";
   card.hidden = true;
   card.setAttribute("role", "dialog");
-  card.setAttribute("aria-label", "Mace Head atmospheric station");
+  card.setAttribute("aria-label", "Simulated atmospheric station");
   const readTile = g => `
     <div class="ch4-c-tile ${g}"><span class="ch4-c-gas">${GAS[g].name}</span>
       <div class="ch4-c-read"><b class="ch4-c-val" data-gas="${g}">${fmt(GAS[g].base, GAS[g].dec)}</b> ${GAS[g].unit}</div>
       <span class="ch4-c-what">${GAS[g].long}</span>
       <svg class="ch4-c-spark ${g}" viewBox="0 0 240 22" preserveAspectRatio="none" aria-hidden="true"><path class="ch4-c-area"/><path class="ch4-c-line"/></svg></div>`;
   card.innerHTML = `
-    <div class="ch4-c-head"><span><i class="bi bi-broadcast-pin" aria-hidden="true"></i> Mace Head atmospheric station</span>
+    <div class="ch4-c-head"><span><i class="bi bi-broadcast-pin" aria-hidden="true"></i> Simulated atmospheric station</span>
       <button type="button" class="ch4-x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
     <div class="ch4-tabs" role="tablist" aria-label="Station views">
       <button type="button" role="tab" class="ch4-tab" data-view="trend" aria-selected="true"><i class="bi bi-graph-down" aria-hidden="true"></i> CO₂ over the years</button>
@@ -98,10 +98,10 @@
     </div>
     <div class="ch4-view" data-view="live" role="tabpanel" hidden>
       <div class="ch4-c-tiles">${readTile("co2")}${readTile("ch4")}${readTile("n2o")}</div>
-      <p>Chimneys release <b>CO₂</b>, cattle and wet bogs <b>methane</b>, fertilised soils <b>nitrous oxide</b>. The wind carries them to <b>Mace Head</b>; <b>inverse models</b> use the CH₄ and N₂O readings to trace their sources.</p>
+      <p>Chimneys release <b>CO₂</b>, cattle and wet bogs <b>methane</b>, fertilised soils <b>nitrous oxide</b>. The wind carries them to the <b>simulated atmospheric station</b>, which measures their <b>concentration</b> in the air (ppm, ppb); <b>inverse models</b> use the CH₄ and N₂O readings to trace their sources.</p>
       <div class="ch4-c-foot"><button type="button" class="ch4-c-go ch4-go-maps"><i class="bi bi-globe-europe-africa" aria-hidden="true"></i> See the inverse-model maps</button>
         <span class="ch4-c-hits"><span class="ch4-c-n co2" data-gas="co2">0</span> CO₂ · <span class="ch4-c-n" data-gas="ch4">0</span> CH₄ · <span class="ch4-c-n n2o" data-gas="n2o">0</span> N₂O measured</span></div>
-      <p class="ch4-c-note" title="CO₂ about 424–428 ppm; CH₄ about 1,950–2,000 ppb; N₂O about 337–339 ppb">Illustration: simulated around typical Mace Head levels.</p>
+      <p class="ch4-c-note" title="CO₂ about 424–428 ppm; CH₄ about 1,950–2,000 ppb; N₂O about 337–339 ppb">Illustration: concentrations simulated around typical background levels.</p>
     </div>`;
   header.appendChild(card);
 
