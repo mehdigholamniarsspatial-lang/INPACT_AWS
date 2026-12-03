@@ -77,12 +77,18 @@ breakpoint years quoted in the `autodetect` steps against what Auto-detect finds
   prepare: c => c.openStep("msStep2Btn"),      // runs before the step (opens a panel section)
   task: "Set Year to 2019.",                   // what the user should do
   done: c => c.q("#rasterYear").value === "2019",            // ticks the task when true
-  auto: c => c.select("#rasterYear", "2019")   // what "Do it for me" does
+  auto: c => c.select("#rasterYear", "2019")   // what Next (when not done) and Auto-play do
 }
 ```
 
 Only `id`, `phase`, `title` and `text` are required. Without `target` the card is centred;
-without `task`/`done` there is nothing to tick; without `auto` there is no "Do it for me" button.
+without `task`/`done` there is nothing to tick; without `auto` Next just moves on.
+
+**Next performs the step.** The steps build on each other, so when the viewer presses **Next** (or →) on a step
+whose `done` check is still false, the tour runs its `auto` action first, shows the result briefly, then moves on
+(a step with `auto` but no `done` is always performed). Steps with `noReplay: true` (downloads) are never performed
+by Next: no file is saved unless the viewer presses the button. If the action fails, its message is shown and the
+next press of Next moves on without it. There is no separate "Do it for me" button.
 Add `noReplay: true` to steps that download a file, so they are not repeated when a tour is
 started part-way through from the User Guide.
 
@@ -117,7 +123,7 @@ not already `done`, waits **Delay** again, then moves to the next step, until th
 
 * Steps without `auto` are only shown for the delay.
 * Steps with `noReplay: true` (downloads) are skipped unless **Include downloads** is ticked.
-* Pressing **Pause**, Back, Next, Do it for me or Esc stops it; an error message stops it too.
+* Pressing **Pause**, Back, Next or Esc stops it; an error message stops it too.
 * From the console: `inpactTour.start("mapping-timeseries", 0, { autoplay: true })`.
 
 So a new step works with Auto-play as long as its `auto` action really completes the task.
