@@ -122,6 +122,13 @@ started part-way through from the User Guide.
 To find a control's selector: right-click it in Chrome → **Inspect**, and use its `id`
 (e.g. `#tsAdd`), or record the action with Playwright as before and reuse the names it shows.
 
+## The tour card
+
+The card is compact (300 px wide, 400 px for the centred intro and finish cards; set in `tour.css`, `.gt-card`).
+Its text scrolls inside `.gt-body` (at most 36% of the screen height), while the controls stay in one tinted bar at
+the bottom, always in the same place: **Back**, **Auto-play** and **Next** (`.gt-foot`), with the Auto-play
+settings (Delay, Include downloads, status) in a slim line under them (`.gt-play`).
+
 ## Auto-play
 
 The **Auto-play** button on the tour card (and on the User Guide and *Guided tours* launchers, via
