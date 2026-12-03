@@ -1547,20 +1547,21 @@
           <div class="gt-taskbox"></div>
           <p class="gt-msg" role="alert"></p>
         </div>
-        <!-- Auto-play: performs every remaining step in turn, waiting "Delay" seconds before and after each -->
-        <div class="gt-play" hidden>
+        <!-- Compact card (3 Dec 2026): the controls sit together in one tinted bar at the bottom: Back, Auto-play, Next.
+             Under them, the Auto-play settings: performs every remaining step in turn, waiting "Delay" seconds before and after each -->
+        <div class="gt-foot">
+          <button type="button" class="gt-btn ghost" data-a="back" title="Previous step (←)"><i class="bi bi-arrow-left"></i><span>Back</span></button>
           <button type="button" class="gt-btn play" data-a="play" aria-pressed="false"
                   title="Run the rest of the tour automatically, step by step, to the end"><i class="bi bi-play-circle"></i><span>Auto-play</span></button>
+          <span class="gt-sp"></span>
+          <span class="gt-extra"></span>
+          <button type="button" class="gt-btn primary" data-a="next" title="Next step (→)"><span>Next</span><i class="bi bi-arrow-right"></i></button>
+        </div>
+        <div class="gt-play" hidden>
           <label class="gt-delay" title="The shortest time each step stays on screen before and after it is performed; long steps are given more time to read">Delay
             <input type="number" min="1" max="30" step="1" value="5" inputmode="numeric" aria-label="Delay for each step, in seconds"><span>s</span></label>
           <label class="gt-dlopt" title="Also save the JPEG map and the exported image while auto-playing"><input type="checkbox">Include downloads</label>
           <span class="gt-play-state" aria-live="polite"></span>
-        </div>
-        <div class="gt-foot">
-          <button type="button" class="gt-btn ghost" data-a="back"><i class="bi bi-arrow-left"></i>Back</button>
-          <span class="gt-sp"></span>
-          <span class="gt-extra"></span>
-          <button type="button" class="gt-btn primary" data-a="next"><span>Next</span><i class="bi bi-arrow-right"></i></button>
         </div>
       </div>`;
     document.body.appendChild(r);
@@ -1752,6 +1753,7 @@
     renderTask(step, false);
     // Auto-play bar: for tours whose steps can be performed; hidden on the last step
     ui.playBox.hidden = !st.tour.steps.some(s => s.auto) || last;
+    ui.play.hidden = ui.playBox.hidden;
     ui.dl.parentElement.hidden = !st.tour.steps.some(s => s.noReplay);   // "Include downloads" only where a step downloads
     syncPlay();
     st.last = "";
@@ -1965,11 +1967,11 @@
     const last = !st.tour || st.i >= st.steps.length - 1;
     ui.play.setAttribute("aria-pressed", String(play.on));
     ui.play.innerHTML = play.on ? `<i class="bi bi-pause-circle"></i><span>Pause</span>`
-      : `<i class="bi bi-play-circle"></i><span>${st.i > 0 ? "Auto-play the rest" : "Auto-play"}</span>`;
+      : `<i class="bi bi-play-circle"></i><span>Auto-play</span>`;            // short, so Back · Auto-play · Next fit on one line
     ui.play.disabled = last && !play.on;
     ui.card.classList.toggle("playing", play.on);
     ui.root.classList.toggle("gt-slow", play.on);
-    if (!play.on) ui.playState.textContent = last ? "" : "Runs each step for you at a calm pace: at least " + play.delay + " s per step, more for long steps";
+    if (!play.on) ui.playState.textContent = last ? "" : "Auto-play: at least " + play.delay + " s a step, more for long ones";
   }
 
   // Starting part-way through: perform the earlier steps so the workspace is ready
