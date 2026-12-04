@@ -180,6 +180,12 @@
 .gt-tc-meta{grid-column:1;grid-row:2}
 .gt-tc-btns{grid-column:2;grid-row:2;margin:8px 0 0;flex-wrap:nowrap}
 .gt-tc-prog{grid-column:1/-1;grid-row:3}
+/* meta items (minutes, steps, status badge) never break inside themselves */
+.gt-tc-meta>span{white-space:nowrap}
+/* a tour in progress has three buttons (Resume, Start over, Auto-play): too wide to share a line with the meta,
+   so the meta takes the full width and the buttons get their own row below the progress bar */
+.gt-tc.is-progress .gt-tc-meta{grid-column:1/-1}
+.gt-tc.is-progress .gt-tc-btns{grid-column:1/-1;grid-row:4;margin:10px 0 0}
 @media (max-width:600px){ .gt-tc-btns{grid-column:1/-1;grid-row:4} }
 .gt-pk-pager{gap:10px;padding:6px 16px}
 .gt-pk-pager .gt-btn{padding:5px 10px}
