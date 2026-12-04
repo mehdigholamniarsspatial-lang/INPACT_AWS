@@ -2072,7 +2072,7 @@
       : `<button type="button" class="gt-btn primary" data-tour-start="${id}"><i class="bi bi-${s.done ? "arrow-repeat" : "play-fill"}"></i>${s.done ? "Take again" : "Start"}</button>`;
     const auto = t.steps.some(x => x.auto)
       ? `<button type="button" class="gt-btn auto" data-tour-start="${id}" data-tour-autoplay title="Watch every step being performed for you, one after another"><i class="bi bi-play-circle"></i>Auto-play</button>` : "";
-    return `<article class="gt-tc" aria-labelledby="gtTc-${id}">
+    return `<article class="gt-tc is-${s.kind}" aria-labelledby="gtTc-${id}">
         <div class="gt-tc-top">
           <span class="gt-pk-ic"><i class="bi ${t.icon}" aria-hidden="true"></i></span>
           <div class="gt-tc-txt"><h3 id="gtTc-${id}">${esc(t.title)}</h3><p>${esc(t.summary)}</p></div>
