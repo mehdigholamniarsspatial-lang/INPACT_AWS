@@ -6518,7 +6518,7 @@ a.ug-go.alt:hover{color:var(--navy)}
 <script src="/static/explorer/trend/stats.js"></script>
 <script src="/static/explorer/anim/gifenc.js?v=20261129a"></script>
 <script src="/static/explorer/trend/plot-style.js?v=20261128e"></script>
-<script src="/static/explorer/trend/trend-chart.js?v=20261203b"></script>
+<script src="/static/explorer/trend/trend-chart.js?v=20261208a"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
 <script src="/static/explorer/tour/tour.js?v=20261204c" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
@@ -6612,7 +6612,9 @@ const SECTOR_HIERARCHY = {
     "Settlements", "Other land", "Harvested wood products", "Other"
   ]
 };
-const MAIN_SECTORS = Object.keys(SECTOR_HIERARCHY);
+// Sector lists everywhere in the dashboard are shown A to Z ("All" stays first)
+const sectorAZ = (a, b) => String(a).localeCompare(String(b), "en", { sensitivity: "base", numeric: true });
+const MAIN_SECTORS = ["All", ...Object.keys(SECTOR_HIERARCHY).filter(k => k !== "All").sort(sectorAZ)];
 const SECTOR_GAS_UNITS = { "Total GHG": "MtCO₂e", "CO₂": "MtCO₂", "CH₄": "MtCO₂e", "N₂O": "MtCO₂e" };
 
 /* Ordinary least squares over an index range of (x, y) pairs */
@@ -7656,7 +7658,7 @@ const MAPEIRE = (() => {
   }
   function fillSectors(){
     const keep = sectorSel.value, avail = META.layers[yearSel.value] || {};
-    fill(sectorSel, Object.keys(avail).sort((a, b) => sec(a).order - sec(b).order)
+    fill(sectorSel, Object.keys(avail).sort((a, b) => sectorAZ(sec(a).name, sec(b).name))
       .map(s => [s, `${sec(s).name}${sec(s).code ? " · " + sec(s).code : ""}`]), "Select sector");
     sectorSel.disabled = false;
     if (avail[keep]) sectorSel.value = keep;
@@ -7912,7 +7914,7 @@ document.getElementById("mapDataset")?.addEventListener("change", e => {
   function resetSelectors(){
     fill(gasSel, Object.entries(META.gases).map(([k, g]) => [k, `${g.formula} · ${g.name}`]), "Select gas");
     fill(sectorSel, Object.entries(META.sectors)
-      .sort((a, b) => a[1].order - b[1].order).map(([k, s]) => [k, s.name]), "Select sector");
+      .sort((a, b) => sectorAZ(a[1].name, b[1].name)).map(([k, s]) => [k, s.name]), "Select sector");
     fill(yearSel, META.years.slice().reverse().map(y => [String(y), String(y)]), "Select year");
     fill(monthSel, [["annual", "Annual"], ...META.months.map((m, i) => [String(i + 1), m])]);
     monthSel.value = "annual";
@@ -8491,7 +8493,7 @@ function fillSelect(sel, options){
 function populateSubsectors(){
   const main = secMainEl.value;
   const subs = SECTOR_HIERARCHY[main] || [];
-  fillSelect(secSubEl, ["All", ...subs]);
+  fillSelect(secSubEl, ["All", ...[...subs].sort(sectorAZ)]);
   secSubEl.value = "All";
   // Sectors without defined subsectors (and "All") keep a single, locked "All".
   secSubEl.disabled = subs.length === 0;
@@ -9633,12 +9635,12 @@ if (MAP_STANDALONE) (function mapWindow(){
         B.year = field("year", "Year");
         fill(B.year, M.years.slice().reverse().map(y => [String(y), String(y)]), "Select year");
         B.sector = field("sector", "Sector");
-        fill(B.sector, Object.entries(M.sectors).sort((a, b) => a[1].order - b[1].order).map(([k, s]) => [k, s.name]), "Select sector");
+        fill(B.sector, Object.entries(M.sectors).sort((a, b) => sectorAZ(a[1].name, b[1].name)).map(([k, s]) => [k, s.name]), "Select sector");
         B.parameter = locked("Pollutant");
       } else if (name === "edgar") {
         B.gas = locked("Gas");
         B.sector = field("sector", "Sector");
-        fill(B.sector, Object.entries(M.sectors).sort((a, b) => a[1].order - b[1].order).map(([k, s]) => [k, s.name]), "Select sector");
+        fill(B.sector, Object.entries(M.sectors).sort((a, b) => sectorAZ(a[1].name, b[1].name)).map(([k, s]) => [k, s.name]), "Select sector");
         B.year = field("year", "Year");
         fill(B.year, M.years.slice().reverse().map(y => [String(y), String(y)]), "Select year");
         B.month = field("month", "Period");

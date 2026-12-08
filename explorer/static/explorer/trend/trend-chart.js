@@ -169,7 +169,20 @@
   function fillSectors() {
     const sel = $("trSector");
     const names = Object.keys(T.data.gases[T.gas] || {});
-    sel.innerHTML = names.map(n => `<option>${esc(n)}</option>`).join("");
+    // A to Z: main sectors in order, each followed by its own subsectors (also A to Z, indented)
+    const az = (a, b) => a.localeCompare(b, "en", { sensitivity: "base", numeric: true });
+    const H = typeof SECTOR_HIERARCHY !== "undefined" ? SECTOR_HIERARCHY : {};
+    const mains = names.filter(n => n in H).sort(az);
+    const listed = new Set();
+    const items = [];
+    for (const m of mains) {
+      items.push([m, false]); listed.add(m);
+      for (const s of (H[m] || []).filter(x => names.includes(x)).sort(az)) { items.push([s, true]); listed.add(s); }
+    }
+    // anything the hierarchy does not cover keeps a place, A to Z, at the end
+    names.filter(n => !listed.has(n)).sort(az).forEach(n => items.push([n, false]));
+    sel.innerHTML = items.map(([n, sub]) =>
+      `<option value="${esc(n)}">${sub ? "   – " : ""}${esc(n)}</option>`).join("");
     if (!names.includes(T.sector)) T.sector = names[0];
     sel.value = T.sector;
   }
@@ -1081,7 +1094,8 @@
       // sector pane: the chart's sector decides, unless it has no match (or the user picked another)
       const auto = matchedSector();
       const sel = $("trPolSector");
-      const sectors = d.sectors.filter(s => s !== "Cross-sectoral");
+      const sectors = d.sectors.filter(s => s !== "Cross-sectoral")
+        .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));         // A to Z
       if (!sel.options.length || sel.dataset.built !== sectors.join("|")) {
         sel.innerHTML = `<option value="">${auto ? "Same as the chart" : "Choose a sector…"}</option>` +
           sectors.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
