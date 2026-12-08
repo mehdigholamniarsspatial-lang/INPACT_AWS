@@ -13,7 +13,7 @@
    (renumbered 8 Dec 2026; 1A is the Filters & Selections sidebar)
 
    A click anywhere on the title bar opens the section, except on the bar's
-   own controls (zoom buttons, "New window", "Detailed timeline"); each bar
+   own controls (such as the zoom buttons); each bar
    also gets a labelled button for the keyboard and screen readers, framed
    by a rounded box with a soft travelling light, like the Guided tours
    button on the banner (.pg-halo, sections.css).
