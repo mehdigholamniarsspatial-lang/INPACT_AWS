@@ -42,12 +42,19 @@ def _load(prefix):
                 import importlib
                 # The Dash app reads its public URL prefix at import time (dashboard/paths.py)
                 os.environ["DASH_URL_BASE"] = prefix + "/"
-                app = importlib.import_module(MOUNTS[prefix]).server
+                module = importlib.import_module(MOUNTS[prefix])
+                app = module.server
                 # Dash registers its JS bundles while rendering the index page. With several
                 # gunicorn workers, a worker's first request can be a script (the browser got
                 # the index from another worker) and would fail with "not a registered library".
                 # Render the index once here so every worker is ready for any request.
                 app.test_client().get("/")
+                # Plotly imports numpy/pandas lazily the first time a figure is built. Two gunicorn
+                # threads doing that at once see a half-imported module ("partially initialized
+                # module 'numpy'"). Build every page once here, under the lock, so those imports
+                # are complete before any request reaches the dashboard.
+                for page in getattr(module, "PAGES", []):
+                    page[3].layout()
                 _apps[prefix] = app
     return app
 
