@@ -43,6 +43,11 @@ def _load(prefix):
                 # The Dash app reads its public URL prefix at import time (dashboard/paths.py)
                 os.environ["DASH_URL_BASE"] = prefix + "/"
                 app = importlib.import_module(MOUNTS[prefix]).server
+                # Dash registers its JS bundles while rendering the index page. With several
+                # gunicorn workers, a worker's first request can be a script (the browser got
+                # the index from another worker) and would fail with "not a registered library".
+                # Render the index once here so every worker is ready for any request.
+                app.test_client().get("/")
                 _apps[prefix] = app
     return app
 
