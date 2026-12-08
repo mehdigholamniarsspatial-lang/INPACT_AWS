@@ -4,6 +4,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from dash import html, dcc, Input, Output, State, ctx, no_update
 
+from ..walkthrough import Walkthrough
 from ..components import (page_header, section, card, kpi, kpi_row, callout, table, num, two_col, details, badge, md)
 from ..data_store import (DATA, YEARS, COLS, VARIABLES, GROUPS, EVENTS, series, value, coverage, fmt, CODEBOOK,
                           COVERAGE_LABEL, VERIFICATION, N_CHECKS, PANEL_CSV)
@@ -547,27 +548,62 @@ def tab_quality():
     ])
 
 
+# ------------------------------------------------------------------ guided walkthrough
+# The nine dataset views, in their original order, grouped into four stages (see ..walkthrough).
+TABS = [("overview", "Overview & sources", tab_overview), ("sources", "Data sources & resources", dataset_sources.tab_sources),
+        ("explorer", "Series explorer", tab_explorer), ("comp", "Emissions composition", tab_composition),
+        ("regional", "Regional panel", tab_regional), ("map", "Regional map", dataset_map.tab_map),
+        ("codebooks", "Policy codebooks", tab_codebooks), ("table", "Data table & download", tab_table),
+        ("quality", "Quality & provenance", tab_quality)]
+STAGES = [
+    ("A", "Where the data come from", "Agencies, files and catalogue", ["overview", "sources"]),
+    ("B", "Explore the national panel", "Annual series, 1990–2024", ["explorer", "comp"]),
+    ("C", "Look inside Ireland", "Five regions, 1991–2024", ["regional", "map"]),
+    ("D", "Policy coding, data and checks", "Codebooks, download, provenance", ["codebooks", "table", "quality"]),
+]
+HINTS = {
+    "overview": "What the panel holds and how it was built",
+    "sources": "Every source, with download and documentation links",
+    "explorer": "Plot and compare any series in the panel",
+    "comp": "Emissions by category, gas and livestock source",
+    "regional": "Herds and exposure in the five regions",
+    "map": "CSO regional statistics on a map",
+    "codebooks": "How each policy is scored, year by year",
+    "table": "Browse, filter and download the panel as CSV",
+    "quality": "Harmonisation rules and verification checks",
+}
+INTERACTIVE = {"sources", "explorer", "comp", "regional", "map", "codebooks", "table"}
+
+WALK = Walkthrough(
+    "dw", "ds-tabs", TABS, STAGES, HINTS, INTERACTIVE,
+    noun="View", anchor="view", live_label="Interactive", live_title="Has interactive controls", live_desc="have interactive controls",
+    howto=[
+        html.Li([html.B("Pick a view"), " on the map below. The views run in four stages (A → D): where the data come from, the national "
+                 "panel, the regions, then the policy coding, the data download and the checks."]),
+        html.Li([html.B("Explore it"), " in the panel underneath. Most views have controls: choose series, years or regions, and click "
+                 "charts to drill down."]),
+        html.Li([html.B("Continue"), " with ", html.Span("Next view →", className="wk-kbd"), " or jump to any view at any time."]),
+    ])
+
+
+def sidebar_steps():
+    """Sub-menu shown under "Dataset" in the sidebar (built by app.route)."""
+    return WALK.sidebar()
+
+
 def layout():
     return html.Div([
         page_header("Step 3 · Dataset", "The dataset, interactively",
                     "Every series is annual, read unchanged from the publishing agency, and hashed. Explore what is in the panel, "
                     "how it was built, and how the policy indices are scored."),
-        dcc.Tabs(id="ds-tabs", value="overview", className="tabs", children=[
-            dcc.Tab(label="Overview & sources", value="overview", children=tab_overview(), className="tab", selected_className="tab--sel"),
-            dcc.Tab(label="Data sources & resources", value="sources", children=dataset_sources.tab_sources(), className="tab",
-                    selected_className="tab--sel"),
-            dcc.Tab(label="Series explorer", value="explorer", children=tab_explorer(), className="tab", selected_className="tab--sel"),
-            dcc.Tab(label="Emissions composition", value="comp", children=tab_composition(), className="tab", selected_className="tab--sel"),
-            dcc.Tab(label="Regional panel", value="regional", children=tab_regional(), className="tab", selected_className="tab--sel"),
-            dcc.Tab(label="Regional map", value="map", children=dataset_map.tab_map(), className="tab", selected_className="tab--sel"),
-            dcc.Tab(label="Policy codebooks", value="codebooks", children=tab_codebooks(), className="tab", selected_className="tab--sel"),
-            dcc.Tab(label="Data table & download", value="table", children=tab_table(), className="tab", selected_className="tab--sel"),
-            dcc.Tab(label="Quality & provenance", value="quality", children=tab_quality(), className="tab", selected_className="tab--sel"),
-        ]),
+        section("The dataset, view by view: a guided walkthrough",
+                html.P("Nine views of the data, from the sources to the downloadable panel. Seven have interactive controls.",
+                       className="section-sub"),
+                WALK.layout(), id="views"),
     ])
 
-
 def register_callbacks(app):
+    WALK.register(app)
     dataset_sources.register_callbacks(app)
     dataset_map.register_callbacks(app)
 
