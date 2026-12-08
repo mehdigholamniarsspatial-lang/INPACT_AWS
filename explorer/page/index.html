@@ -3881,9 +3881,6 @@ a.ug-go.alt:hover{color:var(--navy)}
                   Share your view on how effective Ireland&rsquo;s climate policies have been. Take the INPACT policy consultation: 5 to 8 minutes, anonymous, and used for research.
                 </div>
               </div>
-              <button class="btn btn-submit text-white px-4" id="goFeedbackBtn">
-                <i class="bi bi-chat-square-text me-1"></i>Open Feedback
-              </button>
             </div>
           </div>
         </section>
@@ -8450,7 +8447,7 @@ document.querySelectorAll(".policy-cat-cb").forEach(cb =>
 
 /* ---------------------- 6. Public participation (now on Feedback tab) ---------------------- */
 const goFeedbackBtn = document.getElementById("goFeedbackBtn");
-if (goFeedbackBtn) goFeedbackBtn.addEventListener("click", () => activateTab("feedback"));
+if (goFeedbackBtn) goFeedbackBtn.addEventListener("click", () => activateTab("feedback"));   // (panel 4's button was removed on 8 Dec 2026; its title bar opens Feedback)
 
 /* ---------------------- 7. Filters wiring ---------------------- */
 function syncYearLabels(){
