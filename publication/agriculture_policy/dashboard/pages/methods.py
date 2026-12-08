@@ -1,9 +1,9 @@
 """Step 4 – implementation and methodology, step by step, with the mathematics."""
 import math
 import plotly.graph_objects as go
-import json
-from dash import html, dcc, Input, Output, State, ALL
+from dash import html, dcc, Input, Output
 
+from ..walkthrough import Walkthrough
 from ..components import (page_header, section, card, callout, maths, md, table, num, two_col, steps_list, details, kpi, kpi_row)
 from ..data_store import DATA, KEY, YEARS, COLS, series, value, fmt, pfmt, CODEBOOK, COVERAGE_LABEL, PHASES, EVENTS, VERIFICATION, N_CHECKS
 from ..theme import (base_layout, add_events, empty_fig, PAL, C_M, C_P, C_S, INK, INK2, MUTED, GRID, BLUE, ORANGE, AQUA, YELLOW,
@@ -552,8 +552,7 @@ STEPS = [("data", "1 · Data & harmonisation", step_data), ("indices", "2 · Pol
 
 
 # ------------------------------------------------------------------ guided walkthrough
-# The ten steps are grouped into four stages that follow the order of the analysis. The step map,
-# the panel header, Previous / Next and the sidebar sub-menu all drive the (hidden) dcc.Tabs "mt-tabs".
+# The ten steps in four stages that follow the order of the analysis (see ..walkthrough).
 STAGES = [
     ("A", "Build the evidence base", "Data and policy coding", ["data", "indices"]),
     ("B", "Describe what happened", "Design A · RQ1–RQ2", ["breaks", "lmdi"]),
@@ -573,68 +572,20 @@ HINTS = {
     "link": "Join the accounting to the policy",
 }
 LIVE = {"indices", "lmdi", "boot", "cf"}            # steps with a live calculator
-ORDER = [v for v, _, _ in STEPS]
-TITLE = {v: lab.split(" · ", 1)[1] for v, lab, _ in STEPS}
-STAGE_OF = {v: st for st in STAGES for v in st[3]}
 
-
-def _step_card(v):
-    n = ORDER.index(v) + 1
-    return html.Button(id={"type": "wk-step", "index": v}, n_clicks=0, className="wk-card", title=f"Open step {n}: {TITLE[v]}",
-                       children=[html.Span(str(n), className="wk-num"),
-                                 html.Span(className="wk-text", children=[html.Span(TITLE[v], className="wk-title"),
-                                                                          html.Span(HINTS[v], className="wk-hint")]),
-                                 html.Span("Live", className="wk-live", title="Includes a live calculator") if v in LIVE else None])
-
-
-def walkthrough():
-    stages = [html.Div(className=f"wk-stage wk-stage-{k.lower()}", children=[
-        html.Div(className="wk-stage-head", children=[
-            html.Span(k, className="wk-stage-letter"),
-            html.Div([html.Div(f"Stage {k}", className="wk-stage-eyebrow"), html.Div(name, className="wk-stage-name"),
-                      html.Div(sub, className="wk-stage-sub")])]),
-        html.Div(className="wk-stage-steps", children=[_step_card(v) for v in vs]),
-    ]) for k, name, sub, vs in STAGES]
-    return html.Div(className="wk", children=[
-        html.Div(className="wk-howto", children=[
-            html.Div(className="wk-howto-icon", children="➜"),
-            html.Div([
-                html.Div("How to follow this walkthrough", className="wk-howto-title"),
-                html.Ol(className="wk-howto-list", children=[
-                    html.Li([html.B("Pick a step"), " on the map below. The steps run in the order of the analysis, in four stages (A → D)."]),
-                    html.Li([html.B("Read it"), " in the panel underneath: purpose in plain words, the mathematics, the algorithm and the settings."]),
-                    html.Li([html.B("Continue"), " with ", html.Span("Next step →", className="wk-kbd"), " or jump to any step at any time. "
-                             "Steps marked ", html.Span("Live", className="wk-live wk-live-inline"), " have an interactive calculator."]),
-                ]),
-            ]),
-        ]),
-        html.Div(className="wk-map", children=stages),
-        html.Div(id="wk-panel", className="wk-panel", children=[
-            html.Div(className="wk-panel-head", children=[
-                html.Div(className="wk-panel-id", children=[html.Div(id="wk-eyebrow", className="wk-eyebrow"),
-                                                            html.H3(id="wk-heading", className="wk-heading")]),
-                html.Div(className="wk-panel-nav", children=[
-                    html.Button("← Previous", id="wk-prev", n_clicks=0, className="wk-btn wk-btn-ghost"),
-                    html.Button("Next step →", id="wk-next", n_clicks=0, className="wk-btn")]),
-                html.Div(className="wk-progress", children=html.Div(id="wk-bar", className="wk-bar")),
-            ]),
-            dcc.Tabs(id="mt-tabs", value=ORDER[0], className="wk-tabs-hidden", parent_className="wk-tabs-parent", children=[
-                dcc.Tab(label=lab, value=v, children=html.Div(fn(), className="step-body"))
-                for v, lab, fn in STEPS]),
-            html.Div(className="wk-panel-foot", children=[
-                html.Button(id="wk-prev2", n_clicks=0, className="wk-foot wk-foot-prev"),
-                html.Button(id="wk-next2", n_clicks=0, className="wk-foot wk-foot-next")]),
-        ]),
+WALK = Walkthrough(
+    "wk", "mt-tabs", [(v, lab.split(" · ", 1)[1], fn) for v, lab, fn in STEPS], STAGES, HINTS, LIVE,
+    noun="Step", anchor="step", live_label="Live", live_title="Includes a live calculator", live_desc="have an interactive calculator",
+    howto=[
+        html.Li([html.B("Pick a step"), " on the map below. The steps run in the order of the analysis, in four stages (A → D)."]),
+        html.Li([html.B("Read it"), " in the panel underneath: purpose in plain words, the mathematics, the algorithm and the settings."]),
+        html.Li([html.B("Continue"), " with ", html.Span("Next step →", className="wk-kbd"), " or jump to any step at any time."]),
     ])
 
 
 def sidebar_steps():
     """Sub-menu shown under "Implementation & methods" in the sidebar (built by app.route)."""
-    return html.Div(className="nav-sub", children=[
-        html.Button(id={"type": "wk-side", "index": v}, n_clicks=0, className="nav-sub-link",
-                    children=[html.Span(str(i + 1), className="nav-sub-num"), html.Span(TITLE[v])])
-        for i, v in enumerate(ORDER)])
-
+    return WALK.sidebar()
 
 def layout():
     return html.Div([
@@ -655,90 +606,12 @@ def layout():
         section("Each step in detail: a guided walkthrough",
                 html.P("The analysis runs in ten steps. Every step shows its purpose in plain words, the mathematics, the algorithm and the "
                        "settings with their justification; four include live calculators.", className="section-sub"),
-                walkthrough(), id="steps"),
+                WALK.layout(), id="steps"),
     ])
 
 
 def register_callbacks(app):
-    # Guided walkthrough: choose the step (cards, sidebar sub-menu, Previous / Next, #step-<id> deep link)
-    app.clientside_callback(
-        """function(cards, sides, p1, n1, p2, n2, cur) {
-            const order = %s;
-            const cc = window.dash_clientside.callback_context;
-            // A real click has n_clicks > 0; on first render Dash reports inputs with 0 / null clicks
-            const hit = (cc.triggered || []).find(t => t && t.value);
-            const trig = hit ? hit.prop_id : ".";
-            let v = cur || order[0];
-            if (trig === ".") {
-                const m = (window.location.hash || "").match(/^#step-([a-z]+)$/);
-                if (m && order.includes(m[1])) { v = m[1]; window.__wkMove = true; window.__wkDeep = true; }
-                // no deep link: keep the current step, but still return it so the display callback runs
-            } else if (trig.charAt(0) === "{") {
-                v = JSON.parse(trig.slice(0, trig.lastIndexOf("."))).index; window.__wkMove = true;
-            } else {
-                const i = order.indexOf(v);
-                if (trig.indexOf("wk-prev") === 0) { v = order[Math.max(0, i - 1)]; }
-                else if (trig.indexOf("wk-next") === 0) { v = order[Math.min(order.length - 1, i + 1)]; }
-                window.__wkMove = true;
-            }
-            return v;
-        }""" % json.dumps(ORDER),
-        Output("mt-tabs", "value"),
-        Input({"type": "wk-step", "index": ALL}, "n_clicks"), Input({"type": "wk-side", "index": ALL}, "n_clicks"),
-        Input("wk-prev", "n_clicks"), Input("wk-next", "n_clicks"), Input("wk-prev2", "n_clicks"), Input("wk-next2", "n_clicks"),
-        State("mt-tabs", "value"),
-    )
-
-    # ...and show it: highlight the card and sidebar item, fill the panel header, progress and Previous / Next
-    app.clientside_callback(
-        """function(v, cardIds, sideIds) {
-            const order = %s, title = %s, stage = %s;
-            const i = Math.max(0, order.indexOf(v)), n = order.length;
-            window.__wkSeen = window.__wkSeen || {}; window.__wkSeen[v] = true;
-            const cls = (base, id) => base + (id.index === v ? " active" : (window.__wkSeen[id.index] ? " seen" : ""));
-            const st = stage[v];
-            const prev = i > 0 ? order[i - 1] : null, next = i < n - 1 ? order[i + 1] : null;
-            if (window.__wkMove) {
-                window.__wkMove = false;
-                try { history.replaceState(history.state, "", "#step-" + v); } catch (e) {}
-                const nav = document.getElementById("nav-wrap"); if (nav) { nav.className = "nav-wrap"; }
-                setTimeout(function () {
-                    const p = document.getElementById("wk-panel");
-                    if (!p) { return; }
-                    const r = p.getBoundingClientRect();
-                    if (r.top < 0 || r.top > window.innerHeight * 0.45) { p.scrollIntoView({behavior: "smooth", block: "start"}); }
-                    window.dispatchEvent(new Event("resize"));
-                }, 60);
-                if (window.__wkDeep) {
-                    // deep link on page load: charts and equations above keep growing for a moment, so re-align
-                    window.__wkDeep = false;
-                    [500, 1200, 2200].forEach(function (ms) { setTimeout(function () {
-                        const p = document.getElementById("wk-panel");
-                        if (p && Math.abs(p.getBoundingClientRect().top) > 30) { p.scrollIntoView({block: "start"}); }
-                    }, ms); });
-                }
-            }
-            const foot = (dir, k) => k ? [html_(dir), html_(title[k], "wk-foot-title")] : "";
-            function html_(t, c) { return {namespace: "dash_html_components", type: "Span", props: {children: t, className: c || "wk-foot-dir"}}; }
-            return [
-                cardIds.map(id => cls("wk-card", id)),
-                sideIds.map(id => cls("nav-sub-link", id)),
-                "Step " + (i + 1) + " of " + n + "  ·  Stage " + st[0] + ": " + st[1],
-                title[v],
-                {width: (100 * (i + 1) / n) + "%%"},
-                prev === null, next === null,
-                foot("← Previous step", prev), foot("Next step →", next),
-                {visibility: prev ? "visible" : "hidden"}, {visibility: next ? "visible" : "hidden"},
-            ];
-        }""" % (json.dumps(ORDER), json.dumps(TITLE), json.dumps({v: [k, name] for k, name, _, vs in STAGES for v in vs})),
-        Output({"type": "wk-step", "index": ALL}, "className"), Output({"type": "wk-side", "index": ALL}, "className"),
-        Output("wk-eyebrow", "children"), Output("wk-heading", "children"), Output("wk-bar", "style"),
-        Output("wk-prev", "disabled"), Output("wk-next", "disabled"),
-        Output("wk-prev2", "children"), Output("wk-next2", "children"),
-        Output("wk-prev2", "style"), Output("wk-next2", "style"),
-        Input("mt-tabs", "value"),
-        State({"type": "wk-step", "index": ALL}, "id"), State({"type": "wk-side", "index": ALL}, "id"),
-    )
+    WALK.register(app)
 
     @app.callback(Output("mt-ix-fig", "figure"), Input("mt-ix", "value"))
     def _ix(w):
