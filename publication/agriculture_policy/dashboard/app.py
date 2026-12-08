@@ -70,8 +70,8 @@ def route(path):
     for p in PAGES:
         links.append(dcc.Link(href=url(p[0]), className="nav-link" + (" active" if p is current else ""), children=[
             html.Span(p[1], className="nav-num"), html.Span(p[2])]))
-        if p is current and p[3] is methods:          # the ten method steps as a sub-menu
-            links.append(methods.sidebar_steps())
+        if p is current and hasattr(p[3], "sidebar_steps"):   # walkthrough steps as a sub-menu (methods, results)
+            links.append(p[3].sidebar_steps())
     idx = PAGES.index(current)
     pager = html.Div(className="pager", children=[
         dcc.Link(["← ", PAGES[idx - 1][2]], href=url(PAGES[idx - 1][0]), className="pager-link") if idx > 0 else html.Span(),

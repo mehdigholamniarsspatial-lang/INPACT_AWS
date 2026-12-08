@@ -441,3 +441,4 @@ h3 { font-size: 16.5px; margin: 0 0 8px; font-weight: 650; }
   .wk-foot { max-width: none; flex: 1; }
   .wk-card.active::after { display: none; }
 }
+.wk-anchor { scroll-margin-top: 16px; }

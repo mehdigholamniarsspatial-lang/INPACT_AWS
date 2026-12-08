@@ -4,6 +4,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from dash import html, dcc, Input, Output
 
+from ..walkthrough import Walkthrough
 from ..components import (page_header, section, card, callout, kpi, kpi_row, table, num, two_col, md, badge, details)
 from ..data_store import R4, DATA, KEY, YEARS, COLS, series, value, fmt, pfmt, EVENTS, PHASES, CODEBOOK, phase_label
 from ..theme import (base_layout, add_events, empty_fig, PAL, C_M, C_P, C_S, INK, INK2, MUTED, GRID, BLUE, ORANGE, AQUA, YELLOW,
@@ -899,11 +900,58 @@ TABS = [("indices", "Policy indices", t_indices), ("rq1", "RQ1 · Trends & break
         ("ceiling", "2030 arithmetic", t_ceiling), ("gwp", "GWP* supplement", t_gwp)]
 
 
+# ------------------------------------------------------------------ guided walkthrough
+# The twelve result tabs, in their original order, grouped into four stages (see ..walkthrough).
+STAGES = [
+    ("A", "How policy evolved", "Coded policy indices", ["indices"]),
+    ("B", "Answer the national questions", "RQ1–RQ3 · Designs A and B", ["rq1", "rq2", "rq3"]),
+    ("C", "How firm is the RQ3 result?", "Robustness, diagnostics, sensitivity", ["rob", "diag", "r4"]),
+    ("D", "Regional evidence and implications", "RQ4 · links, paths, 2030, GWP*", ["rq4", "mech", "cf", "ceiling", "gwp"]),
+]
+HINTS = {
+    "indices": "How M, P and S moved, 1990–2024",
+    "rq1": "Regimes and break years in the emission path",
+    "rq2": "Activity, productivity and intensity effects",
+    "rq3": "How emissions relate to P and M",
+    "rob": "Variants, detectable effects and timing",
+    "diag": "Model checks and component-matched models",
+    "r4": "Revision R4: lag structures, vintages, checks",
+    "rq4": "Dairy-exposed regions against the rest",
+    "mech": "Do P and M move activity and intensity?",
+    "cf": "Emissions had P or M stayed at 2000",
+    "ceiling": "What the 2030 ceiling would require",
+    "gwp": "The results under the GWP* metric",
+}
+INTERACTIVE = {"indices", "rq1", "rq2", "rob", "rq4", "cf", "ceiling"}   # tabs with controls (checklists, sliders, menus)
+
+WALK = Walkthrough(
+    "rw", "rs-tabs", TABS, STAGES, HINTS, INTERACTIVE,
+    noun="Result", anchor="result", live_label="Interactive", live_title="Has interactive controls", live_desc="have interactive controls",
+    howto=[
+        html.Li([html.B("Pick a result"), " on the map below. The results run in four stages (A → D), from the policy indices to the research "
+                 "questions, the checks on them and what they imply."]),
+        html.Li([html.B("Read it"), " in the panel underneath: what the result shows, how to read it, and the finding in plain language."]),
+        html.Li([html.B("Continue"), " with ", html.Span("Next result →", className="wk-kbd"), " or jump to any result at any time."]),
+    ])
+
+
+def sidebar_steps():
+    """Sub-menu shown under "Results" in the sidebar (built by app.route)."""
+    return WALK.sidebar()
+
+
 def layout():
     return html.Div([
         page_header("Step 5 · Results", "What the analysis found",
                     "Each result comes with what it shows, how to read it, and the finding in plain language. Start with the hypothesis scorecard, "
-                    "then open each tab."),
+                    "then follow the twelve results in order."),
+        html.Nav(className="wk-onpage", children=[
+            html.Span("On this page", className="wk-onpage-label"),
+            html.A([html.Span("1", className="wk-onpage-num"), "Hypothesis scorecard"], href="#scorecard", className="wk-onpage-link"),
+            html.A([html.Span("2", className="wk-onpage-num"), "Twelve results, step by step", html.Span("Start here →", className="wk-onpage-cta")],
+                   href="#results", className="wk-onpage-link wk-onpage-main"),
+        ]),
+        html.Div(id="scorecard", className="wk-anchor"),
         section("Hypothesis scorecard", scorecard(),
                 callout("finding", "The headline",
                         f"Both portfolios accumulated after 2005: coded production pressure and coded mitigation exposure were both higher in "
@@ -919,14 +967,16 @@ def layout():
                         f"Mitigation exposure shows no detectable association with total "
                         f"emissions; the design could detect only effects of about {-REV['T08']['MDE_M_pct_over_observed_change']:.0f}% of emissions over "
                         "the observed rise in the index. The evidence cannot distinguish ineffective mitigation from mitigation offset by expansion.")),
-        section("Results in detail",
-                dcc.Tabs(id="rs-tabs", value="indices", className="tabs", children=[
-                    dcc.Tab(label=lab, value=v, children=html.Div(fn(), className="step-body"), className="tab", selected_className="tab--sel")
-                    for v, lab, fn in TABS])),
+        section("Results in detail: a guided walkthrough",
+                html.P("Twelve results, each with what it shows, how to read it and the finding in plain language. Seven have interactive "
+                       "controls.", className="section-sub"),
+                WALK.layout(), id="results"),
     ])
 
 
 def register_callbacks(app):
+    WALK.register(app)
+
     @app.callback(Output("rs-ix-fig", "figure"), Input("rs-ix-show", "value"))
     def _ix(show):
         return indices_fig(show or [])
