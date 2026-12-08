@@ -1,0 +1,32 @@
+step,check,result,detail
+1 Load,SHA-256 of every loaded file matches the provenance sheet,PASS,53 files re-hashed; mismatches: none
+1 Load,Only documented simulated inputs are loaded,PASS,simulated inputs loaded: ['pressure_codebook_coder2_SIMULATED']
+1 Load,Duplicate monthly downloads (not used by any model) are byte-identical or absent,PASS,"{'AHM05': 1, 'AJM01': 1, 'AJM08': 1, 'AJM09': 1, 'AJM10': 1}"
+2 Livestock,CSO tables cover disjoint years (no splice choice needed),PASS,"AAA01 1991-2004, AAA07 2005-2014, AAA09 2015-2026"
+2 Livestock,Panel dairy cows equal CSO State totals,PASS,max abs diff 0 thousand head
+2 Livestock,"Five constant-boundary units sum to the State (tolerance 0.02%, CSO rounding)",PASS,"Dairy cows 0.0140%, Total cattle 0.0041%, Total sheep 0.0033%"
+2 Livestock,1990 livestock left missing (no imputation),PASS,1990 dairy_cows is NaN
+2 Livestock,Livestock units = 1.0 dairy + Eurostat LSU on CSO cattle categories + 0.1 sheep,PASS,LSU per non-dairy head 0.632-0.682
+3 Prices,Chain-link overlaps fit (max deviation from the geometric-mean link < 5%),PASS,max deviation 2.88% over 20 links
+3 Prices,Linked indices and CPI equal 100 in the base year 2020,PASS,"milk 100.0000, fertiliser 100.0000, CPI 100.0000"
+3 Prices,Real price = nominal / CPI x 100,PASS,"milk price, all years"
+4 Emissions,CRF3 = Agriculture - 1.A.4.c.ii - 1.A.4.c.iii matches the panel,PASS,"1990 19760.0, 2024 19631.2 kt CO2e"
+4 Emissions,CRF3 = sum of 5 categories (<= 0.0001%),PASS,max gap 0.00e+00%
+4 Emissions,CRF3 = CO2 + CH4 + N2O (<= 0.0001%),PASS,max gap 2.22e-14%
+5 CRT,"34 CRT workbooks, 1990-2023, no gaps",PASS,1990-2023
+5 CRT,"Panel dairy / non-dairy CH4 equals CRT Table3 rows 3.A.1.a/b, 3.B.1.a/b",PASS,1990-2023
+5 CRT,Dairy split for 2024 left missing (not imputed),PASS,2024 is NaN
+5 CRT,CRT cattle enteric CH4 vs Eurostat env_air_gge (1990-2020 <= 0.01%),PASS,1990-2020 max 0.0039%; 2021-2023 max 0.206% (vintage)
+5 CRT,"CRT Table 3.D values are kg N (kg/1000 = Eurostat t N, 2000-2005)",PASS,exact match
+5 CRT,Panel mineral N 1990-1999 equals CRT Table 3.D / 1000,PASS,"1990 379,311 t, 1999 442,916 t"
+5 CRT,Manure N = CRT Table 3.B(b) excretion rates x CSO head counts,PASS,"2023 rates dairy 108.4, non-dairy 48.1, sheep 7.52 kg N/head; 2024 missing"
+6 Panel,35 unique years 1990-2024,PASS,n = 35
+6 Panel,No weather variable in the panel,PASS,rain columns: none
+7 Indices,"M, P, G and T recomputed independently from the codebooks (I x s x e x B x w)",PASS,P2024 0.3105 vs 0.3105; M2024 0.7089 vs 0.7089; G2024 0.0877 vs 0.0877
+8 LMDI,Annual LMDI effects sum exactly to the change in CRF3,PASS,"years 1993-2023, max residual 1.9e-11 kt"
+9 ARDL,"theta_M and theta_P reproduced by an independent OLS, ARDL(1,0,0), 1997-2024",PASS,theta_M 0.1737 (json 0.1737); theta_P 0.6100 (json 0.6100); n 28
+9 ARDL,key_results.json agrees with results.xlsx (33_long_run),PASS,theta and bootstrap p
+10 Ceiling,2030 target = 0.75 x CRF3(2018),PASS,"15,546.2 kt CO2e"
+11 Outputs,results.xlsx has the 35 analysis sheets and the revision-diagnostic sheets; every figure exists as PNG and PDF,PASS,35 analysis sheets and 24 revision sheets; 7 figures
+11 Outputs,every ARDL bootstrap test uses the same B as the headline tests,PASS,B = 9999
+11 Outputs,key_results.json lists simulated inputs honestly,PASS,['coder-2 scores (kappa only)']

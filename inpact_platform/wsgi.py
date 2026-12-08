@@ -7,5 +7,10 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "inpact_platform.settings")
 
 application = get_wsgi_application()
 
+# Hidden /publication/... research dashboards (Plotly Dash) sit in front of Django; see publication/mount.py
+from publication.mount import wrap  # noqa: E402
+
+application = wrap(application)
+
 # Some platforms look for `app`; expose an alias for convenience.
 app = application
