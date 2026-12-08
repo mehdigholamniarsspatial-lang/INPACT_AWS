@@ -13,6 +13,13 @@ its first request, so the rest of the site starts (and keeps working) even if it
 import os
 import threading
 
+# Import numpy and pandas completely now, while the worker starts and no request thread runs.
+# Plotly uses pandas whenever it is already in sys.modules, even half-imported by another thread
+# (e.g. the Policy Timeline view loading it lazily), which fails with "partially initialized
+# module 'pandas' has no attribute 'Series'". Both are already site dependencies.
+import numpy  # noqa: F401,E402
+import pandas  # noqa: F401,E402
+
 MOUNTS = {
     # URL prefix (no trailing slash) -> module holding the Dash app
     "/publication/agriculture_policy": "publication.agriculture_policy.dashboard.app",
