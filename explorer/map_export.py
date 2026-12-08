@@ -850,6 +850,22 @@ def _merc(lon: float, lat: float) -> Tuple[float, float]:
             R_EARTH * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2)))
 
 
+def _unmerc(x: float, y: float) -> Tuple[float, float]:
+    return math.degrees(x / R_EARTH), math.degrees(2 * math.atan(math.exp(y / R_EARTH)) - math.pi / 2)
+
+
+def _graticule(lo: float, hi: float) -> List[float]:
+    """Round tick positions inside lo..hi: whole degrees for Ireland, finer steps for a small region."""
+    for step in (1, 0.5, 0.25, 0.2, 0.1, 0.05, 0.02, 0.01):
+        if (hi - lo) / step >= 3:
+            break
+    return [round(i * step, 4) for i in range(math.ceil(lo / step - 1e-9), math.floor(hi / step + 1e-9) + 1)]
+
+
+def _deg(v: float, pos: str, neg: str) -> str:
+    return f"{abs(v):g}°{pos if v >= 0 else neg}"
+
+
 def _tiff(pixels: np.ndarray, pixel_scale: Tuple[float, float], tiepoint: Tuple[float, float],
           epsg: int, metadata: dict, nodata: Optional[float]) -> bytes:
     """Write a GeoTIFF: float32 single band, or uint8 RGBA (shape rows × cols × 4)."""
@@ -989,10 +1005,20 @@ def jpeg(layer: Layer) -> Tuple[bytes, str]:
             f = _font(size, bold)
         d.text((W * s / 2, y * s), text, font=f, fill=colour, anchor="mt")
 
-    # Map frame in Web Mercator, fitted into the left box
-    west, south, east, north = VIEW
-    (mx0, my0), (mx1, my1) = _merc(west, south), _merc(east, north)
+    # Map frame in Web Mercator, fitted into the left box. With a region, the frame shows the region
+    # (and its cells) only, widened to the box's shape so the region fills as much of it as it can.
     box_l, box_t, box_w, box_h = 250, 200, 1000, 1150
+    west, south, east, north = _grid_view([layer]) if layer.clip_rings else VIEW
+    (mx0, my0), (mx1, my1) = _merc(west, south), _merc(east, north)
+    if layer.clip_rings:
+        if (mx1 - mx0) / (my1 - my0) < box_w / box_h:
+            grow = ((my1 - my0) * box_w / box_h - (mx1 - mx0)) / 2
+            mx0, mx1 = mx0 - grow, mx1 + grow
+        else:
+            grow = ((mx1 - mx0) * box_h / box_w - (my1 - my0)) / 2
+            my0, my1 = my0 - grow, my1 + grow
+        west, south = _unmerc(mx0, my0)
+        east, north = _unmerc(mx1, my1)
     k = min(box_w / (mx1 - mx0), box_h / (my1 - my0))
     fw, fh = (mx1 - mx0) * k, (my1 - my0) * k
     fl, ft = box_l + (box_w - fw) / 2, box_t + (box_h - fh) / 2
@@ -1028,22 +1054,23 @@ def jpeg(layer: Layer) -> Tuple[bytes, str]:
 
     # Graticule, coastline, frame and ticks
     tick_f = _font(26, True)
-    for lon in range(math.ceil(west), math.floor(east) + 1):
+    for lon in _graticule(west, east):
         x, _ = xy(lon, south)
         for yy in range(int(frame[1]), int(frame[3]), 18 * s):
             d.line([x, yy, x, min(yy + 8 * s, frame[3])], fill=GRID, width=s)
         d.line([x, frame[3], x, frame[3] + 10 * s], fill=TEXT, width=2 * s)
-        d.text((x, frame[3] + 18 * s), f"{abs(lon)}°W", font=tick_f, fill=TEXT, anchor="mt")
-    for lat in range(math.ceil(south), math.floor(north) + 1):
+        d.text((x, frame[3] + 18 * s), _deg(lon, "E", "W"), font=tick_f, fill=TEXT, anchor="mt")
+    for lat in _graticule(south, north):
         _, y = xy(west, lat)
         for xx in range(int(frame[0]), int(frame[2]), 18 * s):
             d.line([xx, y, min(xx + 8 * s, frame[2]), y], fill=GRID, width=s)
         d.line([frame[0] - 10 * s, y, frame[0], y], fill=TEXT, width=2 * s)
-        d.text((frame[0] - 18 * s, y), f"{lat}°N", font=tick_f, fill=TEXT, anchor="rm")
-    for ring in _outline():
+        d.text((frame[0] - 18 * s, y), _deg(lat, "N", "S"), font=tick_f, fill=TEXT, anchor="rm")
+    # Ireland's coastline only for the whole country: with a region, only its own boundary is drawn
+    for ring in ([] if layer.clip_rings else _outline()):
         pts = [xy(lon, lat) for lon, lat in ring]
-        d.line(pts + [pts[0]], fill=(128, 136, 146) if layer.clip_rings else (34, 40, 49), width=2 * s, joint="curve")
-    # The time series region: a bold black line on a white casing, clearly apart from the grey coastline
+        d.line(pts + [pts[0]], fill=(34, 40, 49), width=2 * s, joint="curve")
+    # The time series region: a bold black line on a white casing
     for width, colour in ((10, (255, 255, 255)), (5, (0, 0, 0))):
         for ring in layer.clip_rings:
             pts = [xy(lon, lat) for lon, lat in ring]
@@ -1118,9 +1145,9 @@ def jpeg(layer: Layer) -> Tuple[bytes, str]:
     # Footer: source and provenance
     foot_f = _font(18)
     foot = [f"Source: {layer.source}",
-            "Coastline: Natural Earth"
-            + (f" · {layer.clip_credit}" if layer.clip_credit else "")
-            + (" · Black line: the time series region" if layer.clip_rings else "")
+            " · ".join(([] if layer.clip_rings else ["Coastline: Natural Earth"])
+                       + ([layer.clip_credit] if layer.clip_credit else [])
+                       + (["Black line: the time series region"] if layer.clip_rings else []))
             + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer · generated {date.today():%d %b %Y}"]
     yy = H - 92
     for text in foot:
@@ -1238,7 +1265,7 @@ def _grid_view(layers: List[Layer]) -> Tuple[float, float, float, float]:
             ys += [so, n]
     w, e, so, n = min(xs), max(xs), min(ys), max(ys)
     cx, cy = (w + e) / 2, (so + n) / 2
-    hw, hh = max((e - w) * 0.62, 0.3), max((n - so) * 0.62, 0.18)
+    hw, hh = max((e - w) * 0.62, 0.04), max((n - so) * 0.62, 0.025)
     return cx - hw, cy - hh, cx + hw, cy + hh
 
 
@@ -1457,8 +1484,8 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
     ox = gx0 + (gw - (cols * cell_w + (cols - 1) * gap)) / 2
     oy = gy0 + (gh - (rows * (label_h + cell_h) + (rows - 1) * gap)) / 2
     lab_f = font(min(26, max(15, label_h * 0.62)), True)
-    coast = _outline()
-    coast_col = (128, 136, 146) if region else (34, 40, 49)
+    coast = [] if region else _outline()   # with a region, only its own boundary is drawn
+    coast_col = (34, 40, 49)
     for i, (L, label) in enumerate(zip(layers, labels)):
         r, c = divmod(i, cols)
         bx, by = ox + c * (cell_w + gap), oy + r * (label_h + cell_h + gap) + label_h
@@ -1546,8 +1573,9 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
     # Footer
     foot_f = font(17)
     foot = [f"Source: {first.source}",
-            "Coastline: Natural Earth" + (f" · {first.clip_credit}" if first.clip_credit else "")
-            + (" · Black line: the time series region" if region else "")
+            " · ".join(([] if region else ["Coastline: Natural Earth"])
+                       + ([first.clip_credit] if first.clip_credit else [])
+                       + (["Black line: the time series region"] if region else []))
             + f" · {rows} × {cols} grid, one colour scale for all maps"
             + (" · last panel: statistics of each map" if table is not None else "")
             + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer · generated {date.today():%d %b %Y}"]
