@@ -77,14 +77,14 @@
   async function ensureMapping() {
     if (!STANDALONE && !tabActive("mapping") && typeof window.activateTab === "function") {
       if (!location.hash.startsWith("#mapping")) history.replaceState(null, "", location.pathname + location.search + "#mapping/RasterLayer");
-      window.activateTab("mapping");
+      await openTab("mapping");
     }
     const d = await waitFor(mapDoc, 20000);
     if (!d) throw new Error("The Spatial Mapping workspace did not load. Please check your connection and try again.");
     if (!STANDALONE && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });   // the workspace fills the screen
     // Raster Layer view (not Air Quality), and the layer panel open
     const ras = d.getElementById("msMapping");
-    if (ras && ras.getAttribute("aria-pressed") !== "true") { ras.click(); await sleep(300); }
+    if (ras && ras.getAttribute("aria-pressed") !== "true") { await tap(ras); await sleep(300); }
     return d;
   }
 
@@ -95,31 +95,50 @@
      presses is shown: a pointer moves onto it and presses, and soft red rings spread out from the spot and fade
      (.gt-clickfx, tour.css). pClick and ctx.click pause a moment first so the pointer is seen before the click;
      other presses (radios, checkboxes, lists, sliders) are marked as they happen. */
-  const fx = { on: false, last: null, at: 0, docs: new WeakSet() };
-  function fxSpot(el) {
+  // fx.on: a step's action is running; while a tour is open, its set-up (prepare) is marked too, except
+  // fx.ff: the quick set-up of the earlier steps when a tour starts part-way through
+  const fx = { on: false, ff: false, last: null, at: 0, docs: new WeakSet() };
+  const fxActive = () => { if (fx.ff) return false; if (fx.on) return true; try { return !!(st && st.tour); } catch (e) { return false; } };
+  // the element the viewer sees: a hidden radio or checkbox (e.g. a Bootstrap button-style option, clipped away) shows its label
+  function fxTarget(el) {
     if (!el || !el.getBoundingClientRect) return null;
-    let r = el.getBoundingClientRect();
-    // a hidden radio or checkbox (e.g. a Bootstrap button-style option, clipped away): mark its visible label instead
     if (el.labels && el.labels[0]) {
-      const cs = (el.ownerDocument.defaultView || window).getComputedStyle(el);
+      const r = el.getBoundingClientRect(), cs = (el.ownerDocument.defaultView || window).getComputedStyle(el);
       const hidden = r.width < 4 || r.height < 4 || cs.opacity === "0" || cs.visibility === "hidden" ||
         (cs.clip && cs.clip !== "auto") || (cs.clipPath && cs.clipPath !== "none") || el.classList.contains("btn-check");
-      if (hidden) r = el.labels[0].getBoundingClientRect();
+      if (hidden) return el.labels[0];
     }
+    return el;
+  }
+  function fxSpot(el) {
+    el = fxTarget(el);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return null;
     let x = r.left + r.width / 2, y = r.top + r.height / 2;
     const fr = el.ownerDocument !== document && el.ownerDocument.defaultView && el.ownerDocument.defaultView.frameElement;
     if (fr) { const f = fr.getBoundingClientRect(); x += f.left; y += f.top; }
-    if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) return null;
+    if (x < 4 || y < 4 || x > window.innerWidth - 4 || y > window.innerHeight - 4) return null;
+    // covered by something else (e.g. the sticky menu at the top of a narrow window): not seen yet
+    const d = el.ownerDocument, lx = x - (fr ? fr.getBoundingClientRect().left : 0), ly = y - (fr ? fr.getBoundingClientRect().top : 0);
+    // the tour's own layers (dimming, card, markers) are not the page
+    const under = (doc, px, py) => doc.elementsFromPoint(px, py).find(e => !e.closest(".gt-root, .gt-picker, .gt-clickfx, .gt-nudge"));
+    const top = under(d, lx, ly);
+    // covered by something else; a sibling in the same small widget (the two handles of a range slider) does not count
+    if (top && !el.contains(top) && !top.contains(el) && top.parentElement !== el.parentElement) return null;
+    if (fr) { const ft = under(document, x, y); if (ft && ft !== fr && !ft.contains(fr)) return null; }
     return { x, y };
   }
   function clickFx(el) {
-    if (!fx.on) return;
+    if (!fxActive()) return;
     const now = Date.now();
     if (fx.last === el && now - fx.at < 700) return;              // one marker per press
     fx.last = el; fx.at = now;
-    const p = fxSpot(el);
-    if (!p) return;
+    drawFx(fxSpot(el));
+  }
+  // the marker itself, at a point of the window
+  function drawFx(p) {
+    if (!p || p.x < 4 || p.y < 4 || p.x > window.innerWidth - 4 || p.y > window.innerHeight - 4) return false;
     const m = document.createElement("div");
     m.className = "gt-clickfx";
     m.setAttribute("aria-hidden", "true");
@@ -128,22 +147,63 @@
       <svg class="c" viewBox="0 0 24 24" width="28" height="28"><path d="M3 2 L3 19 L7.6 14.8 L10.6 21.4 L13.6 20.1 L10.7 13.6 L16.8 13.6 Z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
     document.body.appendChild(m);
     setTimeout(() => m.remove(), 1700);
+    return true;
+  }
+  // a click on a spot that is not a control, e.g. a year on the Trend Analysis chart
+  async function fxAt(p) {
+    if (!fxActive() || !p) return;
+    if (drawFx(p)) await sleep(420);
   }
   // presses made by the tour's own code (not the viewer's): isTrusted is false
   function fxListen(doc) {
     if (!doc || fx.docs.has(doc)) return;
     fx.docs.add(doc);
-    doc.addEventListener("click", e => { if (fx.on && !e.isTrusted) clickFx(e.target); }, true);
+    doc.addEventListener("click", e => { if (fxActive() && !e.isTrusted && !e.target.closest(".gt-root, .gt-picker")) clickFx(e.target); }, true);
   }
   fxListen(document);
+  setInterval(() => { if (fxActive()) { try { fxListen(mapDoc()); } catch (e) { /* no frame */ } } }, 300);
+  // Before the tour presses or sets a control: bring it into view if needed, show the pointer, then wait a moment
   async function fxBefore(el) {
-    if (!fx.on) return;
+    if (!fxActive() || !el) return;
+    if (!fxSpot(el)) {
+      const t = fxTarget(el);
+      if (t && t.getBoundingClientRect().width) {
+        try { revealEl(t); } catch (e) { /* stays where it is */ }
+        await waitFor(() => fxSpot(el), 1500, 80);                  // a smooth scroll takes a moment
+        // still hidden behind something on this page (a sticky bar): bring it to the middle of the window
+        if (!fxSpot(el) && t.ownerDocument === document) {
+          t.scrollIntoView({ block: "center", behavior: calmMotion() ? "smooth" : "auto" });
+          await waitFor(() => fxSpot(el), 1500, 80);
+        }
+        // in Spatial Mapping the map's left panel can lie over the results panel: fold it away, as the steps do
+        if (!fxSpot(el) && t.ownerDocument !== document) {
+          try { await ctx.uncover(t); } catch (e) { /* leave it */ }
+          await waitFor(() => fxSpot(el), 1000, 80);
+        }
+        await sleep(150);
+      }
+    }
     clickFx(el);
-    if (fxSpot(el)) await sleep(380);                              // let the pointer arrive before the click
+    if (fxSpot(el)) await sleep(380);
+  }
+  // Press a control the way a viewer would, with the marker
+  async function tap(el) { if (!el) return; await fxBefore(el); el.click(); }
+  // Set a drop-down list, slider or field, with the marker
+  async function setVal(el, v, types = ["input", "change"]) {
+    await fxBefore(el);
+    el.value = v;
+    types.forEach(t => fire(el, t));
+  }
+  // Open a section of the dashboard; the marker shows its button in the left menu
+  async function openTab(name) {
+    if (STANDALONE || typeof window.activateTab !== "function" || tabActive(name)) return;
+    const b = document.querySelector(`#mainMenu .tab-btn[data-tab="${name}"]`);
+    if (b) await fxBefore(b);
+    window.activateTab(name);
   }
   function fire(el, type) {
     const W = el.ownerDocument.defaultView || window;
-    if (type === "change") clickFx(el);                              // a list or slider set by the tour
+    if (type === "change" || type === "input") clickFx(el);          // a list, slider or field set by the tour
     el.dispatchEvent(new W.Event(type, { bubbles: true }));
   }
   const ctx = {
@@ -156,32 +216,32 @@
     async openStep(btnId) {
       await ctx.showSide();
       const b = await waitFor(() => ctx.q("#" + btnId));
-      if (b && b.getAttribute("aria-expanded") !== "true") { b.click(); await sleep(260); }
+      if (b && b.getAttribute("aria-expanded") !== "true") { await tap(b); await sleep(260); }
     },
     // The map's left (layer) panel: on medium and small screens it lies over the results panel below
     // the map. showSide opens it again; uncover folds it away when it covers the element of a step.
     sideHidden() { const d = mapDoc(); return !!d && d.documentElement.classList.contains("ms-side-hidden"); },
-    async showSide() { if (ctx.sideHidden()) { const t = ctx.q("#msSideToggle"); if (t) { t.click(); await sleep(350); } } },
+    async showSide() { if (ctx.sideHidden()) { const t = ctx.q("#msSideToggle"); if (t) { await tap(t); await sleep(350); } } },
     async uncover(el) {
       const side = ctx.q("#mapSide");
       if (!el || !side || ctx.sideHidden()) return;
       const a = side.getBoundingClientRect(), b = el.getBoundingClientRect();
       if (a.width && a.right > b.left + 4 && a.left < b.right - 4 && a.bottom > b.top && a.top < b.bottom) {
-        const t = ctx.q("#msSideToggle"); if (t) { t.click(); await sleep(400); }
+        const t = ctx.q("#msSideToggle"); if (t) { await tap(t); await sleep(400); }
       }
     },
     async click(sel) {
       const el = await waitFor(() => { const e = ctx.q(sel); return e && !e.disabled && e; });
       if (!el) throw new Error("This control is not available yet. Complete the previous steps first.");
       await fxBefore(el);
-      el.click(); await sleep(200); return el;
+      await tap(el); await sleep(200); return el;
     },
     // Choose an option of a drop-down by value or label, once it is enabled and filled
     async select(sel, val) {
       const match = e => [...e.options].find(o => o.value === val || o.textContent.trim() === val);
       const el = await waitFor(() => { const e = ctx.q(sel); return e && !e.disabled && match(e) && e; }, 12000);
       if (!el) throw new Error("The list is still loading or this option is not available. Please try again in a moment.");
-      el.value = match(el).value; fire(el, "input"); fire(el, "change"); await sleep(250);
+      await setVal(el, match(el).value); await sleep(250);
     },
     pressed: sel => { const e = ctx.q(sel); return !!e && (e.getAttribute("aria-checked") === "true" || e.getAttribute("aria-selected") === "true" || e.getAttribute("aria-pressed") === "true"); },
     fire
@@ -326,7 +386,7 @@
         auto: async c => {
           if (inPlot(c)) return;
           const warn = c.q("#tsGasWarn");                      // another gas in the plot: clear it first
-          if (warn && !warn.hidden && c.q("#tsClear")) { c.q("#tsClear").click(); await sleep(400); }
+          if (warn && !warn.hidden && c.q("#tsClear")) { await tap(c.q("#tsClear")); await sleep(400); }
           await c.click("#tsAdd");
           if (!await c.wait(() => inPlot(c), 15000)) throw new Error("The layer could not be added. Check the message above the Add to plot button.");
         }
@@ -350,7 +410,7 @@
         prepare: c => c.openStep("msStep3Btn"),
         task: "Check that the left handle of the Filter is at the far left.",
         done: c => { const s = c.q("#msRsMin"); return !!s && +s.value === +s.min; },
-        auto: async c => { const s = c.q("#msRsMin"); if (!s) throw new Error("Show a layer on the map first."); s.value = s.min; c.fire(s, "input"); c.fire(s, "change"); await sleep(200); }
+        auto: async c => { const s = c.q("#msRsMin"); if (!s) throw new Error("Show a layer on the map first."); await setVal(s, s.min); await sleep(200); }
       },
       {
         id: "palette", phase: "Style the map", where: "map",
@@ -367,7 +427,7 @@
           if (pop && pop.hidden) await c.click("#msCpBtn");
           const opt = await c.wait(() => c.q("#msCpOpt-jet"));
           if (!opt) throw new Error("The palette list did not open. Click the palette bar and choose Jet.");
-          (opt.querySelector(".bar") || opt).click(); await sleep(250);
+          await tap((opt.querySelector(".bar") || opt)); await sleep(250);
         }
       },
       {
@@ -402,7 +462,7 @@
         target: '[data-step="about"]', place: "right",
         task: "Open About this dataset.",
         done: c => { const b = c.q("#msAboutBtn"); return !!b && b.getAttribute("aria-expanded") === "true"; },
-        auto: async c => { const b = c.q("#msAboutBtn"); if (b && b.getAttribute("aria-expanded") !== "true") { b.click(); await sleep(300); } }
+        auto: async c => { const b = c.q("#msAboutBtn"); if (b && b.getAttribute("aria-expanded") !== "true") { await tap(b); await sleep(300); } }
       },
       {
         id: "region", phase: "Focus on a county", where: "map",
@@ -445,7 +505,7 @@
         target: "#tsMapBox", place: "left",
         task: "Tick Include map.",
         done: c => { const b = c.q("#tsMap"); return !!b && b.checked; },
-        auto: async c => { const b = await c.wait(() => { const e = c.q("#tsMap"); return e && !e.disabled && e; }); if (!b) throw new Error("Show a layer on the map first."); if (!b.checked) b.click(); await sleep(250); }
+        auto: async c => { const b = await c.wait(() => { const e = c.q("#tsMap"); return e && !e.disabled && e; }); if (!b) throw new Error("Show a layer on the map first."); if (!b.checked) await tap(b); await sleep(250); }
       },
       {
         id: "grid", phase: "Export the results", where: "map",
@@ -479,14 +539,14 @@
                <p>Open the box and press <b>Run</b>. The map steps through 2015, 2016 and 2019, a badge at the top of the map shows the year, and the red dot on the graph moves with it. Every frame keeps your <b>Map style</b>.</p>`,
         tip: `Press <b>Stop</b> to end the animation: the map goes back to the year it showed before.`,
         target: "#tsAnim", place: "left",
-        prepare: async c => { const h = c.q("#tsAnimToggle"); if (h && h.getAttribute("aria-expanded") !== "true") { h.click(); await sleep(250); } },
+        prepare: async c => { const h = c.q("#tsAnimToggle"); if (h && h.getAttribute("aria-expanded") !== "true") { await tap(h); await sleep(250); } },
         task: "Open Animation and press Run.",
         done: c => { const b = c.q("#tsAnimStop"); return !!b && !b.disabled; },
         auto: async c => {
-          const h = c.q("#tsAnimToggle"); if (h && h.getAttribute("aria-expanded") !== "true") { h.click(); await sleep(250); }
+          const h = c.q("#tsAnimToggle"); if (h && h.getAttribute("aria-expanded") !== "true") { await tap(h); await sleep(250); }
           const run = await c.wait(() => { const e = c.q("#tsAnimRun"); return e && !e.disabled && e; });
           if (!run) throw new Error("Add a layer to the plot first.");
-          run.click();
+          await tap(run);
           if (!await c.wait(() => { const b = c.q("#tsAnimStop"); return b && !b.disabled; }, 15000)) throw new Error("The animation did not start. Check the message under the buttons.");
         }
       },
@@ -496,7 +556,7 @@
         text: `<p>Press <b>Animated GIF</b> to save the animation. Each frame is the same image as the JPG you exported: the Dublin map of that year, the graph with the red dot at that year and the details box, shown for the time per frame you set.</p>
                <p>A progress bar shows the frames being prepared; the file is then saved to your computer, normally in the Downloads folder.</p>`,
         target: "#tsAnimBody .ts-anim-btns", place: "left",
-        prepare: async c => { const h = c.q("#tsAnimToggle"); if (h && h.getAttribute("aria-expanded") !== "true") { h.click(); await sleep(250); } },
+        prepare: async c => { const h = c.q("#tsAnimToggle"); if (h && h.getAttribute("aria-expanded") !== "true") { await tap(h); await sleep(250); } },
         task: "Press Animated GIF to download it (optional).",
         auto: c => c.click("#tsAnimGif")
       },
@@ -533,7 +593,7 @@
   }
   async function cmpOpenMore(c) {
     await cmpWait(c);
-    if (!cmpMoreOpen(c)) { c.q("#cmpMoreBtn").click(); await sleep(450); }
+    if (!cmpMoreOpen(c)) { await tap(c.q("#cmpMoreBtn")); await sleep(450); }
   }
   // A ranked cell (first of "Largest increases" or "Largest decreases") is shown: its values are open on the map
   const cellShown = (c, cls) => {
@@ -546,7 +606,7 @@
     const b = await c.wait(() => c.q(`#cmpMore button.${cls}`), 5000);
     if (!b) throw new Error("No cell is listed here for this comparison.");
     b.scrollIntoView({ block: "nearest" }); await sleep(250);
-    b.click(); await sleep(900);
+    await tap(b); await sleep(900);
   }
 
   TOURS["mapping-compare"] = {
@@ -696,7 +756,7 @@
           if (pop && pop.hidden) await c.click("#msCpBtn");
           const opt = await c.wait(() => c.q("#msCpOpt-spectral"));
           if (!opt) throw new Error("The palette list did not open. Click the palette bar and choose Spectral.");
-          (opt.querySelector(".bar") || opt).click(); await sleep(300);
+          await tap((opt.querySelector(".bar") || opt)); await sleep(300);
         }
       },
       {
@@ -716,7 +776,7 @@
         auto: async c => {
           const b = await c.wait(() => { const e = c.q("#msRsInv"); return e && !e.hidden && e; }, 6000);
           if (!b) throw new Error("The box appears once the difference map is drawn. Complete layers A and B first.");
-          if (!b.checked) { b.click(); await sleep(400); }
+          if (!b.checked) { await tap(b); await sleep(400); }
         }
       },
       {
@@ -726,13 +786,13 @@
         text: `<p>Drag the slider to <b>${CMP_HIDE}%</b>. The value at its right end gives the share hidden. Two thirds of the cells, those where the models nearly agree, disappear, and what remains are the places where <b>InTEM and ELRIS disagree most</b>.</p>
                <p>Read the line at the foot of the legend: it gives the hidden share, the size of difference below which cells are hidden and how many cells that is.</p>`,
         target: c => { const e = c.q("#msRs"); return e && e.closest(".ms-bgrow"); }, place: "right",
-        prepare: async c => { await c.openStep("msStep3Btn"); const b = c.q("#msRsInv"); if (b && !b.hidden && !b.checked) { b.click(); await sleep(300); } },
+        prepare: async c => { await c.openStep("msStep3Btn"); const b = c.q("#msRsInv"); if (b && !b.hidden && !b.checked) { await tap(b); await sleep(300); } },
         task: `Drag the slider to ${CMP_HIDE}%.`,
         done: c => { const h = c.q("#msRsHi"), b = c.q("#msRsInv"); return !!b && b.checked && !!h && h.textContent.trim() === CMP_HIDE + "%"; },
         auto: async c => {
           const s = c.q("#msRsMax");
           if (!s || s.disabled) throw new Error("Show the difference map first.");
-          s.value = String(Math.round(CMP_HIDE / 99 * 1000)); c.fire(s, "input"); c.fire(s, "change"); await sleep(400);
+          await setVal(s, String(Math.round(CMP_HIDE / 99 * 1000))); await sleep(400);
         }
       },
       {
@@ -744,7 +804,7 @@
         prepare: c => c.openStep("msStep3Btn"),
         task: `Set Opacity to ${CMP_OPACITY}%.`,
         done: c => { const o = c.q("#rasterOpacity"); return !!o && o.value === CMP_OPACITY; },
-        auto: async c => { const o = c.q("#rasterOpacity"); o.value = CMP_OPACITY; c.fire(o, "input"); c.fire(o, "change"); await sleep(300); }
+        auto: async c => { const o = c.q("#rasterOpacity"); await setVal(o, CMP_OPACITY); await sleep(300); }
       },
       {
         id: "format", phase: "Download the map", where: "map",
@@ -843,46 +903,48 @@
   const polCb = v => EX(`.policy-cat-cb[value="${v}"]`);
   const checked = id => { const e = document.getElementById(id); return !!e && e.checked; };
   const valIs = (id, v) => { const e = document.getElementById(id); return !!e && e.value === v; };
-  async function exTop() { if (!tabActive("explorer") && window.activateTab) window.activateTab("explorer"); window.scrollTo({ top: 0, behavior: "smooth" }); await sleep(450); }
-  async function radio(id) { const e = document.getElementById(id); if (e && !e.checked) { e.click(); await sleep(350); } }
+  async function exTop() { await openTab("explorer"); window.scrollTo({ top: 0, behavior: "smooth" }); await sleep(450); }
+  async function radio(id) { const e = document.getElementById(id); if (e && !e.checked) { await tap(e); await sleep(350); } }
   async function setYears(a, b) {
-    for (const [id, v] of [["yearFrom", a], ["yearTo", b]]) { const e = document.getElementById(id); e.value = String(v); fire(e, "input"); fire(e, "change"); }
+    for (const [id, v] of [["yearFrom", a], ["yearTo", b]]) { const e = document.getElementById(id); await setVal(e, String(v)); }
     await sleep(350);
   }
-  async function setPol(v, on) { const cb = polCb(v); if (cb && cb.checked !== on) { cb.click(); await sleep(250); } }
+  async function setPol(v, on) { const cb = polCb(v); if (cb && cb.checked !== on) { await tap(cb); await sleep(250); } }
   async function openHead(label) { await pClick(exPanel(label) + " .panel-go"); await sleep(400); }
   // Back to the main page: close the dataset drawer first if it is open
   async function goHome() {
     const d = document.getElementById("dcDrawer");
-    if (d && d.getAttribute("aria-hidden") === "false") { const x = document.getElementById("dcClose"); if (x) x.click(); await sleep(300); }
-    if (window.activateTab) window.activateTab("explorer");
+    if (d && d.getAttribute("aria-hidden") === "false") { const x = document.getElementById("dcClose"); if (x) await tap(x); await sleep(300); }
+    await openTab("explorer");
     await sleep(400); window.scrollTo({ top: 0 });
   }
   // The filters as the page opens them, so the tour leaves the dashboard as it found it
   async function resetExplorer() {
-    if (!tabActive("explorer") && window.activateTab) window.activateTab("explorer");
+    await openTab("explorer");
     await radio("modeInventory"); await radio("indGHG");
     await setYears(1990, 2050);   // the end handle stops at the last year with data
     for (const v of ["intl", "eu", "natl"]) await setPol(v, true);
     const ds = document.getElementById("mapDataset");
-    if (ds && ds.value !== "inverse") { ds.value = "inverse"; fire(ds, "change"); }
+    if (ds && ds.value !== "inverse") { await setVal(ds, "inverse", ["change"]); }
   }
   const tlNode = name => [...document.querySelectorAll("#tab-explorer .tl-node")].find(n => n.textContent.includes(name));
   // The roadmap's EU ETS node, then its profile in the Policy Timeline (used by steps 15 to 17, so the
   // Policy Timeline step also works when the viewer pressed Next instead of opening the profile)
   async function pickEts() {
-    if (!tabActive("explorer") && window.activateTab) { window.activateTab("explorer"); await sleep(400); }
+    if (!tabActive("explorer") && window.activateTab) { await openTab("explorer"); await sleep(400); }
     await setPol("intl", true); await setPol("eu", true);
     const n = await waitFor(() => tlNode("EU Emissions Trading System"), 8000);
     if (!n) throw new Error("The roadmap is still loading. Please try again in a moment.");
     n.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); await sleep(300);
-    n.click(); await sleep(400);
+    await tap(n); await sleep(400);
   }
   async function openEts() {
     if (tabActive("policy") && /eu-ets/.test(location.hash)) return;
     if (!/Emissions Trading/i.test((document.getElementById("piName") || {}).textContent || "")) await pickEts();
     // the link is matched to the chosen policy a moment after the roadmap click
     await waitFor(() => /eu-ets/.test((document.getElementById("piTimelineLink") || {}).dataset.path || ""), 6000);
+    // the profile link itself is hidden on the main page: show the press on the panel's "Open Policy Timeline" button
+    await fxBefore(document.querySelector(exPanel("Policy intelligence") + " .panel-go"));
     await pClick("#piTimelineLink");
     await waitFor(() => tabActive("policy"), 6000); await sleep(400);
   }
@@ -893,9 +955,9 @@
     let card = await waitFor(mapEIreCard, 1500);
     if (card) return card;
     const reset = document.getElementById("dcReset");
-    if (reset && !reset.hidden) { reset.click(); await sleep(250); }
+    if (reset && !reset.hidden) { await tap(reset); await sleep(250); }
     const cat = document.querySelector('#dcCats .dc-cat[data-cat="raster"]');
-    if (cat && cat.getAttribute("aria-pressed") !== "true") { cat.click(); await sleep(250); }
+    if (cat && cat.getAttribute("aria-pressed") !== "true") { await tap(cat); await sleep(250); }
     return waitFor(mapEIreCard, 5000);
   }
   const HOME_TASK ="Click Explorer Dashboard at the top of the left menu.";
@@ -1025,7 +1087,7 @@
         auto: async () => {
           await pSelect("#mapDataset", "edgar");
           await pSelect("#edgarGas", "CH4"); await pSelect("#edgarSector", "AGRICULTURE"); await pSelect("#edgarYear", "2022");
-          const o = document.getElementById("rasterOpacity"); o.value = "40"; fire(o, "input"); fire(o, "change"); await sleep(300);
+          const o = document.getElementById("rasterOpacity"); await setVal(o, "40"); await sleep(300);
         }
       },
       {
@@ -1035,7 +1097,8 @@
         target: exHead("Spatial environmental mapping"), place: "bottom",
         task: "Press Open Spatial Mapping.",
         done: () => tabActive("mapping"),
-        auto: async () => { await ensureMapping(); }
+        // press the button the text names (the marker shows it), then wait for the workspace
+        auto: async () => { if (!tabActive("mapping")) await openHead("Spatial environmental mapping"); await ensureMapping(); }
       },
       {
         id: "mapping", phase: "Panel 2 · Emissions on the map", where: "page",
@@ -1138,7 +1201,7 @@
         auto: async () => {
           const card = await showMapEIre();
           if (!card) throw new Error("The MapEIre card is not listed. Clear the catalogue's filters and try again.");
-          card.click(); await sleep(500);
+          await tap(card); await sleep(500);
         }
       },
       homeStep("home5", "The people and the data",
@@ -1154,7 +1217,7 @@
         prepare: async () => { await exTop(); await menuPrep(); },
         task: "Open the User Guide.",
         done: () => tabActive("guide"),
-        auto: async () => { window.activateTab("guide"); await waitFor(() => tabActive("guide"), 5000); window.scrollTo({ top: 0 }); await sleep(400); }
+        auto: async () => { await openTab("guide"); await waitFor(() => tabActive("guide"), 5000); window.scrollTo({ top: 0 }); await sleep(400); }
       },
       {
         id: "guidelook", phase: "Help", where: "page", tab: "guide",
@@ -1187,7 +1250,7 @@
   const TA = () => window.TrendAnalysis;
   const trS = () => { const a = TA(); return a && a.ready() ? a.state() : null; };
   async function ensureTrend() {
-    if (!STANDALONE && !tabActive("trend") && typeof window.activateTab === "function") window.activateTab("trend");
+    await openTab("trend");
     const ok = await waitFor(() => TA() && TA().ready(), 20000);
     if (!ok) throw new Error("Trend Analysis did not load. Please check your connection and try again.");
   }
@@ -1196,13 +1259,13 @@
     const el = await waitFor(() => { const e = document.querySelector(sel); return e && !e.disabled && e; });
     if (!el) throw new Error("This control is not available yet. Complete the previous steps first.");
     await fxBefore(el);
-    el.click(); await sleep(250); return el;
+    await tap(el); await sleep(250); return el;
   }
   async function pSelect(sel, val) {
     const match = e => [...e.options].find(o => o.value === val || o.textContent.trim() === val);
     const el = await waitFor(() => { const e = document.querySelector(sel); return e && !e.disabled && match(e) && e; }, 12000);
     if (!el) throw new Error("This option is not available yet. Please try again in a moment.");
-    if (el.value !== match(el).value) { el.value = match(el).value; fire(el, "change"); await sleep(300); }
+    if (el.value !== match(el).value) { await setVal(el, match(el).value, ["change"]); await sleep(300); }
   }
   // A policy's tick box in the Policy overlay list (keys can hold quotes and dashes, so no attribute selector)
   const polBox = key => [...document.querySelectorAll("#trPolBody input[data-polkey]")].find(i => i.dataset.polkey === key);
@@ -1212,12 +1275,12 @@
     // a folded group (Core policies without a filter) lists nothing: open the folded groups
     if (!polBox(key)) for (const b of document.querySelectorAll('#trPolBody [data-togglegroup][aria-expanded="false"]')) {
       const g = b.dataset.togglegroup, again = document.querySelector(`#trPolBody [data-togglegroup="${CSS.escape(g)}"]`);
-      if (again && again.getAttribute("aria-expanded") === "false") { again.click(); await sleep(150); }
+      if (again && again.getAttribute("aria-expanded") === "false") { await tap(again); await sleep(150); }
       if (polBox(key)) break;
     }
     const cb = await waitFor(() => { const b = polBox(key); return b && !b.disabled && b; }, 5000);
     if (!cb) throw new Error("This policy is not listed. Check the gas, the sector and the start-year filter.");
-    if (!cb.checked) { cb.click(); await sleep(300); }
+    if (!cb.checked) { await tap(cb); await sleep(300); }
   }
   const TR_GAS = "CO₂", TR_SECTOR = "Agriculture/Forestry fuel combustion", TR_SECTOR2 = "Energy Industries", TR_MANUAL = 2020;
   const POL_ACT = "s|capmf-act-2015--cross-sectoral", POL_ESD = "c|2009|2020 Climate & Energy Package — Effort Sharing Decision 406/2009";
@@ -1241,7 +1304,10 @@
     await trTidy();
     await chartBelowHeader();
     if (!pinned(key)) await pin(key, "relevant");
-    if (!polCardOpen(key) && !TA().showPolicy(key)) throw new Error("The policy line is not on the chart. Tick the Climate Action and Low Carbon Development Act 2015 in the Policy overlay first.");
+    if (!polCardOpen(key)) {
+      if (TA().policyPoint) await fxAt(TA().policyPoint(key));          // the marker on the policy line
+      if (!TA().showPolicy(key)) throw new Error("The policy line is not on the chart. Tick the Climate Action and Low Carbon Development Act 2015 in the Policy overlay first.");
+    }
     await sleep(300);
   }
   const detectedFor = (sector, n) => { const s = trS(); return !!s && !!s.detected && s.detected.current && s.detected.key === `${TR_GAS}|${sector}|${n}`; };
@@ -1249,7 +1315,14 @@
   // leave Edit plot (its box would cover the chart) and turn Split the trend back on
   async function trTidy() {
     if (window.TrendPlotStyle) window.TrendPlotStyle.closeEdit();
-    const s = trS(); if (s && s.mode !== "breakpoint") { TA().setMode("breakpoint"); await sleep(200); }
+    const s = trS(); if (s && s.mode !== "breakpoint") { await trMode("breakpoint"); await sleep(200); }
+  }
+  // Choose a chart tool (Split the trend, Zoom in, Edit plot); the marker shows its button
+  async function trMode(mode) {
+    const s = trS();
+    if (!TA() || (s && s.mode === mode)) return;
+    await fxBefore(document.querySelector(`#trModes [data-mode="${mode}"]`));
+    TA().setMode(mode);
   }
 
   TOURS["trend"] = {
@@ -1338,7 +1411,7 @@
                <p>The figures above the chart summarise the latest year, the change since the start of the series and the slope of the current period, in kt CO&#8322;-eq per year.</p>`,
         tip: `Read a break as a change in the <b>rate</b> of emissions. A steeper decline after a break means the reduction sped up.`,
         target: ["#trPlotWrap", "#trDirection"], place: "left",
-        prepare: async () => { if (TA()) TA().setMode("breakpoint"); }
+        prepare: async () => { if (TA()) await trMode("breakpoint"); }
       },
       {
         id: "manual", phase: "Find the breakpoints", where: "page", tab: "trend",
@@ -1348,10 +1421,14 @@
                <p>Drag any dashed line left or right to move it: the trends are refitted as you drag. Remove a break with the &times; on its chip in panel 2.</p>`,
         tip: `You can also type years in the box of panel 2, for example <b>2008, 2020</b>, and press <b>Add</b>.`,
         target: ["#trModes", "#trPlotWrap"], place: "left",
-        prepare: async () => { if (TA()) TA().setMode("breakpoint"); },
+        prepare: async () => { if (TA()) await trMode("breakpoint"); },
         task: `Click ${TR_MANUAL} on the chart.`,
         done: () => { const s = trS(); return !!s && s.bps.includes(TR_MANUAL); },
-        auto: async () => { TA().setMode("breakpoint"); TA().addBreakpoint(TR_MANUAL); await sleep(300); }
+        auto: async () => {
+          await trMode("breakpoint");
+          if (TA().pointAt) await fxAt(TA().pointAt(TR_MANUAL));         // the marker on the year clicked
+          TA().addBreakpoint(TR_MANUAL); await sleep(300);
+        }
       },
       {
         id: "display", phase: "Adjust the chart", where: "page", tab: "trend",
@@ -1365,7 +1442,7 @@
         target: c => ["#trShowBand", "#trShowPred", "#trShowBp", "#trLogY", "#trEnableMk"].map(s => trSide(s)(c)), place: "right",
         task: "Switch on Prediction interval.",
         done: () => { const s = trS(); return !!s && s.opt.pred; },
-        auto: async () => { const e = document.getElementById("trShowPred"); if (!e.checked) { e.click(); await sleep(300); } }
+        auto: async () => { const e = document.getElementById("trShowPred"); if (!e.checked) { await tap(e); await sleep(300); } }
       },
       {
         id: "edit", phase: "Adjust the chart", where: "page", tab: "trend",
@@ -1376,7 +1453,7 @@
         target: '#trModes [data-mode="edit"]', place: "bottom",
         task: "Press Edit plot.",
         done: () => { const s = trS(); return !!s && s.mode === "edit"; },
-        auto: async () => { TA().setMode("edit"); await sleep(250); }
+        auto: async () => { await trMode("edit"); await sleep(250); }
       },
       {
         id: "editpart", phase: "Adjust the chart", where: "page", tab: "trend",
@@ -1386,13 +1463,14 @@
                <p>Change the marker <b>Symbol</b> to <b>Circle</b>.</p>`,
         tip: `<b>Reset this part</b> in the box puts it back to its default look; <b>All settings</b> opens Advanced Plot Settings at the same place.`,
         target: "#trPlotWrap", place: "left",
-        prepare: async () => { if (TA() && trS().mode !== "edit") TA().setMode("edit"); },
+        prepare: async () => { if (TA()) await trMode("edit"); },
         task: "Click the observed emissions and choose a new marker symbol.",
         done: () => { const s = trS(); return !!s && s.editing; },
         auto: async () => {
+          if (TA().partPoint) await fxAt(TA().partPoint("obs", { meta: "obs" }));   // the marker on the observed line
           if (!TA().editPart("obs", { meta: "obs" })) throw new Error("The chart is not ready yet. Please try again.");
           const sel = await waitFor(() => document.querySelector('.ps-pop:not([hidden]) select[data-ps="obs.marker.symbol"]'), 3000);
-          if (sel && sel.value !== "circle") { sel.value = "circle"; fire(sel, "change"); await sleep(300); }
+          if (sel && sel.value !== "circle") { await setVal(sel, "circle", ["change"]); await sleep(300); }
         }
       },
       {
@@ -1428,9 +1506,9 @@
         done: () => { const s = trS(); return !!s && s.polFilter.on && s.polFilter.a === 2000; },
         auto: async () => {
           const on = document.getElementById("trPolFilterOn");
-          if (!on.checked) { on.click(); await sleep(250); }
+          if (!on.checked) { await tap(on); await sleep(250); }
           const sl = document.getElementById("trPolMin");
-          sl.value = "2000"; fire(sl, "input"); await sleep(300);
+          await setVal(sl, "2000", ["input"]); await sleep(300);
         }
       },
       {
@@ -1483,6 +1561,7 @@
           await openPolCard(POL_ACT);
           const a = polCardLink();
           if (!a) throw new Error("The policy card is not open. Click the policy line on the chart first.");
+          await fxBefore(a);                                             // the marker on the card's new-tab link
           window.open(a.href, "_blank", "noopener");
           polTabOpened = POL_ACT;
           await sleep(300);
@@ -1543,7 +1622,7 @@
         done: c => { const p = c.page("#trAdvancedPanel"); return !!p && p.classList.contains("show"); },
         auto: async () => {
           const p = document.getElementById("trAdvancedPanel");
-          if (!p.classList.contains("show")) { p.closest("section").querySelector(".trend-adv-toggle").click(); await waitFor(() => p.classList.contains("show"), 3000); }
+          if (!p.classList.contains("show")) { await tap(p.closest("section").querySelector(".trend-adv-toggle")); await waitFor(() => p.classList.contains("show"), 3000); }
           p.closest("section").scrollIntoView({ block: "start", behavior: "smooth" }); await sleep(500);
         }
       },
@@ -1843,7 +1922,7 @@
     if (!mode || step.noKeep || step.where !== "map" || !mapDoc() || ctx.pressed(MODE_TAB[mode])) return false;
     const tab = ctx.q(MODE_TAB[mode]);
     if (!tab || tab.disabled) return false;
-    tab.click(); await sleep(350);
+    await tap(tab); await sleep(350);
     return true;
   }
   let tsFixing = false;
@@ -1863,7 +1942,7 @@
   async function prepareStep(step) {
     if (step.where === "map") { await ensureMapping(); await keepTsOn(step); }
     else if (step.where === "page" && step.tab === "trend") await ensureTrend();
-    else if (step.where === "page" && !STANDALONE && step.tab && window.activateTab && !tabActive(step.tab)) window.activateTab(step.tab);
+    else if (step.where === "page" && step.tab) await openTab(step.tab);
     if (step.prepare) await step.prepare(ctx);
     const els = resolveTargets(step);
     if (els[0]) revealEl(els[0]);
@@ -1941,9 +2020,9 @@
     let ok = true;
     // show the presses of the step's action (the frame of Spatial Mapping too, once it is there)
     const watch = setInterval(() => { try { fxListen(mapDoc()); } catch (e) { /* no frame */ } }, 200);
+    fx.on = true;
     try {
       await prepareStep(step);
-      fx.on = true;
       try { fxListen(mapDoc()); } catch (e) { /* no frame */ }
       await step.auto(ctx);
       await sleep(250);
@@ -2049,10 +2128,10 @@
       if (!s.auto || s.noReplay || s.opensPage) continue;
       let ok = false; try { ok = s.done ? !!s.done(ctx) : false; } catch (e) { ok = false; }
       if (ok) continue;
+      fx.ff = true;
       ui.title.textContent = "Preparing the workspace…";
       ui.text.innerHTML = `<p>Setting up the earlier steps for you: <b>${s.title}</b></p>`;
-      await prepareStep(s);
-      await s.auto(ctx);
+      try { await prepareStep(s); await s.auto(ctx); } finally { fx.ff = false; }
       await sleep(200);
     }
   }

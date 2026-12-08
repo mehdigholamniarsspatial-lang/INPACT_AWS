@@ -1627,6 +1627,22 @@
       return true;
     },
     closePolicy() { hideCard(true); },
+    // Screen points (client px) for the guided tour's click marker: a year on the chart at a height
+    // (0 = top of the plot, 1 = bottom), a pinned policy line, and the centre of a part of the chart
+    pointAt(year, frac = 0.45) {
+      const G = edGeom();
+      return G ? { x: G.X(year), y: G.top + (G.bottom - G.top) * frac } : null;
+    },
+    policyPoint(key) {
+      const G = edGeom(), R = T.result;
+      if (!G || !R) return null;
+      const hit = pinnedInView(q => q.year >= R.x[0] && q.year <= R.x[R.x.length - 1]).find(e => e.p.key === key);
+      return hit ? { x: G.X(hit.x), y: G.top + (G.bottom - G.top) * 0.2 } : null;
+    },
+    partPoint(part, info) {
+      const r = partRect(part, info || {});
+      return r ? { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 } : null;
+    },
     addBreakpoint(year) { addBreakpoint(year); recompute(); },
     setMode(mode) { if (DRAGMODE[mode] !== undefined) setMode(mode); },
     // open the Edit plot box for one part, as a click on it would
