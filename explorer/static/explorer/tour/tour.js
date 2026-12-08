@@ -808,7 +808,7 @@
   async function resetExplorer() {
     if (!tabActive("explorer") && window.activateTab) window.activateTab("explorer");
     await radio("modeInventory"); await radio("indGHG");
-    await setYears(1990, 2050);
+    await setYears(1990, 2050);   // the end handle stops at the last year with data
     for (const v of ["intl", "eu", "natl"]) await setPol(v, true);
     const ds = document.getElementById("mapDataset");
     if (ds && ds.value !== "inverse") { ds.value = "inverse"; fire(ds, "change"); }
@@ -905,13 +905,13 @@
       {
         id: "years", phase: "Panel 1A · Filters", where: "page", tab: "explorer",
         title: "Panel 1A · Set the years",
-        summary: "Drag the two handles of Year Range to set the window of the chart, here 2009 to 2030.",
-        text: `<p><b>Year Range</b> sets the window of the chart, from the first inventory year (1990) to 2050, Ireland&rsquo;s climate-neutrality date.</p>
-               <p>Drag the handles to show <b>2009 to 2030</b>: the years since the EU&rsquo;s first binding national targets, up to the 2030 targets.</p>`,
+        summary: "Drag the two handles of Year Range to set the window of the chart, here 2009 to 2020.",
+        text: `<p><b>Year Range</b> sets the window of the chart, from the first inventory year (1990) to the latest year with data.</p>
+               <p>Drag the handles to show <b>2009 to 2020</b>: the period of the EU&rsquo;s first binding national targets, set in 2009 for 2020.</p>`,
         target: exBlock(2), place: "right",
-        task: "Set the years to 2009 and 2030.",
-        done: () => valIs("yearFrom", "2009") && valIs("yearTo", "2030"),
-        auto: () => setYears(2009, 2030)
+        task: "Set the years to 2009 and 2020.",
+        done: () => valIs("yearFrom", "2009") && valIs("yearTo", "2020"),
+        auto: () => setYears(2009, 2020)
       },
       {
         id: "policies", phase: "Panel 1A · Filters", where: "page", tab: "explorer",
@@ -999,12 +999,12 @@
       {
         id: "intel", phase: "Panels 3A and 3B · Policies", where: "page", tab: "explorer",
         title: "Panel 3A · Policy intelligence",
-        summary: "The policy chosen on the roadmap, in brief: year, level, lead body, intended effect and a short summary, with a link to its full profile in the Policy Timeline.",
+        summary: "The policy chosen on the roadmap, in brief: year, level, lead body, intended effect and a short summary, and its title bar opens the Policy Timeline.",
         text: `<p><b>Policy Intelligence</b> now describes the policy you chose: its year, level and lead body, its intended effect on emissions and a short summary of what it did.</p>
-               <p>Press <b>Open its profile in the Policy Timeline</b> to see the policy in full.</p>`,
+               <p>To see the policy in full, press <b>Open Policy Timeline</b> in this panel&rsquo;s title bar.</p>`,
         tip: `Panels 3A and 3B work together: the roadmap chooses the policy, this panel explains it.`,
         target: exPanel("Policy intelligence"), place: "right",
-        task: "Press Open its profile in the Policy Timeline.",
+        task: "Press Open Policy Timeline in the title bar of panel 3A.",
         done: () => tabActive("policy"),
         auto: openEts
       },

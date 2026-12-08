@@ -181,13 +181,11 @@ The main analytical dashboard.
   The active layer gets a title card (pollutant, sector, year, unit) and a
   colour-bar legend with its unit and source; an opacity slider sits in the
   selector bar. The station markers are illustrative placeholders.
-* **3A Policy Intelligence Panel:** details of the selected roadmap policy. The
-  **Open its profile in the Policy Timeline** button goes straight to the
-  matching policy in the Policy Timeline tab. Matching is by name. When there
-  is no match, the button reads *Explore all policies in the Policy Timeline*
-  and opens its Timeline view.
-* **3B Climate Policy Roadmap, 1992 → 2050:** click a node to inspect it. The
-  **Detailed timeline** link opens the Policy Timeline's year-by-year view.
+* **3A Policy Intelligence Panel:** details of the selected roadmap policy.
+* **3B Climate Policy Roadmap, 1992 → 2050:** click a node to inspect it.
+
+Each panel's title bar (and its framed **Open …** button) opens the matching
+section; the main page has no other links into the sections.
 
 ### MapEIre layers
 

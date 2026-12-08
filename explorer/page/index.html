@@ -1537,8 +1537,6 @@ html.map-embed .ms-crumb .home-link + .sep{display:none!important}
    panel stays: the header gains a "Back to main dashboard" button, a toolbar sits
    above the map, and the layer selector becomes a side panel. The pieces below
    marked .ms-only are hidden on the dashboard. */
-.map-popout{margin-left:.35rem;flex:0 0 auto;white-space:nowrap}
-.map-popout i{font-size:.85rem}
 .ms-only,.home-btn{display:none}
 .map-side{display:contents}
 
@@ -3185,9 +3183,6 @@ a.ug-go.alt:hover{color:var(--navy)}
         <label class="pol-check"><input type="checkbox" class="policy-cat-cb" value="natl" checked>
           <span class="sw" style="background:#00843D"></span>National
           <span class="cnt" data-phase="natl"></span></label>
-        <div class="text-muted mt-2" style="font-size:.66rem">
-          <span class="sw" style="background:#E8A33D"></span>2030 / 2050 statutory targets are always shown.
-        </div>
       </div></div>
     </div>
   </aside>
@@ -3218,7 +3213,6 @@ a.ug-go.alt:hover{color:var(--navy)}
                 <span class="k" style="color:#16324F"><span class="d"></span>International</span>
                 <span class="k" style="color:#0E8C8A"><span class="d"></span>EU</span>
                 <span class="k" style="color:#00843D"><span class="d"></span>National</span>
-                <span class="k" style="color:#E8A33D"><span class="d"></span>Target</span>
               </div>
             </div>
             <div class="text-muted mb-2" style="font-size:.7rem">Vertical labels mark policy interventions (toggle by jurisdiction at left). Select box zoom, then drag over the chart; double-click to reset.</div>
@@ -3240,10 +3234,6 @@ a.ug-go.alt:hover{color:var(--navy)}
             <span class="panel-num">2</span>
             <h2 class="panel-title">Spatial Environmental Mapping</h2>
             <span class="ms-auto text-muted" style="font-size:.72rem">EPA MapEIre, EDGAR and PARIS inverse-model emissions · ICOS stations · Esri World Imagery</span>
-            <a class="pt-tool map-popout" id="mapPopout" href="/#mapping/RasterLayer" target="_blank" rel="noopener"
-               title="Open this map in Spatial Mapping in a new tab, keeping the current view and dataset">
-              <i class="bi bi-box-arrow-up-right"></i><span class="lbl">New window</span>
-            </a>
           </div>
           <!-- Toolbar of the map's own window (/map/) -->
           <div class="ms-bar ms-only" role="toolbar" aria-label="Map tools">
@@ -3846,7 +3836,9 @@ a.ug-go.alt:hover{color:var(--navy)}
                 <li><strong>Note:</strong> attribution of emission change to any single policy is indicative and subject to uncertainty.</li>
               </ul>
             </div>
-            <button type="button" class="pt-xlink" id="piTimelineLink" title="See this policy in the detailed Ireland Climate Policy Timeline">
+            <!-- Hidden on the main page (8 Dec 2026): the title bar's "Open Policy Timeline" opens the section.
+                 Kept because the dashboard tour (tour.js, openEts) uses it to open the chosen policy's profile. -->
+            <button type="button" class="pt-xlink" id="piTimelineLink" hidden title="See this policy in the detailed Ireland Climate Policy Timeline">
               <i class="bi bi-calendar3-range"></i><span id="piTimelineLabel">Explore in the Policy Timeline</span><i class="bi bi-arrow-right-short"></i>
             </button>
           </div>
@@ -3860,7 +3852,6 @@ a.ug-go.alt:hover{color:var(--navy)}
             <span class="panel-num">3B</span>
             <h2 class="panel-title">Climate Policy Roadmap · 1992 → 2050</h2>
             <span class="ms-auto text-muted" style="font-size:.72rem">Click a node to inspect its impact</span>
-            <a class="pt-headlink" href="#policy/timeline/" title="Open the year-by-year policy intensity timeline">Detailed timeline <i class="bi bi-arrow-right-short"></i></a>
           </div>
           <div class="panel-body pb-2">
             <div class="tl-phases mb-1">
@@ -6520,12 +6511,12 @@ a.ug-go.alt:hover{color:var(--navy)}
 <script src="/static/explorer/trend/plot-style.js?v=20261128e"></script>
 <script src="/static/explorer/trend/trend-chart.js?v=20261208a"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
-<script src="/static/explorer/tour/tour.js?v=20261208a" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261208c" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261203h" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261203a" defer></script>
 <script src="/static/explorer/header/menu.js?v=20261127b" defer></script>
-<script src="/static/explorer/header/sections.js?v=20261208a" defer></script>
+<script src="/static/explorer/header/sections.js?v=20261208b" defer></script>
 <script src="/static/explorer/feedback/survey.js?v=20261127d" defer></script>
 <script>
 /* =====================================================================
@@ -6773,7 +6764,9 @@ function checkedPhases(){
 /* ---------------------- 3. Emissions chart ---------------------- */
 /* Draws one dashed guide per policy year, colour-coded by jurisdiction, with a
    rotated (vertical) label. Jurisdictions are toggled via the sidebar
-   checkboxes; the 2030/2050 statutory targets are always shown in amber. */
+   checkboxes. The 2030/2050 statutory targets are not drawn (8 Dec 2026), and the
+   chart's year axis ends at the last year with data (CHART_END), so the observed
+   series fills the plot. */
 const policyMarkerPlugin = {
   id: "policyMarkers",
   afterDatasetsDraw(chart){
@@ -6835,23 +6828,18 @@ const policyMarkerPlugin = {
       }
     });
 
-    // statutory targets — always visible, amber, distinct dotting
-    POLICIES.filter(p => p.phase === "target").forEach(p => {
-      const idx = YEARS.indexOf(Math.round(p.y)); if (idx < 0) return;
-      const px = x.getPixelForValue(idx);
-      if (px < chartArea.left - 1 || px > chartArea.right + 1) return;
-      ctx.save();
-      ctx.strokeStyle = "#E8A33D"; ctx.globalAlpha = .85;
-      ctx.setLineDash([2, 3]); ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(px, chartArea.top + 4); ctx.lineTo(px, chartArea.bottom);
-      ctx.stroke(); ctx.restore();
-      vLabel(px, `${Math.round(p.y)}  ${p.short}`, "#B27A1C");
-    });
   }
 };
 
-let chart, REAL_KPIS = null, fullRange = { min: 0, max: YEARS.length - 1 };
+// The chart's year axis stops at the last year with data (national inventory or sector table)
+const CHART_END = Math.min(PROJECTION_END, Math.max(OBS_END, SEC_END));
+let chart, REAL_KPIS = null, fullRange = { min: 0, max: YEARS.indexOf(CHART_END) };
+["yearFrom", "yearTo"].forEach(id => {
+  const el = document.getElementById(id);
+  el.min = YEARS[0]; el.max = CHART_END;
+  if (id === "yearTo" || +el.value > CHART_END) el.value = CHART_END;
+});
+document.getElementById("yearToLbl").textContent = CHART_END;
 const boxZoom = { enabled:false, dragging:false, start:null, end:null };
 
 const boxZoomOverlayPlugin = {
@@ -7002,7 +6990,7 @@ function setBoxZoomEnabled(enabled){
 
 function resetChartZoom(){
   document.getElementById("yearFrom").value = YEARS[0];
-  document.getElementById("yearTo").value = YEARS[YEARS.length - 1];
+  document.getElementById("yearTo").value = CHART_END;
   chart.options.scales.y.min = undefined;
   chart.options.scales.y.max = undefined;
   syncYearLabels();
@@ -8995,12 +8983,7 @@ function mapStateQuery(){
   return q.toString();
 }
 
-// "New window": the dashboard's Spatial Mapping tab in a new tab, on this map's view
-document.getElementById("mapPopout").addEventListener("click", e => {
-  const q = new URLSearchParams(mapStateQuery()), mode = q.get("mode") === "AirQuality" ? "AirQuality" : "RasterLayer";
-  q.delete("mode");
-  e.currentTarget.href = "/#mapping/" + mode + "?" + q.toString();
-});
+// (The "New window" button of panel 2 was removed on 8 Dec 2026: "Open Spatial Mapping" in its title bar opens the section.)
 
 if (MAP_STANDALONE) (function mapWindow(){
   const root = document.documentElement;
@@ -13573,7 +13556,7 @@ const DATA = [
     summary: "40 milestone policies and targets — international, EU, national and future targets — that frame Ireland's climate action.",
     about: [
       "A curated list of the key commitments and policies from the UNFCCC (1992) and the Kyoto Protocol to the Climate Action Plans and the 2030 and 2050 targets. Each entry records the year, level, agency, sector, policy type, instrument, a short description, its intended direction and its outcome.",
-      "It provides the policy markers on the Explorer's emissions chart, the Climate Policy Roadmap and the Policy Intelligence Panel, which links each milestone to its profile in the Policy Timeline."
+      "It provides the policy markers on the Explorer's emissions chart, the Climate Policy Roadmap and the Policy Intelligence Panel."
     ],
     period: [1992, 2050], projectedFrom: 2025, frequency: "Event list (by year)", spatial: "Ireland, EU and international", resolution: "Individual milestone",
     units: "—", gases: ["CO₂", "CH₄", "N₂O", "F-gases"],
