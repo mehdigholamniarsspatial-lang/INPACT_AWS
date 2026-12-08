@@ -5,8 +5,9 @@ One request returns a whole series (every year, or every month for EDGAR) for
 one layer definition and one spatial selection:
 
 * ``where=pixel``  – the grid cell under ``lat`` / ``lng``
-* ``where=region`` – cells whose centre lies inside ``s``, ``w``, ``n``, ``e``,
-  a drawn ``poly`` or a ``county`` (data/boundaries/counties.json)
+* ``where=region`` – every cell that touches the region ``s``, ``w``, ``n``, ``e``,
+  a drawn ``poly`` or a ``county`` (data/boundaries/counties.json): cells inside it
+  and the cells its boundary crosses
 * ``where=whole``  – every Ireland cell of the dataset
 
 For a region or the whole grid the cells are combined per time step with
@@ -97,27 +98,64 @@ def _in_rings(lat: np.ndarray, lng: np.ndarray, rings) -> np.ndarray:
     return inside
 
 
-def _pick(q: dict, centres_lat: np.ndarray, centres_lng: np.ndarray, pixel_index):
-    """Positions (into the value arrays) of the selected cells, and whether the region fell back to one cell."""
+def touching(lat: np.ndarray, lng: np.ndarray, half_lat, half_lng, rings) -> np.ndarray:
+    """Cells that touch the region: the centre lies inside it (even-odd over the rings), or a ring's
+    edge crosses the cell, a rectangle of ``half_lat`` × ``half_lng`` (scalars or one per cell) around
+    its centre. So the cells along the boundary count in full, and a region smaller than a cell
+    still selects the cell(s) it lies in. Cells that only share a corner or an edge line are left out."""
+    lat, lng = np.asarray(lat, dtype="float64"), np.asarray(lng, dtype="float64")
+    hy = np.broadcast_to(np.asarray(half_lat, dtype="float64"), lat.shape)
+    hx = np.broadcast_to(np.asarray(half_lng, dtype="float64"), lat.shape)
+    hit = _in_rings(lat, lng, rings)
+    allpts = np.concatenate([np.asarray(r, dtype="float64") for r in rings])
+    (y_lo, x_lo), (y_hi, x_hi) = allpts.min(axis=0), allpts.max(axis=0)
+    cand = np.flatnonzero((lat + hy > y_lo) & (lat - hy < y_hi) & (lng + hx > x_lo) & (lng - hx < x_hi))
+    if not cand.size:
+        return hit
+    # ~1 cm less than the cell on each side, so a boundary that only runs along a cell's edge line
+    # (rounding of e.g. -6.25 - 0.05) does not count as crossing it
+    cy, cx, hy, hx = lat[cand], lng[cand], hy[cand] - 1e-7, hx[cand] - 1e-7
+    edge = np.zeros(cand.size, dtype=bool)
+    for r in rings:
+        r = np.asarray(r, dtype="float64")
+        for (y0, x0), (y1, x1) in zip(np.roll(r, 1, axis=0), r):
+            # Overlap of the segment's box with the cell, then the separating axis across the segment
+            m = (~edge & (cx + hx > min(x0, x1)) & (cx - hx < max(x0, x1))
+                 & (cy + hy > min(y0, y1)) & (cy - hy < max(y0, y1)))
+            if not m.any():
+                continue
+            i = np.flatnonzero(m)
+            dx, dy = x1 - x0, y1 - y0
+            f = dx * (cy[i] - y0) - dy * (cx[i] - x0)
+            edge[i[np.abs(f) < abs(dx) * hy[i] + abs(dy) * hx[i]]] = True
+    hit[cand] |= edge
+    return hit
+
+
+def region_rings(q: dict):
+    """The region of ``q`` as (k, 2) lat/lng rings and a point at its centre: a county, a drawn polygon
+    or the ``s``, ``w``, ``n``, ``e`` rectangle."""
+    if q.get("county"):
+        rings = counties().get(q["county"])
+        if rings is None:
+            raise SelectionError("Unknown county.")
+        return rings, max(rings, key=len).mean(axis=0)
+    if q.get("poly"):
+        pts = _polygon(q["poly"])
+        return [pts], pts.mean(axis=0)
+    s, w, n, e = _bbox(q)
+    return [np.array([[s, w], [s, e], [n, e], [n, w]], dtype="float64")], np.array([(s + n) / 2, (w + e) / 2])
+
+
+def _pick(q: dict, centres_lat: np.ndarray, centres_lng: np.ndarray, pixel_index, half_lat, half_lng):
+    """Positions (into the value arrays) of the selected cells, and whether the region fell back to one cell.
+    ``half_lat`` / ``half_lng``: half the cell size in degrees (scalars or one per cell)."""
     where = q.get("where")
     if where == "whole":
         return np.arange(centres_lat.size), False
     if where == "region":
-        if q.get("county"):
-            rings = counties().get(q["county"])
-            if rings is None:
-                raise SelectionError("Unknown county.")
-            sel = np.flatnonzero(_in_rings(centres_lat, centres_lng, rings))
-            big = max(rings, key=len)
-            centre = big.mean(axis=0)
-        elif q.get("poly"):
-            pts = _polygon(q["poly"])
-            sel = np.flatnonzero(_in_polygon(centres_lat, centres_lng, pts))
-            centre = pts.mean(axis=0)
-        else:
-            s, w, n, e = _bbox(q)
-            sel = np.flatnonzero((centres_lat >= s) & (centres_lat <= n) & (centres_lng >= w) & (centres_lng <= e))
-            centre = ((s + n) / 2, (w + e) / 2)
+        rings, centre = region_rings(q)
+        sel = np.flatnonzero(touching(centres_lat, centres_lng, half_lat, half_lng, rings))
         if sel.size:
             return sel, False
         # Smaller than one cell of this dataset (e.g. the 25 km inverse grid): use the cell at its centre
@@ -163,7 +201,7 @@ def _edgar(q: dict) -> Optional[dict]:
             return None
         return lookup.get(r * g["cols"] + c)
 
-    sel, fallback = _pick(q, lat, lng, pixel_index)
+    sel, fallback = _pick(q, lat, lng, pixel_index, g["res"] / 2, g["res"] / 2)
     grid = edgar._load_grid(gas, sector)
     years = meta["years"]
     formula = meta["gases"][gas]["formula"]
@@ -215,7 +253,7 @@ def _inverse(q: dict) -> Optional[dict]:
             return None
         return lookup.get(r * g["cols"] + c)
 
-    sel, fallback = _pick(q, lat, lng, pixel_index)
+    sel, fallback = _pick(q, lat, lng, pixel_index, g["dlat"] / 2, g["dlon"] / 2)
     cells = ireland[sel]
     grid = inverse._load_grid(model, transport, gas)
     n_years = len(run["years"])
@@ -249,6 +287,12 @@ def _inverse(q: dict) -> Optional[dict]:
     return out
 
 
+def mapeire_half(lat: np.ndarray):
+    """Half of a MapEIre 1 km cell in degrees of latitude and longitude at ``lat`` (the grid's ~1°
+    rotation against north is ignored: under 2 % of a cell)."""
+    return 0.5 / 111.32, 0.5 / (111.32 * np.cos(np.radians(lat)))
+
+
 def _mapeire(q: dict) -> Optional[dict]:
     """MapEIre: one value per year of the dataset (2015, 2016, 2019) for one sector and pollutant."""
     meta = mapeire.load_metadata()
@@ -269,7 +313,7 @@ def _mapeire(q: dict) -> Optional[dict]:
         i = mapeire.cell_at(la, ln)
         return None if i is None else lookup.get(i)
 
-    sel, fallback = _pick(q, lat, lng, pixel_index)
+    sel, fallback = _pick(q, lat, lng, pixel_index, *mapeire_half(lat))
     block = stack[:, cand[sel]]
     agg = _agg(q)
     p, s = meta["pollutants"][code], meta["sectors"][sector]

@@ -5263,7 +5263,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               <p>In <b>Step 3 &middot; Choose the area</b>, decide which cells the time series is calculated from. Tap an option to see how it works:</p>
               <div class="ug-chips" role="group" aria-label="Area types">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Only the grid cell under the cursor. Click any cell on the map; its location (cell centre) is shown below the buttons and the series follows that single cell."><i class="bi bi-crosshair2"></i>Pixel</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="A group of cells. Choose <b>Rectangle</b> or <b>Polygon</b>, press <b>Draw</b> and outline the area on the map; or choose <b>County</b> and pick a county from the list. The county boundary is drawn on the map and the series uses the cells whose centre lies inside it."><i class="bi bi-bounding-box"></i>Region</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="A group of cells. Choose <b>Rectangle</b> or <b>Polygon</b>, press <b>Draw</b> and outline the area on the map; or choose <b>County</b> and pick a county from the list. The county boundary is drawn on the map and the series uses every cell that touches it: the cells inside it and those its boundary crosses."><i class="bi bi-bounding-box"></i>Region</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Every cell of the layer: a single series for the whole area covered by the dataset."><i class="bi bi-map"></i>Whole image</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select an area type above.</div>
@@ -6508,7 +6508,7 @@ a.ug-go.alt:hover{color:var(--navy)}
 <script src="/static/explorer/trend/plot-style.js?v=20261128e"></script>
 <script src="/static/explorer/trend/trend-chart.js?v=20261208b"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
-<script src="/static/explorer/tour/tour.js?v=20261208l" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261208m" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261203h" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261203a" defer></script>
@@ -11361,7 +11361,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         html = `Click on the map to add points${k ? ` (${k} so far)` : ""}. Finish with a double-click, <kbd>Enter</kbd> or a click on the first point · <kbd>Backspace</kbd> undoes · <kbd>Esc</kbd> cancels.`;
         cls = "drawing";
       } else if (L0) {
-        html = L0.type === "county" ? `<b>County ${esc(L0.name)}</b>: cells whose centre lies inside the county`
+        html = L0.type === "county" ? `<b>County ${esc(L0.name)}</b>: every cell that touches the county`
              : L0.type === "rect" ? `Rectangle <b>${L0.s.toFixed(2)}–${L0.n.toFixed(2)}°N, ${lngTxt(L0.w, 2)} to ${lngTxt(L0.e, 2)}</b>`
                                   : `Polygon of <b>${L0.pts.length} points</b>`;
         cls = "set";
