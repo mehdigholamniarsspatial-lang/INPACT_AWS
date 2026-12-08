@@ -82,7 +82,9 @@
     }).join("");
     catBox.querySelectorAll(".ds-cat").forEach(b => b.addEventListener("click", () => {
       go("data");
-      setTimeout(() => {                                          // then filter the catalogue on that category
+      setTimeout(() => {                                          // then filter the catalogue on that category only
+        const reset = document.getElementById("dcReset");        // clear a search, gas or type filter left from before
+        if (reset && !reset.hidden) reset.click();
         const src = document.querySelector(`#dcCats .dc-cat[data-cat="${b.dataset.cat}"]`);
         if (src && src.getAttribute("aria-pressed") !== "true") src.click();
       }, 60);

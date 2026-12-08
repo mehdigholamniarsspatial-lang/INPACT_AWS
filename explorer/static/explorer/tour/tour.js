@@ -832,6 +832,18 @@
     await pClick("#piTimelineLink");
     await waitFor(() => tabActive("policy"), 6000); await sleep(400);
   }
+  // The MapEIre card of the data catalogue. A search, gas or type filter left from an earlier visit can hide it:
+  // then clear every filter and keep only the Spatial emission maps category.
+  const mapEIreCard = () => [...document.querySelectorAll("#dcResults .dc-card[data-open]")].find(c => /^MapEIre/i.test(c.getAttribute("aria-label") || ""));
+  async function showMapEIre() {
+    let card = await waitFor(mapEIreCard, 1500);
+    if (card) return card;
+    const reset = document.getElementById("dcReset");
+    if (reset && !reset.hidden) { reset.click(); await sleep(250); }
+    const cat = document.querySelector('#dcCats .dc-cat[data-cat="raster"]');
+    if (cat && cat.getAttribute("aria-pressed") !== "true") { cat.click(); await sleep(250); }
+    return waitFor(mapEIreCard, 5000);
+  }
   const HOME_TASK ="Click Explorer Dashboard at the top of the left menu.";
   const homeStep = (id, phase, text) => ({
     id, phase, where: "page",
@@ -1066,10 +1078,11 @@
         text: `<p>Each dataset has a card. Click <b>MapEIre</b> to open its details: an <b>Overview</b>, the <b>Metadata</b> (provider, resolution, coverage, licence), the <b>Files &amp; fields</b> and how to <b>Cite</b> it.</p>
                <p><b>Open in dashboard</b>, at the foot of the details, shows the dataset in the section that uses it.</p>`,
         target: "#dcResults", place: "left",
+        prepare: showMapEIre,
         task: "Click the MapEIre card.",
         done: () => { const d = document.getElementById("dcDrawer"); return !!d && d.getAttribute("aria-hidden") === "false"; },
         auto: async () => {
-          const card = await waitFor(() => [...document.querySelectorAll("#dcResults .dc-card[data-open]")].find(c => /^MapEIre/i.test(c.getAttribute("aria-label") || "")), 5000);
+          const card = await showMapEIre();
           if (!card) throw new Error("The MapEIre card is not listed. Clear the catalogue's filters and try again.");
           card.click(); await sleep(500);
         }
