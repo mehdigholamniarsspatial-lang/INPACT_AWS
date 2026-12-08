@@ -677,38 +677,34 @@ def build_layer(q: dict) -> Layer:
 
 
 def _region(q: dict):
-    """The time series region of ``q``: (label, file-name part, inside(lat, lng), centre (lat, lng),
-    rings as (k, 2) lat/lng arrays to draw, boundary credit) -- the rules of ``timeseries._pick``."""
+    """The time series region of ``q``: (label, file-name part, touching(lat, lng, half_lat, half_lng),
+    centre (lat, lng), rings as (k, 2) lat/lng arrays to draw, boundary credit) -- the rules of
+    ``timeseries._pick``: every cell that touches the region."""
     try:
+        rings, centre = timeseries.region_rings(q)
+        touch = lambda la, ln, hla, hln: timeseries.touching(la, ln, hla, hln, rings)   # noqa: E731
         if q.get("county"):
             name = q["county"]
-            rings = timeseries.counties().get(name)
-            if rings is None:
-                raise SelectionError("Unknown county.")
             try:
                 credit = json.loads(timeseries.COUNTIES_PATH.read_text(encoding="utf-8")).get("source", "")
             except (OSError, ValueError):
                 credit = ""
-            return (f"County {name}", f"county_{name}", lambda la, ln: timeseries._in_rings(la, ln, rings),
-                    max(rings, key=len).mean(axis=0), rings, f"County boundary: {credit or 'OpenStreetMap'}")
+            return (f"County {name}", f"county_{name}", touch, centre, rings,
+                    f"County boundary: {credit or 'OpenStreetMap'}")
         if q.get("poly"):
-            pts = timeseries._polygon(q["poly"])
-            return ("Drawn polygon", "polygon", lambda la, ln: timeseries._in_polygon(la, ln, pts),
-                    pts.mean(axis=0), [pts], "")
+            return ("Drawn polygon", "polygon", touch, centre, rings, "")
         so, w, n, e = timeseries._bbox(q)
-        box = np.array([[so, w], [so, e], [n, e], [n, w]], dtype="float64")
         lng_txt = lambda x: f"{abs(x):.2f}°{'W' if x < 0 else 'E'}"   # noqa: E731
-        return (f"Rectangle {so:.2f}–{n:.2f}°N, {lng_txt(w)} to {lng_txt(e)}", "rectangle",
-                lambda la, ln: (la >= so) & (la <= n) & (ln >= w) & (ln <= e),
-                np.array([(so + n) / 2, (w + e) / 2]), [box], "")
+        return (f"Rectangle {so:.2f}–{n:.2f}°N, {lng_txt(w)} to {lng_txt(e)}", "rectangle", touch, centre, rings, "")
     except timeseries.SelectionError as exc:
         raise SelectionError(str(exc))
 
 
-def _region_mask(lat: np.ndarray, lng: np.ndarray, inside, centre, contains) -> Tuple[np.ndarray, bool]:
-    """Cells whose centre lies inside the region (the time series rule) and whether it fell back to
-    the one cell at the region's centre (a region smaller than one cell of the grid)."""
-    keep = inside(lat, lng)
+def _region_mask(lat: np.ndarray, lng: np.ndarray, half_lat, half_lng, inside, centre,
+                 contains) -> Tuple[np.ndarray, bool]:
+    """Cells that touch the region (the time series rule) and whether it fell back to the one cell
+    at the region's centre (a region that touches no cell of the grid's Ireland area)."""
+    keep = inside(lat, lng, half_lat, half_lng)
     if keep.any():
         return keep, False
     return contains(float(centre[0]), float(centre[1])), True
@@ -793,15 +789,16 @@ def _fit_colours(layer: Layer, label: str) -> None:
 
 
 def clip_to_region(layer: Layer, q: dict) -> Layer:
-    """Keep only the cells of the time series region (box, polygon or county: the cells whose centre lies
-    inside, as the time series uses), fit the colours and legend to them, and outline the region.
+    """Keep only the cells of the time series region (box, polygon or county: every cell that touches
+    it, as the time series uses), fit the colours and legend to them, and outline the region.
     Cells: the drawn rectangles (JPEG) and the GeoTIFF band; overlays are masked when drawn."""
     label, part, inside, centre, rings, credit = _region(q)
     fallback = False
     if layer.cells:
         b = np.asarray([c[:4] for c in layer.cells], dtype="float64")   # west, south, east, north
         keep, fallback = _region_mask(
-            (b[:, 1] + b[:, 3]) / 2, (b[:, 0] + b[:, 2]) / 2, inside, centre,
+            (b[:, 1] + b[:, 3]) / 2, (b[:, 0] + b[:, 2]) / 2, (b[:, 3] - b[:, 1]) / 2, (b[:, 2] - b[:, 0]) / 2,
+            inside, centre,
             lambda la, ln: (b[:, 0] <= ln) & (ln < b[:, 2]) & (b[:, 1] <= la) & (la < b[:, 3]))
         layer.cells = [c for c, k in zip(layer.cells, keep) if k]
         if len(layer.cell_vals) == len(keep):
@@ -811,6 +808,7 @@ def clip_to_region(layer: Layer, q: dict) -> Layer:
         rows, cols = layer.tif_values.shape
         if layer.tif_centres is not None:          # projected grid (MapEIre): its cells' own WGS 84 centres
             glat, glng = (a.ravel() for a in layer.tif_centres)
+            half = timeseries.mapeire_half(glat)
 
             def contains(la, ln):
                 hit = np.zeros(glat.size, bool)
@@ -822,10 +820,11 @@ def clip_to_region(layer: Layer, q: dict) -> Layer:
             glat, glng = np.meshgrid(north - (np.arange(rows) + 0.5) * dy, west + (np.arange(cols) + 0.5) * dx,
                                      indexing="ij")
             glat, glng = glat.ravel(), glng.ravel()
+            half = (dy / 2, dx / 2)
 
             def contains(la, ln):
                 return (np.abs(glat - la) <= dy / 2) & (np.abs(glng - ln) <= dx / 2)
-        keep, fb = _region_mask(glat, glng, inside, centre, contains)
+        keep, fb = _region_mask(glat, glng, *half, inside, centre, contains)
         fallback = fallback or fb
         vals = layer.tif_values.copy().ravel()
         vals[~keep] = NODATA
@@ -837,8 +836,8 @@ def clip_to_region(layer: Layer, q: dict) -> Layer:
     layer.subtitle = f"{layer.subtitle}   ·   {label}"
     layer.stem = _slug(layer.stem, part)
     layer.facts.insert(0, ("Area shown", f"{label}: the cell at its centre (the region is smaller than one cell)"
-                           if fallback else f"{label}: only cells whose centre lies inside the region, "
-                                            "as used for the time series"))
+                           if fallback else f"{label}: every cell that touches the region (inside it or "
+                                            "crossed by its boundary), as used for the time series"))
     return layer
 
 

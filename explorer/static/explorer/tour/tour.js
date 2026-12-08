@@ -478,7 +478,7 @@
         id: "county", phase: "Focus on a county", where: "map",
         title: "Use a county as the region",
         text: `<p>A region can be a <b>Rectangle</b> or a <b>Polygon</b> that you draw on the map, or a <b>County</b>.</p>
-               <p>Select <b>County</b>, then choose <b>Dublin</b> from the list. The county boundary is drawn on the map and the series uses the cells whose centre lies inside it.</p>`,
+               <p>Select <b>County</b>, then choose <b>Dublin</b> from the list. The county boundary is drawn on the map and the series uses every cell that touches it: the cells inside it and those its boundary crosses.</p>`,
         target: "#tsRegionTools", place: "left",
         prepare: async c => { if (!c.pressed('#tsWhere [data-where="region"]')) await c.click('#tsWhere [data-where="region"]'); },
         task: "Select County and choose Dublin.",
