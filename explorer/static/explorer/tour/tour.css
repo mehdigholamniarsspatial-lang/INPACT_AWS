@@ -284,3 +284,25 @@
 .gt-pk-guide:focus-visible{outline:3px solid #E8A33D;outline-offset:2px;border-radius:4px}
 .gt-pk-never{display:inline-flex;align-items:center;gap:.4rem;font-size:.76rem;color:#41505E;cursor:pointer;user-select:none}
 .gt-pk-never input{width:1rem;height:1rem;accent-color:var(--teal,#0E8C8A);cursor:pointer}
+
+/* Click marker (tour.js, clickFx): where the tour pressed a control for the viewer. A pointer glides onto the
+   spot and presses; soft red rings spread out and fade. Tweak the red in the three rgba(220,38,38,…) values. */
+.gt-clickfx{position:fixed;width:0;height:0;z-index:4100;pointer-events:none}
+.gt-clickfx .r{position:absolute;left:0;top:0;width:64px;height:64px;border-radius:50%;border:2px solid rgba(220,38,38,.5);
+  background:radial-gradient(circle,rgba(220,38,38,.10) 0,rgba(220,38,38,.04) 60%,transparent 70%);
+  transform:translate(-50%,-50%) scale(.15);opacity:0;animation:gt-fx-ring 1.2s cubic-bezier(.2,.7,.3,1) .3s forwards}
+.gt-clickfx .r:nth-child(2){width:44px;height:44px;animation-delay:.42s}
+.gt-clickfx .r:nth-child(3){width:24px;height:24px;animation-delay:.54s}
+.gt-clickfx .d{position:absolute;left:0;top:0;width:10px;height:10px;border-radius:50%;background:rgba(220,38,38,.7);
+  transform:translate(-50%,-50%) scale(0);animation:gt-fx-dot 1.1s ease-out .3s forwards}
+.gt-clickfx .c{position:absolute;left:-4px;top:-3px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));
+  animation:gt-fx-cursor 1.6s ease forwards;transform-origin:4px 3px}
+@keyframes gt-fx-ring{0%{opacity:.95;transform:translate(-50%,-50%) scale(.15)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25)}}
+@keyframes gt-fx-dot{0%{transform:translate(-50%,-50%) scale(0);opacity:.85}25%{transform:translate(-50%,-50%) scale(1);opacity:.85}100%{transform:translate(-50%,-50%) scale(1.4);opacity:0}}
+@keyframes gt-fx-cursor{0%{opacity:0;transform:translate(22px,26px)}20%{opacity:1;transform:translate(0,0)}26%{transform:scale(.82)}34%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(0,0)}}
+@media (prefers-reduced-motion:reduce){
+  .gt-clickfx .r{animation:gt-fx-still 1.2s ease forwards;transform:translate(-50%,-50%) scale(1)}
+  .gt-clickfx .d{animation:gt-fx-still 1.2s ease forwards;transform:translate(-50%,-50%)}
+  .gt-clickfx .c{animation:gt-fx-still 1.6s ease forwards}
+  @keyframes gt-fx-still{0%,70%{opacity:1}100%{opacity:0}}
+}

@@ -89,8 +89,61 @@
   }
 
   /* Helpers handed to the steps (ctx) */
+
+  /* ---------- Click marker (8 Dec 2026) ----------
+     When the tour performs a step for the viewer (Next on an unfinished step, or Auto-play), every control it
+     presses is shown: a pointer moves onto it and presses, and soft red rings spread out from the spot and fade
+     (.gt-clickfx, tour.css). pClick and ctx.click pause a moment first so the pointer is seen before the click;
+     other presses (radios, checkboxes, lists, sliders) are marked as they happen. */
+  const fx = { on: false, last: null, at: 0, docs: new WeakSet() };
+  function fxSpot(el) {
+    if (!el || !el.getBoundingClientRect) return null;
+    let r = el.getBoundingClientRect();
+    // a hidden radio or checkbox (e.g. a Bootstrap button-style option, clipped away): mark its visible label instead
+    if (el.labels && el.labels[0]) {
+      const cs = (el.ownerDocument.defaultView || window).getComputedStyle(el);
+      const hidden = r.width < 4 || r.height < 4 || cs.opacity === "0" || cs.visibility === "hidden" ||
+        (cs.clip && cs.clip !== "auto") || (cs.clipPath && cs.clipPath !== "none") || el.classList.contains("btn-check");
+      if (hidden) r = el.labels[0].getBoundingClientRect();
+    }
+    if (r.width < 2 || r.height < 2) return null;
+    let x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const fr = el.ownerDocument !== document && el.ownerDocument.defaultView && el.ownerDocument.defaultView.frameElement;
+    if (fr) { const f = fr.getBoundingClientRect(); x += f.left; y += f.top; }
+    if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) return null;
+    return { x, y };
+  }
+  function clickFx(el) {
+    if (!fx.on) return;
+    const now = Date.now();
+    if (fx.last === el && now - fx.at < 700) return;              // one marker per press
+    fx.last = el; fx.at = now;
+    const p = fxSpot(el);
+    if (!p) return;
+    const m = document.createElement("div");
+    m.className = "gt-clickfx";
+    m.setAttribute("aria-hidden", "true");
+    m.style.left = p.x + "px"; m.style.top = p.y + "px";
+    m.innerHTML = `<span class="r"></span><span class="r"></span><span class="r"></span><span class="d"></span>
+      <svg class="c" viewBox="0 0 24 24" width="28" height="28"><path d="M3 2 L3 19 L7.6 14.8 L10.6 21.4 L13.6 20.1 L10.7 13.6 L16.8 13.6 Z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+    document.body.appendChild(m);
+    setTimeout(() => m.remove(), 1700);
+  }
+  // presses made by the tour's own code (not the viewer's): isTrusted is false
+  function fxListen(doc) {
+    if (!doc || fx.docs.has(doc)) return;
+    fx.docs.add(doc);
+    doc.addEventListener("click", e => { if (fx.on && !e.isTrusted) clickFx(e.target); }, true);
+  }
+  fxListen(document);
+  async function fxBefore(el) {
+    if (!fx.on) return;
+    clickFx(el);
+    if (fxSpot(el)) await sleep(380);                              // let the pointer arrive before the click
+  }
   function fire(el, type) {
     const W = el.ownerDocument.defaultView || window;
+    if (type === "change") clickFx(el);                              // a list or slider set by the tour
     el.dispatchEvent(new W.Event(type, { bubbles: true }));
   }
   const ctx = {
@@ -120,6 +173,7 @@
     async click(sel) {
       const el = await waitFor(() => { const e = ctx.q(sel); return e && !e.disabled && e; });
       if (!el) throw new Error("This control is not available yet. Complete the previous steps first.");
+      await fxBefore(el);
       el.click(); await sleep(200); return el;
     },
     // Choose an option of a drop-down by value or label, once it is enabled and filled
@@ -1141,6 +1195,7 @@
   async function pClick(sel) {
     const el = await waitFor(() => { const e = document.querySelector(sel); return e && !e.disabled && e; });
     if (!el) throw new Error("This control is not available yet. Complete the previous steps first.");
+    await fxBefore(el);
     el.click(); await sleep(250); return el;
   }
   async function pSelect(sel, val) {
@@ -1884,11 +1939,16 @@
     setBusy(true, label);
     ui.msg.textContent = ""; ui.msg.classList.remove("info");
     let ok = true;
+    // show the presses of the step's action (the frame of Spatial Mapping too, once it is there)
+    const watch = setInterval(() => { try { fxListen(mapDoc()); } catch (e) { /* no frame */ } }, 200);
     try {
       await prepareStep(step);
+      fx.on = true;
+      try { fxListen(mapDoc()); } catch (e) { /* no frame */ }
       await step.auto(ctx);
       await sleep(250);
     } catch (e) { ok = false; ui.msg.classList.remove("info"); ui.msg.textContent = e.message || String(e); }
+    finally { fx.on = false; clearInterval(watch); }
     setBusy(false);
     st.doneNow = null; checkDone();
     return ok;
