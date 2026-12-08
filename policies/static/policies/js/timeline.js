@@ -48,7 +48,8 @@
   /* ------------------------------------------------------------------ data */
   App.getJSON(window.URLS.series).then((d) => {
     DATA = d.series; YEARS = d.years;
-    const sectors = G.sectorOrder.filter((s) => DATA.some((x) => x.sector === s));
+    const sectors = G.sectorOrder.filter((s) => DATA.some((x) => x.sector === s))
+      .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));   // sector chips A to Z
     const layers = G.layerOrder.filter((l) => DATA.some((x) => x.layer === l));
     const sectorChips = App.chipGroup($("sector-chips"), sectors.map((s) => ({ value: s, label: s, color: App.sectorColor(s), term: `sectors.${s}` })), (a) => { state.sectors = a; render(); });
     const layerChips = App.chipGroup($("layer-chips"), layers.map((l) => ({ value: l, label: App.layerLabel(l), color: "#0B5563", term: `layers.${l}` })), (a) => { state.layers = a; render(); });

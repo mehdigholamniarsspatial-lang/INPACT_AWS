@@ -6,7 +6,7 @@
   let DATA = [], sortKey = "sector", sortDir = 1;
 
   const opts = {
-    sector: () => G.sectorOrder.map((k) => [k, k]),
+    sector: () => [...G.sectorOrder].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" })).map((k) => [k, k]),   // A to Z
     mechanism: () => G.mechanismOrder.map((k) => [k, App.mechLabel(k)]),
     layer: () => G.layerOrder.map((k) => [k, App.layerLabel(k)]),
     source: () => Object.entries(G.sources).map(([k, v]) => [k, v.label]),
