@@ -9,7 +9,7 @@
 .panel-head-go:hover .panel-go,.panel-go:focus-visible{background:var(--teal,#0E8C8A);border-color:var(--teal,#0E8C8A);color:#fff}
 .panel-head-go:hover .panel-go i:last-child{transform:translateX(2px)}
 .panel-go:focus-visible{outline:3px solid #E8A33D;outline-offset:2px}
-@media (max-width:575px){ .panel-go span{display:none} .panel-go{padding:.18rem .4rem} }
+@media (max-width:575px){ .panel-go>span:not(.pg-halo){display:none} .panel-go{padding:.18rem .4rem} }
 
 /* Section 6 "Datasets": key figures and categories of the data catalogue */
 .ds-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;margin-bottom:.8rem}
@@ -32,3 +32,26 @@
 .panel-head-go>.panel-title,.panel-go{white-space:nowrap}
 .panel-head-go>.text-muted{min-width:14rem;text-align:right}
 @media (max-width:575px){ .panel-head-go>.panel-title{white-space:normal} .panel-head-go>.text-muted{min-width:0;text-align:left} }
+
+/* 8 Dec 2026: the "Open ..." button of each title bar is a soft rounded box with a light that travels slowly
+   round its edge, like the Guided tours button on the banner (.hs-halo, hero.css), so the way into each
+   section is easy to see. Tweak here:  --pg-halo-color  colour of the light (the banner button uses rgb(220,38,38))
+                                       --pg-halo-intensity  0-1,  --pg-halo-speed  time for one turn */
+.panel-go{--pg-halo-color:rgb(14,140,138);--pg-halo-intensity:.6;--pg-halo-speed:6s;
+  position:relative;isolation:isolate;border-radius:10px;border:1.5px solid rgba(14,140,138,.45);
+  padding:.32rem .75rem .32rem .6rem;font-size:.74rem;box-shadow:0 4px 12px rgba(11,42,69,.10);
+  transition:background .25s ease,color .25s ease,border-color .25s ease,box-shadow .25s ease}
+.panel-head-go:hover .panel-go,.panel-go:focus-visible{box-shadow:0 6px 16px rgba(11,42,69,.16)}
+.pg-halo{position:absolute;inset:-5px;border-radius:13px;pointer-events:none;z-index:-1;filter:blur(2.5px);opacity:var(--pg-halo-intensity);transition:opacity .4s ease}
+.pg-halo-ring{position:absolute;inset:0;border-radius:inherit;overflow:hidden;padding:4px;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.pg-halo-ring::before{content:"";position:absolute;left:50%;top:50%;width:max(160%,240px);aspect-ratio:1;translate:-50% -50%;
+  background:conic-gradient(from 0deg,transparent 0deg,var(--pg-halo-color) 50deg,transparent 120deg,transparent 180deg,var(--pg-halo-color) 230deg,transparent 300deg);
+  animation:pg-halo-turn var(--pg-halo-speed) linear infinite;will-change:transform}
+@keyframes pg-halo-turn{to{transform:rotate(1turn)}}
+/* hover or keyboard focus: the light stops and brightens a little */
+.panel-head-go:hover .pg-halo-ring::before,.panel-go:focus-visible .pg-halo-ring::before{animation-play-state:paused}
+.panel-head-go:hover .pg-halo,.panel-go:focus-visible .pg-halo{opacity:calc(var(--pg-halo-intensity) + .2)}
+@media (prefers-reduced-motion:reduce){ .pg-halo-ring::before{animation:none;background:var(--pg-halo-color);opacity:.5} }
+@media (max-width:575px){ .panel-go{padding:.3rem .5rem} }

@@ -166,27 +166,27 @@ INPACT_Combined/
 
 The main analytical dashboard.
 
-* **Filters and selections (sidebar):** indicator (Total GHG, CO₂, CH₄, N₂O, …),
+* **1A Filters and selections (sidebar):** indicator (Total GHG, CO₂, CH₄, N₂O, …),
   time-series mode (national inventory or **Sector Explorer**, Main Sector →
   Subsector), year range, and **Policy Interventions** checkboxes by
   jurisdiction.
-* **2A Time-Series Emissions Analysis:** observed emissions from the CSV data,
+* **1B Time-Series Emissions Analysis:** observed emissions from the CSV data,
   plus a no-policy baseline, a policy-adjusted pathway, a forecast and a 95%
   confidence band. These are computed from the observed values by the model in
   `index.html`. Policy guide-lines are annotated on the chart.
-* **2B Spatial Environmental Mapping:** Esri World Imagery satellite base map
+* **2 Spatial Environmental Mapping:** Esri World Imagery satellite base map
   (no API key needed; needs an internet connection). EPA MapEIre gridded
   emission layers are chosen with cascading **Year → Sector → Pollutant**
   dropdowns, with pollutants grouped by type and empty layers marked *no data*.
   The active layer gets a title card (pollutant, sector, year, unit) and a
   colour-bar legend with its unit and source; an opacity slider sits in the
   selector bar. The station markers are illustrative placeholders.
-* **3 Policy Intelligence Panel:** details of the selected roadmap policy. The
+* **3A Policy Intelligence Panel:** details of the selected roadmap policy. The
   **Open its profile in the Policy Timeline** button goes straight to the
   matching policy in the Policy Timeline tab. Matching is by name. When there
   is no match, the button reads *Explore all policies in the Policy Timeline*
   and opens its Timeline view.
-* **4 Climate Policy Roadmap, 1992 → 2050:** click a node to inspect it. The
+* **3B Climate Policy Roadmap, 1992 → 2050:** click a node to inspect it. The
   **Detailed timeline** link opens the Policy Timeline's year-by-year view.
 
 ### MapEIre layers

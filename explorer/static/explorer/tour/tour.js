@@ -184,7 +184,7 @@
         text: `<p><b>Spatial Mapping</b> is the dashboard&rsquo;s map workspace. It places gridded emission estimates for Ireland on a satellite base map, so you can see <b>where</b> emissions occur and <b>how they change</b> over time.</p>`,
         target: menuItem("mapping"), place: menuSide,
         prepare: menuPrep,
-        task: "Click the title of panel 2B, Spatial Environmental Mapping (or Spatial Mapping in the menu).",
+        task: "Click the title of panel 2, Spatial Environmental Mapping (or Spatial Mapping in the menu).",
         done: () => tabActive("mapping"),
         auto: async () => { await ensureMapping(); }
       },
@@ -524,7 +524,7 @@
         text: `<p><b>Spatial Mapping</b> is the dashboard&rsquo;s map workspace, where gridded emission estimates for Ireland are drawn on a satellite base map. Both of its analyses, Time series and Compare, start here.</p>`,
         target: menuItem("mapping"), place: menuSide,
         prepare: menuPrep,
-        task: "Click the title of panel 2B, Spatial Environmental Mapping (or Spatial Mapping in the menu).",
+        task: "Click the title of panel 2, Spatial Environmental Mapping (or Spatial Mapping in the menu).",
         done: () => tabActive("mapping"),
         auto: async () => { await ensureMapping(); }
       },
@@ -858,10 +858,10 @@
                <p>This tour takes you through the main page, the <b>Explorer Dashboard</b>, one panel at a time:</p>
                <ul class="gt-outline">
                  <li><i class="bi bi-check2-circle"></i>The header</li>
-                 <li><i class="bi bi-check2-circle"></i>Panel 1: filters for the emissions chart</li>
-                 <li><i class="bi bi-check2-circle"></i>Panels 2A and 2B: emissions over time and on the map</li>
-                 <li><i class="bi bi-check2-circle"></i>Panels 3 and 4: the policies and the roadmap to 2050</li>
-                 <li><i class="bi bi-check2-circle"></i>Panel 5, the research team and panel 6: feedback, people and data</li>
+                 <li><i class="bi bi-check2-circle"></i>Panel 1A: filters for the emissions chart</li>
+                 <li><i class="bi bi-check2-circle"></i>Panels 1B and 2: emissions over time and on the map</li>
+                 <li><i class="bi bi-check2-circle"></i>Panels 3A and 3B: the policies and the roadmap to 2050</li>
+                 <li><i class="bi bi-check2-circle"></i>Panels 4, 5 and 6: feedback, the research team and the data</li>
                  <li><i class="bi bi-check2-circle"></i>The User Guide, for more detail on every section</li>
                  <li><i class="bi bi-check2-circle"></i>Opening each section, and coming back here</li>
                </ul>`,
@@ -878,10 +878,10 @@
         prepare: exTop
       },
       {
-        id: "view", phase: "Panel 1 · Filters", where: "page", tab: "explorer",
-        title: "Panel 1 · Choose the emission series",
+        id: "view", phase: "Panel 1A · Filters", where: "page", tab: "explorer",
+        title: "Panel 1A · Choose the emission series",
         summary: "Inventory Dataset shows national totals by gas; Sector Explorer narrows the chart to one gas and one sector. Choose Sector Explorer, CO₂ and Energy Industries.",
-        text: `<p><b>Filters &amp; Selections</b> drive the emissions chart of panel 2A. <b>Time-Series View</b> sets what it shows:</p>
+        text: `<p><b>Filters &amp; Selections</b> drive the emissions chart of panel 1B. <b>Time-Series View</b> sets what it shows:</p>
                <ul><li><b>Inventory Dataset</b>: Ireland&rsquo;s national total for each gas.</li>
                    <li><b>Sector Explorer</b>: one gas for one sector or subsector, to see where emissions come from.</li></ul>
                <p>Select <b>Sector Explorer</b>, then <b>CO&#8322;</b> and the main sector <b>Energy Industries</b>.</p>`,
@@ -892,8 +892,8 @@
         auto: async () => { await radio("modeSector"); await pSelect("#secGas", "CO₂"); await pSelect("#secMain", "Energy Industries"); }
       },
       {
-        id: "indicator", phase: "Panel 1 · Filters", where: "page", tab: "explorer",
-        title: "Panel 1 · Choose a gas for the national total",
+        id: "indicator", phase: "Panel 1A · Filters", where: "page", tab: "explorer",
+        title: "Panel 1A · Choose a gas for the national total",
         summary: "Back in Inventory Dataset, the Indicator Selector picks the gas: the total of all greenhouse gases, or one gas or group. Choose CH₄.",
         text: `<p>Go back to <b>Inventory Dataset</b>. The <b>Indicator Selector</b> then picks the gas of the national series: <b>Total GHG</b>, a single gas (CO&#8322;, CH&#8324;, N&#8322;O) or the fluorinated gases.</p>
                <p>Choose <b>CH&#8324;</b>, methane: the chart redraws for the new gas.</p>`,
@@ -903,8 +903,8 @@
         auto: async () => { await radio("modeInventory"); await radio("indCH4"); }
       },
       {
-        id: "years", phase: "Panel 1 · Filters", where: "page", tab: "explorer",
-        title: "Panel 1 · Set the years",
+        id: "years", phase: "Panel 1A · Filters", where: "page", tab: "explorer",
+        title: "Panel 1A · Set the years",
         summary: "Drag the two handles of Year Range to set the window of the chart, here 2009 to 2030.",
         text: `<p><b>Year Range</b> sets the window of the chart, from the first inventory year (1990) to 2050, Ireland&rsquo;s climate-neutrality date.</p>
                <p>Drag the handles to show <b>2009 to 2030</b>: the years since the EU&rsquo;s first binding national targets, up to the 2030 targets.</p>`,
@@ -914,21 +914,21 @@
         auto: () => setYears(2009, 2030)
       },
       {
-        id: "policies", phase: "Panel 1 · Filters", where: "page", tab: "explorer",
-        title: "Panel 1 · Show policies by level",
+        id: "policies", phase: "Panel 1A · Filters", where: "page", tab: "explorer",
+        title: "Panel 1A · Show policies by level",
         summary: "Policy Interventions draws policy lines on the chart, grouped as International, EU and National. Switch off International and EU to keep national policies only.",
         text: `<p><b>Policy Interventions</b> draws each policy as a labelled line on the chart, coloured by its level: <b>International</b>, <b>EU</b> and <b>National</b>. The numbers give how many policies each group holds.</p>
-               <p>Switch off <b>International</b> and <b>EU</b> to keep only Ireland&rsquo;s own policies. The matching nodes of the roadmap (panel 4) fade too.</p>`,
+               <p>Switch off <b>International</b> and <b>EU</b> to keep only Ireland&rsquo;s own policies. The matching nodes of the roadmap (panel 3B) fade too.</p>`,
         target: exBlock(3), place: "right",
         task: "Switch off International and EU.",
         done: () => { const a = polCb("intl"), b = polCb("eu"), n = polCb("natl"); return !!a && !a.checked && !b.checked && n.checked; },
         auto: async () => { await setPol("intl", false); await setPol("eu", false); await setPol("natl", true); }
       },
       {
-        id: "chart", phase: "Panel 2A · Emissions over time", where: "page", tab: "explorer",
-        title: "Panel 2A · Emissions over time",
+        id: "chart", phase: "Panel 1B · Emissions over time", where: "page", tab: "explorer",
+        title: "Panel 1B · Emissions over time",
         summary: "The national series with its policy lines and four headline figures from an interrupted time-series model; the title bar opens Trend Analysis.",
-        text: `<p>Panel 2A plots the series you chose, with the policy lines on top. Zoom with the buttons in the corner.</p>
+        text: `<p>Panel 1B plots the series you chose, with the policy lines on top. Zoom with the buttons in the corner.</p>
                <p>The four figures below test the policies statistically (an <b>interrupted time-series</b> model): the change against the pre-policy trajectory, the emissions avoided, the change in trend and the confidence in the result.</p>
                <p>For a deeper analysis, press <b>Open Trend Analysis</b> in the panel&rsquo;s title bar.</p>`,
         target: exPanel("Emissions analysis"), place: "right",
@@ -937,20 +937,20 @@
         auto: async () => { await openHead("Emissions analysis"); await ensureTrend(); }
       },
       {
-        id: "trend", phase: "Panel 2A · Emissions over time", where: "page", tab: "trend",
+        id: "trend", phase: "Panel 1B · Emissions over time", where: "page", tab: "trend",
         title: "Trend Analysis at a glance",
         summary: "Trend Analysis fits trends to one gas and sector, finds the years where they break, and overlays the policies in force.",
         text: `<p><b>Trend Analysis</b> takes one gas and one sector at a time. It fits statistical trends, finds the <b>breakpoints</b> where the trend changed, and draws the policies in force beside them, with full statistics and exports.</p>
                <p>It has its own guided tour, which you can take after this one.</p>`,
         target: ".trend-shell", place: "left"
       },
-      homeStep("home1", "Panel 2A · Emissions over time",
+      homeStep("home1", "Panel 1B · Emissions over time",
         `<p>Once a section is open, the menu sits on the <b>left side</b> of the page. <b>Explorer Dashboard</b>, at its top, always brings you back to the main page.</p>`),
       {
-        id: "map", phase: "Panel 2B · Emissions on the map", where: "page", tab: "explorer",
-        title: "Panel 2B · Emissions on the map",
-        summary: "Panel 2B maps where emissions occur, from three datasets (MapEIre, EDGAR, the Inverse model), with the atmospheric monitoring stations. Show EDGAR methane from agriculture, 2022.",
-        text: `<p>Panel 2B shows <b>where</b> emissions occur, on a satellite map of Ireland, from three independent datasets: the EPA&rsquo;s <b>MapEIre</b> inventory map, the European Commission&rsquo;s <b>EDGAR</b> and the <b>Inverse model</b>, derived from atmospheric measurements.</p>
+        id: "map", phase: "Panel 2 · Emissions on the map", where: "page", tab: "explorer",
+        title: "Panel 2 · Emissions on the map",
+        summary: "Panel 2 maps where emissions occur, from three datasets (MapEIre, EDGAR, the Inverse model), with the atmospheric monitoring stations. Show EDGAR methane from agriculture, 2022.",
+        text: `<p>Panel 2 shows <b>where</b> emissions occur, on a satellite map of Ireland, from three independent datasets: the EPA&rsquo;s <b>MapEIre</b> inventory map, the European Commission&rsquo;s <b>EDGAR</b> and the <b>Inverse model</b>, derived from atmospheric measurements.</p>
                <p>Choose <b>EDGAR</b>, gas <b>CH&#8324;</b>, sector <b>Agriculture</b> and year <b>2022</b>, then set the opacity to <b>40%</b> to see the land beneath.</p>`,
         tip: `Tick <b>Atmospheric GHG monitoring stations</b> to show the stations that measure the air, Mace Head among them.`,
         target: exPanel("Spatial environmental mapping"), place: "left",
@@ -963,16 +963,16 @@
         }
       },
       {
-        id: "openmap", phase: "Panel 2B · Emissions on the map", where: "page", tab: "explorer",
+        id: "openmap", phase: "Panel 2 · Emissions on the map", where: "page", tab: "explorer",
         title: "Open Spatial Mapping",
-        text: `<p>The full map workspace adds analysis tools to the map. Press <b>Open Spatial Mapping</b> in the title bar of panel 2B.</p>`,
+        text: `<p>The full map workspace adds analysis tools to the map. Press <b>Open Spatial Mapping</b> in the title bar of panel 2.</p>`,
         target: exHead("Spatial environmental mapping"), place: "bottom",
         task: "Press Open Spatial Mapping.",
         done: () => tabActive("mapping"),
         auto: async () => { await ensureMapping(); }
       },
       {
-        id: "mapping", phase: "Panel 2B · Emissions on the map", where: "page",
+        id: "mapping", phase: "Panel 2 · Emissions on the map", where: "page",
         title: "Spatial Mapping at a glance",
         summary: "The map workspace: Raster Layer maps with Time series and Compare analyses, and Air Quality, with street-level air pollution and health facility locations.",
         text: `<p><b>Spatial Mapping</b> is the full map workspace:</p>
@@ -982,11 +982,11 @@
         target: "#smFrame", place: "right",
         prepare: async () => { await ensureMapping(); }
       },
-      homeStep("home2", "Panel 2B · Emissions on the map",
-        `<p>Return to the main page with <b>Explorer Dashboard</b>. The map you chose in panel 2B is still there.</p>`),
+      homeStep("home2", "Panel 2 · Emissions on the map",
+        `<p>Return to the main page with <b>Explorer Dashboard</b>. The map you chose in panel 2 is still there.</p>`),
       {
-        id: "roadmap", phase: "Panels 3 and 4 · Policies", where: "page", tab: "explorer",
-        title: "Panel 4 · The climate policy roadmap",
+        id: "roadmap", phase: "Panels 3A and 3B · Policies", where: "page", tab: "explorer",
+        title: "Panel 3B · The climate policy roadmap",
         summary: "Every major climate policy from the UNFCCC (1992) to climate neutrality (2050), coloured by level. Click a node to inspect it: here the EU Emissions Trading System (2003).",
         text: `<p>The <b>roadmap</b> places Ireland&rsquo;s climate policy on one line, from the <b>UN Framework Convention</b> of 1992 to a <b>climate-neutral Ireland</b> in 2050, coloured by level: international, EU, national and targets.</p>
                <p>Click the node <b>2003 EU Emissions Trading System</b>, the EU carbon market.</p>`,
@@ -997,19 +997,19 @@
         auto: pickEts
       },
       {
-        id: "intel", phase: "Panels 3 and 4 · Policies", where: "page", tab: "explorer",
-        title: "Panel 3 · Policy intelligence",
+        id: "intel", phase: "Panels 3A and 3B · Policies", where: "page", tab: "explorer",
+        title: "Panel 3A · Policy intelligence",
         summary: "The policy chosen on the roadmap, in brief: year, level, lead body, intended effect and a short summary, with a link to its full profile in the Policy Timeline.",
         text: `<p><b>Policy Intelligence</b> now describes the policy you chose: its year, level and lead body, its intended effect on emissions and a short summary of what it did.</p>
                <p>Press <b>Open its profile in the Policy Timeline</b> to see the policy in full.</p>`,
-        tip: `Panels 3 and 4 work together: the roadmap chooses the policy, this panel explains it.`,
+        tip: `Panels 3A and 3B work together: the roadmap chooses the policy, this panel explains it.`,
         target: exPanel("Policy intelligence"), place: "right",
         task: "Press Open its profile in the Policy Timeline.",
         done: () => tabActive("policy"),
         auto: openEts
       },
       {
-        id: "timeline", phase: "Panels 3 and 4 · Policies", where: "page",
+        id: "timeline", phase: "Panels 3A and 3B · Policies", where: "page",
         title: "The Policy Timeline at a glance",
         summary: "Each policy's profile: overview, timeline, instruments, related policies, OECD policy scores, air-quality links and methods.",
         text: `<p>The <b>Policy Timeline</b> holds a profile for every policy. Its tabs cover the <b>Overview</b>, the <b>Timeline</b> of its stages, its <b>Instruments</b>, the related <b>Policies</b>, its <b>OECD scores</b> for stringency, the links to <b>Air quality</b>, and the <b>Methods</b> behind the figures.</p>
@@ -1017,11 +1017,11 @@
         target: "#tab-policy", place: "right",
         prepare: async () => { await openEts(); await waitFor(() => { const l = document.getElementById("ptLoading"); return !l || l.hidden; }, 15000); }
       },
-      homeStep("home3", "Panels 3 and 4 · Policies",
+      homeStep("home3", "Panels 3A and 3B · Policies",
         `<p>Return to the main page with <b>Explorer Dashboard</b>.</p>`),
       {
-        id: "feedback", phase: "Panel 5 · Have your say", where: "page", tab: "explorer",
-        title: "Panel 5 · Public participation",
+        id: "feedback", phase: "Panel 4 · Have your say", where: "page", tab: "explorer",
+        title: "Panel 4 · Public participation",
         summary: "An anonymous research consultation (5 to 8 minutes) on how effective Ireland's climate policies have been. It is being finalised and will open to the public soon.",
         text: `<p>INPACT will ask people how effective they think Ireland&rsquo;s climate policies have been, and compare their views with the evidence. The consultation takes <b>5 to 8 minutes</b>, is <b>anonymous</b> and is used for research only.</p>
                <p><b>Open Feedback</b> in the title bar will take you to it.</p>`,
@@ -1030,7 +1030,7 @@
       },
       {
         id: "team", phase: "The people and the data", where: "page", tab: "explorer",
-        title: "The research team",
+        title: "Panel 5 · The research team",
         summary: "The researchers behind INPACT, at the University of Galway, with their partners; the title bar opens About INPACT.",
         text: `<p>INPACT is developed by researchers at the <b>University of Galway</b>, led by the Centre for Climate and Air Pollution Studies with its partners. Each card links to the researcher&rsquo;s profile.</p>
                <p>Press <b>Open About INPACT</b> to read about the project.</p>`,
@@ -1214,7 +1214,7 @@
         text: `<p><b>Trend Analysis</b> fits statistical trends to Ireland&rsquo;s national greenhouse gas inventory, one gas and one sector at a time. Every calculation runs in your browser, so the chart, the headline figures and the statistics update as soon as you change anything.</p>`,
         target: menuItem("trend"), place: menuSide,
         prepare: menuPrep,
-        task: "Click the title of panel 2A, Time-Series Emissions Analysis (or Trend Analysis in the menu).",
+        task: "Click the title of panel 1B, Time-Series Emissions Analysis (or Trend Analysis in the menu).",
         done: () => tabActive("trend"),
         auto: ensureTrend
       },

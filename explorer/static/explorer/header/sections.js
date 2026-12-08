@@ -3,17 +3,20 @@
    section of the dashboard (27 Nov 2026; replaces the menu cards on the
    banner). sections.css styles them.
 
-     2A Time-Series Emissions Analysis   -> Trend Analysis
-     2B Spatial Environmental Mapping    -> Spatial Mapping
-     3  Policy Intelligence Panel        -> Policy Timeline
-     4  Climate Policy Roadmap           -> Policy Timeline
-     5  Public Participation             -> Feedback
-        Research Team                    -> About INPACT
+     1B Time-Series Emissions Analysis   -> Trend Analysis
+     2  Spatial Environmental Mapping    -> Spatial Mapping
+     3A Policy Intelligence Panel        -> Policy Timeline
+     3B Climate Policy Roadmap           -> Policy Timeline
+     4  Public Participation             -> Feedback
+     5  Research Team                    -> About INPACT
      6  Datasets                         -> Datasets
+   (renumbered 8 Dec 2026; 1A is the Filters & Selections sidebar)
 
    A click anywhere on the title bar opens the section, except on the bar's
    own controls (zoom buttons, "New window", "Detailed timeline"); each bar
-   also gets a labelled button for the keyboard and screen readers.
+   also gets a labelled button for the keyboard and screen readers, framed
+   by a rounded box with a soft travelling light, like the Guided tours
+   button on the banner (.pg-halo, sections.css).
    Section 6 is filled here with a summary of the data catalogue (its key
    figures and categories, read from the Datasets tab).
    ===================================================================== */
@@ -49,7 +52,7 @@
     btn.type = "button";
     btn.className = "panel-go";
     btn.setAttribute("aria-label", `Open ${name}`);
-    btn.innerHTML = `<i class="bi ${icon}" aria-hidden="true"></i><span>Open ${name}</span><i class="bi bi-arrow-right-short" aria-hidden="true"></i>`;
+    btn.innerHTML = `<span class="pg-halo" aria-hidden="true"><span class="pg-halo-ring"></span></span><i class="bi ${icon}" aria-hidden="true"></i><span>Open ${name}</span><i class="bi bi-arrow-right-short" aria-hidden="true"></i>`;
     const title = head.querySelector(".panel-title");
     (title ? title : head.lastChild).after(btn);
     head.addEventListener("click", e => {
