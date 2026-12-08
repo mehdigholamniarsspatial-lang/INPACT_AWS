@@ -18,5 +18,9 @@ statsmodels>=0.14
 # --- Policy Timeline tab (Ireland Climate Policy Timeline app, /policy/) ---
 pandas>=2.0
 
+# --- Hidden /publication/agriculture_policy/ paper dashboard (Plotly Dash; publication/mount.py) ---
+dash==4.4.1
+plotly>=6.3,<8
+
 # --- AWS Lightsail: production WSGI server (behind nginx) ---
 gunicorn>=22,<24
