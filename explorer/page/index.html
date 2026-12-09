@@ -2392,7 +2392,11 @@ html.map-standalone.ms-ts.ms-side-hidden #mapPanel{grid-template-columns:0 minma
 .ts-layout select{height:27px;border:1px solid var(--teal);border-radius:7px;background:#fff;color:var(--navy);font-family:inherit;font-size:.72rem;font-weight:700;padding:0 .35rem;cursor:pointer}
 .ts-layout select:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
 .ts-layout-msg{font-size:.7rem;color:var(--text-muted);flex-basis:100%;text-align:right}
-.ts-layout select#tsMapSrc{max-width:16rem}
+.ts-layout select#tsMapSrc{max-width:20rem}
+.ts-srcrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.3rem .7rem;margin:-.15rem 0 .55rem;
+  padding:.35rem .55rem;border:1px solid #CFE8E6;border-radius:8px;background:#F4FBFA}
+.ts-srcrow[hidden]{display:none}
+.ts-srcrow-note{font-size:.68rem;color:var(--text-muted)}
 /* Animation box (time series, under "Include map") */
 .ts-anim{margin:.45rem 0 .35rem;border:1px solid #CFE8E6;border-radius:9px;background:#F4FBFA}
 .ts-anim.off .ts-anim-head{color:#7A8896}
@@ -3768,6 +3772,13 @@ a.ug-go.alt:hover{color:var(--navy)}
                     <button type="button" class="csv" id="tsCsv" title="Download the values as CSV" aria-label="Download the values as CSV" disabled><i class="bi bi-filetype-csv"></i></button>
                   </div>
                 </div>
+                <!-- Map series (9 Dec 2026): ONE choice for the map image, the grid and the animation; shown when the
+                     plot holds two or more layers. Choosing a layer puts it on the map. -->
+                <div class="ts-srcrow" id="tsMapSrcBox" hidden>
+                  <label class="ts-layout" title="The layer of the plot shown on the map: used by Include map (current map or grid) and by the Animation">Map series
+                    <select id="tsMapSrc"></select></label>
+                  <span class="ts-srcrow-note">used by the map image and the animation</span>
+                </div>
                 <!-- "Include map" options: the map shown now, or one map per time step in a grid -->
                 <div class="ts-mapopts" id="tsMapOpts" hidden>
                   <span class="cmp-mode-lbl" id="tsMapModeLbl">Map in the image</span>
@@ -3775,8 +3786,6 @@ a.ug-go.alt:hover{color:var(--navy)}
                     <button type="button" role="radio" aria-checked="true" data-mode="current" title="The map shown on the left, as it is now"><i class="bi bi-map"></i> Current Map</button>
                     <button type="button" role="radio" aria-checked="false" data-mode="grid" title="One map per time step, in a grid with one shared legend"><i class="bi bi-grid-3x3-gap"></i> Time Series Grid</button>
                   </div>
-                  <label class="ts-layout" id="tsMapSrcBox" hidden title="The layer of the plot whose maps fill the grid">Map series
-                    <select id="tsMapSrc" aria-describedby="tsLayoutMsg"></select></label>
                   <label class="ts-layout ts-statsbox" id="tsStatsBox" hidden
                     title="Add a last panel with each map's year, maximum, mean, minimum, median and standard deviation">
                     <input type="checkbox" id="tsGridStats" checked>Statistics table</label>
@@ -3791,14 +3800,12 @@ a.ug-go.alt:hover{color:var(--navy)}
                     <i class="bi bi-chevron-down ts-anim-chev" aria-hidden="true"></i></button>
                   <div class="ts-anim-body" id="tsAnimBody" hidden>
                     <div class="ts-anim-row">
-                      <label class="ts-layout" title="The layer of the plot whose maps are animated (one series)">Map series
-                        <select id="tsAnimSrc" aria-describedby="tsAnimMsg"></select></label>
                       <label class="ts-layout" title="How long each time step stays on screen, on the map and in the GIF">Time per frame
                         <input type="number" id="tsAnimSec" min="0.3" max="10" step="0.1" value="2" inputmode="decimal"> s</label>
                       <label class="ts-layout ts-statsbox" title="Start again after the last time step; untick to stop on the last one">
                         <input type="checkbox" id="tsAnimLoop" checked>Loop</label>
                     </div>
-                    <p class="ts-anim-note">The map keeps its settings from <b>Map style</b> (palette, opacity, value range) for every time step; the red dot on the graph follows the map.</p>
+                    <p class="ts-anim-note">It animates the <b>Map series</b> chosen above (the layer on the map). The map keeps its settings from <b>Map style</b> (palette, opacity, value range) for every time step; the red dot on the graph follows the map.</p>
                     <div class="ts-anim-btns">
                       <button type="button" class="ts-anim-run" id="tsAnimRun" disabled><i class="bi bi-play-fill"></i>Run</button>
                       <button type="button" id="tsAnimStop" disabled><i class="bi bi-stop-fill"></i>Stop</button>
@@ -5434,8 +5441,8 @@ a.ug-go.alt:hover{color:var(--navy)}
               <p>When several layers are overlaid on the graph, only one of them is drawn on the base map at a time, and that map is the one used in the exported image. Choose it in any of three places:</p>
               <ol class="ug-list">
                 <li><b>Layers in the plot</b> (below the graph): press <b><i class="bi bi-map"></i> Show on map</b> on the layer you want. The layer on the map is marked with a teal <b><i class="bi bi-check2"></i> On map</b> button and a teal outline.</li>
-                <li><b>Map series</b> (in the <em>Include map</em> options, when <b>Time Series Grid</b> is selected): choose the layer in the list; the one on the map is marked &ldquo;(on the map)&rdquo;.</li>
-                <li><b>Map series</b> of the <b>Animation</b> box (topic 11): choose the layer and press <b>Run</b> or <b>Animated GIF</b>; the layer is put on the map first if it is not there yet.</li>
+                <li><b>Map series</b> (the row at the top of the graph, shown when the plot holds two or more layers): choose the layer in the list and it is put on the map; the one on the map is marked &ldquo;(on the map)&rdquo;. The same choice is used by the map image, the grid and the <b>Animation</b>.</li>
+                <li>The <b>Animation</b> box (topic 11) plays the layer chosen in <b>Map series</b>: press <b>Run</b> or <b>Animated GIF</b>.</li>
               </ol>
               <p>In each case, the dashboard then:</p>
               <ul class="ug-list">
@@ -5468,13 +5475,13 @@ a.ug-go.alt:hover{color:var(--navy)}
               </ul>
               <div class="ug-chips" role="group" aria-label="Include map options">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="The map on the base map, exactly as it is now (layer, Map style and area), next to the graph. A red dot on the graph marks the map&rsquo;s year or month."><i class="bi bi-map"></i>Current Map</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="One map per time step of the chosen layer (every year, or every month of the map&rsquo;s year for EDGAR monthly), in a grid with one shared colour scale. Three options appear: <b>Map series</b> (step 8), <b>Statistics table</b> (step 10) and <b>Panel layout</b>."><i class="bi bi-grid-3x3-gap"></i>Time Series Grid</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="One map per time step of the chosen layer (every year, or every month of the map&rsquo;s year for EDGAR monthly), in a grid with one shared colour scale. Two options appear: <b>Statistics table</b> (step 10) and <b>Panel layout</b>; the maps are those of the <b>Map series</b> chosen at the top of the graph (step 8)."><i class="bi bi-grid-3x3-gap"></i>Time Series Grid</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select an option above.</div>
               <p>For a <b>Time Series Grid</b>:</p>
               <ol class="ug-list">
                 <li>Select <b>Time Series Grid</b> under <em>Map in the image</em>.</li>
-                <li>If the plot has two or more layers, choose the <b>Map series</b> (step 8) and adjust its <b>Map style</b>.</li>
+                <li>If the plot has two or more layers, choose the <b>Map series</b> at the top of the graph (step 8) and adjust its <b>Map style</b>.</li>
                 <li>Leave <b>Statistics table</b> ticked to add the statistics panel (step 10), or untick it for maps only.</li>
                 <li>Choose a <b>Panel layout</b> (rows &times; columns). Only layouts with enough panels for every map (plus the table) and no empty row or column are offered; the line below the options summarises the result, for example &ldquo;9 annual maps (2016&ndash;2024) &rarr; 3 &times; 4 grid, 12 panels &middot; statistics table in the last 3 panels&rdquo;.</li>
                 <li>Press the image button (it reads <b>JPG</b> when a map is included).</li>
@@ -5538,7 +5545,7 @@ a.ug-go.alt:hover{color:var(--navy)}
             <div class="ug-step-body" id="ugM11">
               <p>The <b>Animation</b> box sits in the graph panel, just below <b>Include map</b> (and its options, when they are open). Click its title to open it. It needs at least one layer in the plot. Tap a control to see what it does:</p>
               <div class="ug-chips" role="group" aria-label="Animation controls">
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="The layer of the plot whose maps are animated. Exactly one series is animated at a time: the list holds every layer in the plot and starts on the one shown on the map, marked &ldquo;(on the map)&rdquo;. A layer that is not on the map yet is put there when you press Run or Animated GIF."><i class="bi bi-stack"></i>Map series</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="The layer that is animated: the one chosen in the Map series row at the top of the graph (shown when the plot holds two or more layers), the same choice as for the map image. Exactly one series is animated at a time; a layer that is not on the map yet is put there when you choose it."><i class="bi bi-stack"></i>Map series</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="How long each time step stays on screen, from 0.3 to 10 seconds; <b>2 seconds</b> by default. The same time is used on the map and in the downloaded GIF, and the dashboard remembers it in this browser."><i class="bi bi-stopwatch"></i>Time per frame</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Ticked (the default): after the last time step the animation starts again from the first, until you press Stop. Unticked: it stops on the last time step and that map stays on the base map."><i class="bi bi-arrow-repeat"></i>Loop</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Plays the series on the base map: the year (or month) changes frame by frame, a badge at the top of the map shows it with a progress bar, and the red dot on the graph moves to the same time. The line under the buttons counts the frames, for example &ldquo;2008 (9 of 25 annual maps)&rdquo;."><i class="bi bi-play-fill"></i>Run</button>
@@ -5549,7 +5556,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               <p><b>To play and save an animation:</b></p>
               <ol class="ug-list">
                 <li>Add the layer to the plot (topic 4), then open <b>Animation</b> below <b>Include map</b>.</li>
-                <li>Choose the <b>Map series</b> if the plot holds more than one layer.</li>
+                <li>If the plot holds more than one layer, choose the <b>Map series</b> at the top of the graph: the animation uses it.</li>
                 <li>Adjust its <b>Map style</b> in the left panel (topic 5): palette, reverse, value filter and opacity.</li>
                 <li>Set the <b>Time per frame</b> and tick or untick <b>Loop</b>.</li>
                 <li>Press <b>Run</b> to watch it on the map; press <b>Stop</b> to end it.</li>
@@ -6566,7 +6573,7 @@ a.ug-go.alt:hover{color:var(--navy)}
 <script src="/static/explorer/trend/plot-style.js?v=20261128e"></script>
 <script src="/static/explorer/trend/trend-chart.js?v=20261209g"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
-<script src="/static/explorer/tour/tour.js?v=20261209e" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261209f" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261209a" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261209a" defer></script>
@@ -10677,6 +10684,7 @@ if (MAP_STANDALONE) (function mapWindow(){
           : "Download the map and the graph as one JPEG image";
       }
       syncMapOpts();
+      renderSrc();                                                     // the Map series row, with or without Include map
       syncAnim();
     }
 
@@ -10755,7 +10763,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         setOpen(steps[2], false); setOpen(steps[3], true);
         steps[3].scrollIntoView({ behavior: "smooth", block: "nearest" });
         steps[3].classList.remove("ms-flash"); void steps[3].offsetWidth; steps[3].classList.add("ms-flash");
-        if (withMap() && mapMode.value === "grid") srcSel.value = String(l.id);
+        srcSel.value = String(l.id);
         setMsg(`${l.short} is on the map. Adjust it in Map style; the image uses these settings.`);
       } catch (err) {
         setMsg(`The layer could not be shown on the map: ${err.message}`, true);
@@ -10767,9 +10775,12 @@ if (MAP_STANDALONE) (function mapWindow(){
       const left = exportQuery(), q = layerQuery(l);
       return !cmp.result && left.get("dataset") === q.get("dataset") && SRC_KEYS[q.get("dataset")].every(k => left.get(k) === q.get(k));
     }
+    // The Map series (one choice for the image, the grid and the animation) follows the map: the layer being
+    // put on the map, else the plot layer the map shows, else the one picked last, else the first
     function gridLayer(){
       const ls = srcLayers();
-      return ls.find(l => String(l.id) === srcSel.value) || ls.find(sameAsMap) || ls[0] || null;
+      return ls.find(l => l.id === st.mapping) || ls.find(l => mapCard() && sameAsMap(l))
+          || ls.find(l => String(l.id) === srcSel.value) || ls[0] || null;
     }
     // The grid's query: the chosen layer, with the colours of step 3 "Map style"; the value-range filter
     // only when the layer is the one on the map (the slider's values belong to that layer)
@@ -10784,9 +10795,10 @@ if (MAP_STANDALONE) (function mapWindow(){
     }
     function renderSrc(){
       const ls = srcLayers(), cur = gridLayer();
-      srcBox.hidden = mapMode.value !== "grid" || ls.length < 2;      // one layer: nothing to choose
-      srcSel.innerHTML = ls.map(l => `<option value="${l.id}">${esc(l.short)} — ${esc(DS_LABEL[l.def.dataset])}${sameAsMap(l) ? " (on the map)" : ""}</option>`).join("");
+      srcBox.hidden = ls.length < 2;                                   // one layer: nothing to choose
+      srcSel.innerHTML = ls.map(l => `<option value="${l.id}">${esc(l.short)} — ${esc(DS_LABEL[l.def.dataset])}${mapCard() && sameAsMap(l) ? " (on the map)" : ""}</option>`).join("");
       if (cur) srcSel.value = String(cur.id);
+      srcSel.disabled = !ls.length || !!(anim && (anim.running || anim.busy)) || !!st.mapping;
     }
     const stepsQuery = () => { const q = gridQuery(); ["palette", "div_palette", "reverse", "rlo", "rhi", "rinv", "conf", "bg"].forEach(k => q.delete(k)); return q; };
     function loadSteps(){
@@ -10868,10 +10880,11 @@ if (MAP_STANDALONE) (function mapWindow(){
       if (next === "grid" && gridModeBtn.disabled) return;
       setMapMode(next, true);
     });
-    srcSel.addEventListener("change", () => {
+    srcSel.addEventListener("change", () => {                          // one choice: the image, the grid and the animation
       mapMode.layout = layoutSel.value;
-      const l = gridLayer();
-      if (l && !sameAsMap(l)) showOnMap(l); else syncMapOpts();
+      const l = srcLayers().find(x => String(x.id) === srcSel.value);          // the layer just picked
+      if (l && !(mapCard() && sameAsMap(l))) showOnMap(l); else { syncMapOpts(); renderSrc(); }
+      syncAnim();
     });
     statsCb.addEventListener("change", () => {
       try { localStorage.setItem("inpact.tsGridStats", statsCb.checked ? "1" : "0"); } catch (e) {}
@@ -11048,25 +11061,23 @@ if (MAP_STANDALONE) (function mapWindow(){
     // the map's year (or month) every "time per frame" seconds; the map keeps the style of step 3 "Map style"
     // (palette, opacity and value range carry over to every step: range pinned) and the graph's red dot follows.
     // Animated GIF: the same image as the map + graph JPG (map 60%, graph and details 40%), one frame per step.
-    var animEl = { box: $("tsAnim"), head: $("tsAnimToggle"), body: $("tsAnimBody"), sum: $("tsAnimSum"), src: $("tsAnimSrc"),
+    var animEl = { box: $("tsAnim"), head: $("tsAnimToggle"), body: $("tsAnimBody"), sum: $("tsAnimSum"), src: $("tsMapSrc"),
                      sec: $("tsAnimSec"), loop: $("tsAnimLoop"), run: $("tsAnimRun"), stop: $("tsAnimStop"), gif: $("tsAnimGif"),
                      bar: $("tsAnimBar"), msg: $("tsAnimMsg") };
-    var anim = { token: 0, running: false, busy: false, mt: null, info: null, restore: null, badge: null, pick: "" };
+    var anim = { token: 0, running: false, busy: false, mt: null, info: null, restore: null, badge: null };
     try { const s0 = parseFloat(localStorage.getItem("inpact.tsAnimSec")); if (s0 >= 0.3 && s0 <= 10) animEl.sec.value = String(s0); } catch (e) {}
     const animSec = () => { const s = parseFloat(animEl.sec.value); return Number.isFinite(s) ? Math.min(10, Math.max(0.3, s)) : 2; };
     const animMsg = (t, warn) => { animEl.msg.textContent = t || ""; animEl.msg.classList.toggle("warn", !!warn); };
     const animSleep = ms => new Promise(r => setTimeout(r, ms));
     function animLayer(){
       const ls = srcLayers();
-      return ls.find(l => String(l.id) === (animEl.src.value || anim.pick)) || ls.find(l => mapCard() && sameAsMap(l)) || ls[0] || null;
+      return gridLayer();                                    // the Map series row
     }
     function syncAnim(){
       if (!animEl) return;                                   // (called by syncMapBox before this part has run)
       const ls = srcLayers(), cur = animLayer();
-      animEl.src.innerHTML = ls.map(l => `<option value="${l.id}">${esc(l.short)} — ${esc(DS_LABEL[l.def.dataset])}${mapCard() && sameAsMap(l) ? " (on the map)" : ""}</option>`).join("");
-      if (cur) animEl.src.value = String(cur.id);
+      renderSrc();                                           // the shared Map series row (locked while playing)
       const ok = !!cur && !cmp.result;
-      animEl.src.disabled = !ls.length || anim.running || anim.busy;
       animEl.run.disabled = !ok || anim.running || anim.busy;
       animEl.stop.disabled = !anim.running;
       animEl.gif.disabled = !ok || anim.busy;
@@ -11080,7 +11091,6 @@ if (MAP_STANDALONE) (function mapWindow(){
       animEl.box.classList.toggle("open", open);
       if (open) syncAnim();
     });
-    animEl.src.addEventListener("change", () => { anim.pick = animEl.src.value; syncAnim(); });
     animEl.sec.addEventListener("change", () => {
       animEl.sec.value = String(animSec());
       try { localStorage.setItem("inpact.tsAnimSec", animEl.sec.value); } catch (e) {}

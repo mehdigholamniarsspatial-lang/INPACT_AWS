@@ -533,7 +533,7 @@
         title: "Play the maps as an animation",
         summary: "Open the Animation box under Include map, keep the time per frame at 2 seconds and press Run: the map steps through 2015, 2016 and 2019 while the red dot follows on the graph.",
         text: `<p>The <b>Animation</b> box, below <b>Include map</b>, shows the same maps <b>one after another</b> on the base map instead of side by side.</p>
-               <ul><li><b>Map series</b>: the layer to animate, here MapEIre livestock methane.</li>
+               <ul><li>It animates the layer chosen in <b>Map series</b> at the top of the graph (shown when the plot holds two or more layers), here MapEIre livestock methane.</li>
                    <li><b>Time per frame</b>: how long each year stays on screen, 2 seconds by default.</li>
                    <li><b>Loop</b>: start again after the last year.</li></ul>
                <p>Open the box and press <b>Run</b>. The map steps through 2015, 2016 and 2019, a badge at the top of the map shows the year, and the red dot on the graph moves with it. Every frame keeps your <b>Map style</b>.</p>`,
