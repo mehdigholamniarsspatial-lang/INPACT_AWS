@@ -315,8 +315,8 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
 .form-check-input:focus{box-shadow:0 0 0 .2rem rgba(0,132,61,.18);border-color:var(--emerald)}
 .form-select-sm,.form-control-sm{font-size:.82rem}
 .form-select:focus,.form-control:focus{border-color:var(--emerald);box-shadow:0 0 0 .2rem rgba(0,132,61,.15)}
-.indicator-seg{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
-.indicator-seg .btn{font-size:.76rem;font-weight:600;padding:.32rem .2rem}
+.indicator-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}  /* 3 per row: the 9 gases in 3 rows */
+.indicator-seg .btn{font-size:.74rem;font-weight:600;padding:.26rem .15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btn-check:checked + .btn-outline-success{background:var(--emerald);border-color:var(--emerald);color:#fff}
 .btn-outline-success{--bs-btn-color:var(--emerald);--bs-btn-border-color:#BBDCC9;--bs-btn-hover-bg:var(--emerald-light);--bs-btn-hover-color:var(--emerald-dark);--bs-btn-hover-border-color:var(--emerald)}
 .year-readout{display:flex;justify-content:space-between;font-size:.78rem;font-weight:700;color:var(--navy)}
