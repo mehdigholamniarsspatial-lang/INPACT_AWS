@@ -36,7 +36,10 @@
       window.addEventListener("DOMContentLoaded", function () { tell("load"); });
     })();
   </script>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230B5563'/><rect x='6' y='9' width='14' height='4' fill='%23fff'/><rect x='10' y='15' width='16' height='4' fill='%23fff' opacity='.7'/><rect x='6' y='21' width='10' height='4' fill='%23fff' opacity='.45'/></svg>">
+  <link rel="icon" href="{% static 'img/favicon.ico' %}" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/inpact-favicon-32.png' %}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{% static 'img/inpact-favicon-192.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/inpact-apple-touch-icon.png' %}">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
