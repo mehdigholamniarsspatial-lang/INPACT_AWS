@@ -76,6 +76,26 @@ body.tr-dragging,body.tr-dragging *{cursor:ew-resize!important;user-select:none}
   font-size:.74rem;padding:.08rem .25rem .08rem .55rem;display:inline-flex;align-items:center;gap:.1rem}
 .tr-chip:hover{background:#fde9e7;border-color:#c0392b;color:#c0392b}
 
+/* Suggested breaks (pre-extracted for the selected gas and sector) */
+.tr-paper{border:1px solid rgba(22,50,79,.18);border-radius:.5rem;background:#f8fafc;padding:.45rem .5rem .5rem;margin:.35rem 0 .4rem}
+.tr-paper-head{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;font-weight:700;color:var(--navy)}
+.tr-paper-info{border:0;background:none;color:var(--text-muted);padding:0 .15rem;line-height:1}
+.tr-paper-info:hover{color:var(--navy)}
+.tr-paper-info-txt{font-size:.72rem;color:var(--text-muted);margin:.3rem 0;line-height:1.35}
+.tr-paper-opts{display:flex;gap:.3rem;margin:.35rem 0}
+.tr-paper-opts .form-select{font-size:.74rem;padding-top:.15rem;padding-bottom:.15rem}
+.tr-paper-list{display:flex;flex-direction:column;gap:.25rem;margin-bottom:.4rem}
+.tr-pchip{display:flex;align-items:baseline;gap:.4rem;width:100%;text-align:left;border:1px solid rgba(22,50,79,.25);
+  background:#fff;border-radius:.4rem;padding:.2rem .45rem;font-size:.74rem;color:var(--navy)}
+.tr-pchip b{min-width:2.4rem}
+.tr-pchip small{color:var(--text-muted);line-height:1.25}
+.tr-pchip .dir-up{color:#b03a2e}
+.tr-pchip .dir-down{color:var(--emerald-dark)}
+.tr-pchip:hover{border-color:var(--navy);background:#eef3f8}
+.tr-pchip.on{border-color:#1b6ca8;background:#e4eff9;box-shadow:inset 3px 0 0 #1b6ca8}
+.tr-pchip.out{opacity:.55}
+.tr-paper-none{font-size:.74rem;color:var(--text-muted)}
+
 .tr-swatch{display:inline-block;width:.7rem;height:.7rem;border-radius:2px;margin-right:.35rem;vertical-align:-1px}
 .tr-good{color:var(--emerald-dark)}
 .tr-bad{color:#b03a2e}

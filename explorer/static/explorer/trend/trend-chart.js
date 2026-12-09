@@ -49,6 +49,8 @@
     polSort: "strength", polRelAll: false, polPulse: false,
     polOpen: new Set(), polSeen: new Set(), colors: {}, palette: null,
     polFilter: { on: false, a: null, b: null, lo: null, hi: null },   // period filter on the policy lists   // open groups, group colour overrides
+    // suggested breaks pre-extracted per gas and IPCC sector (paper-breaks.json): which sample and level to show
+    paper: null, paperSample: "EU15", paperLevel: 0.05,
   };
   const $ = id => document.getElementById(id);
 
@@ -90,14 +92,17 @@
     T.inited = true;
     $("trLoading").hidden = false;
     try {
-      const [bundle, pol] = await Promise.all([
+      const [bundle, pol, paper] = await Promise.all([
         fetch("/api/trend/bundle/").then(r => r.json()),
         // policy overlay data; the chart still works if it cannot be loaded
         fetch("/api/trend/policies/").then(r => r.json()).catch(() => null),
+        // suggested breaks by gas and sector; the box stays hidden if it cannot be loaded
+        fetch("/static/explorer/trend/paper-breaks.json?v=20261209a").then(r => r.json()).catch(() => null),
         loadPlotly(),
       ]);
       if (!bundle.ok) throw new Error(bundle.detail || "Trend data unavailable.");
       T.data = bundle;
+      if (paper && paper.breaks) T.paper = paper;
       readHash();
       if (pol && pol.ok) setPolicyData(pol);
       buildControls();
@@ -149,6 +154,7 @@
       if (Array.isArray(st.f) && isNum(st.f[0]) && isNum(st.f[1])) Object.assign(T.polFilter, { on: true, a: st.f[0], b: st.f[1] });
       if (st.k && typeof st.k === "object") for (const [g, c] of Object.entries(st.k)) if (/^#[0-9a-f]{6}$/i.test(c) || c === "transparent") T.colors[g] = c;
       if (Array.isArray(st.b)) T.bps = st.b.filter(isNum).slice(0, MAX_BREAKS);
+      if (Array.isArray(st.q) && typeof st.q[0] === "string" && isNum(st.q[1])) { T.paperSample = st.q[0]; T.paperLevel = st.q[1]; }
       if (st.o && typeof st.o === "object") for (const k of Object.keys(T.opt)) if (k in st.o) T.opt[k] = st.o[k];
     } catch (e) { /* ignore a malformed link and start from defaults */ }
   }
@@ -161,7 +167,8 @@
   }
   const stateObj = () => ({ g: T.gas, s: T.sector, m: T.method, c: T.conf, b: T.bps, o: T.opt, p: [...T.pins], k: T.colors,
     ...(T.polTab !== "relevant" ? { t: T.polTab } : {}), ...(T.polSort !== "strength" ? { r: T.polSort } : {}),
-    ...(T.polFilter.on ? { f: [T.polFilter.a, T.polFilter.b] } : {}) });
+    ...(T.polFilter.on ? { f: [T.polFilter.a, T.polFilter.b] } : {}),
+    ...(T.paperSample !== "EU15" || T.paperLevel !== 0.05 ? { q: [T.paperSample, T.paperLevel] } : {}) });
 
   // ------------------------------------------------------------------
   // Controls
@@ -223,6 +230,7 @@
     $("trBpAdd").addEventListener("click", addFromInput);
     $("trBpClear").addEventListener("click", () => { T.bps = []; recompute(); });
     $("trBpAuto").addEventListener("click", autoDetect);
+    bindPaper();
     $("trBpChips").addEventListener("click", e => {
       const b = e.target.closest("[data-bp]");
       if (b) { T.bps = T.bps.filter(v => v !== Number(b.dataset.bp)); recompute(); }
@@ -351,6 +359,91 @@
       setError(res.best.breaks.length ? null : "No break improved the BIC; a single trend fits best.");
       recompute();
     } catch (e) { setError(e.message); }
+  }
+
+  // ------------------------------------------------------------------
+  // Suggested breaks: pre-extracted per gas and IPCC sector (paper-breaks.json),
+  // for a comparison sample (EU15 / OECD) and a significance level. Shown next to
+  // Auto-detect; a chosen year becomes an ordinary breakpoint, and its line is
+  // labelled with the workbook's "sector description".
+  // ------------------------------------------------------------------
+  const paperAll = () => (T.paper && T.paper.breaks[T.gas] && T.paper.breaks[T.gas][T.sector]) || [];
+  const levelTxt = l => `p < ${l}`;
+  // the selected sample and level, one entry per year (a year can come from two IPCC subsectors)
+  function paperYears(sample = T.paperSample, level = T.paperLevel) {
+    const by = new Map();
+    paperAll().filter(b => b.sample === sample && b.level === level).forEach(b => by.set(b.year, [...(by.get(b.year) || []), b]));
+    return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([year, items]) => ({ year, items }));
+  }
+  const arrow = d => (d === "positive" ? "↑" : d === "negative" ? "↓" : "");
+  // text drawn beside a breakpoint line: the sector(s) the break was found in
+  function paperLabel(year) {
+    const hit = paperYears().find(e => e.year === year);
+    if (!hit) return "";
+    const seen = new Set();
+    return hit.items.filter(b => !seen.has(b.desc + b.dir) && seen.add(b.desc + b.dir))
+      .map(b => `${b.desc}${b.gas ? ` (${b.gas})` : ""} ${arrow(b.dir)}`).join("; ");
+  }
+  function bindPaper() {
+    const box = $("trPaper");
+    if (!T.paper) return;
+    const samp = $("trPaperSample"), lev = $("trPaperLevel");
+    samp.innerHTML = T.paper.samples.map(s => `<option value="${esc(s)}">${esc(s)} sample</option>`).join("");
+    lev.innerHTML = T.paper.levels.slice().sort((a, b) => b - a).map(l => `<option value="${l}">${levelTxt(l)}</option>`).join("");
+    if (!T.paper.samples.includes(T.paperSample)) T.paperSample = T.paper.samples[0];
+    if (!T.paper.levels.includes(T.paperLevel)) T.paperLevel = Math.max(...T.paper.levels);
+    samp.value = T.paperSample; lev.value = String(T.paperLevel);
+    samp.addEventListener("change", () => { T.paperSample = samp.value; recompute(); });
+    lev.addEventListener("change", () => { T.paperLevel = Number(lev.value); recompute(); });
+    $("trPaperInfoBtn").addEventListener("click", e => {
+      const info = $("trPaperInfo"); info.hidden = !info.hidden;
+      e.currentTarget.setAttribute("aria-expanded", String(!info.hidden));
+    });
+    // a year toggles: added as a breakpoint, or removed when it is already one
+    $("trPaperList").addEventListener("click", e => {
+      const b = e.target.closest("[data-pbp]");
+      if (!b) return;
+      const v = Number(b.dataset.pbp);
+      if (T.bps.includes(v)) T.bps = T.bps.filter(x => x !== v); else { setError(null); addBreakpoint(v); }
+      recompute();
+    });
+    // "Use these breaks": replace the current breakpoints with the suggested ones (like Auto-detect)
+    $("trPaperUse").addEventListener("click", () => {
+      const { lo, hi } = dataSpan();
+      const ys = paperYears().map(e => e.year).filter(y => y > lo && y < hi);
+      if (!ys.length) return;
+      T.bps = ys.slice(0, MAX_BREAKS); setError(null); recompute();
+    });
+    box.hidden = false;
+  }
+  function renderPaper() {
+    if (!T.paper) return;
+    const list = $("trPaperList"), use = $("trPaperUse");
+    const all = paperAll();
+    const ys = paperYears();
+    const R = T.result, lo = R.x[0], hi = R.x[R.x.length - 1];
+    if (!all.length) {
+      list.innerHTML = `<span class="tr-paper-none">No breaks were estimated for this gas and sector.</span>`;
+      use.hidden = true; return;
+    }
+    if (!ys.length) {
+      // point to the sample / level combinations that do have breaks
+      const alt = [];
+      for (const s of T.paper.samples) for (const l of T.paper.levels) {
+        const n = paperYears(s, l).length;
+        if (n) alt.push(`${s}, ${levelTxt(l)}: ${paperYears(s, l).map(e => e.year).join(", ")}`);
+      }
+      list.innerHTML = `<span class="tr-paper-none">None for ${esc(T.paperSample)} at ${levelTxt(T.paperLevel)}.${alt.length ? `<br>Available: ${esc(alt.join(" · "))}` : ""}</span>`;
+      use.hidden = true; return;
+    }
+    list.innerHTML = ys.map(({ year, items }) => {
+      const on = T.bps.includes(year), out = !(year > lo && year < hi);
+      const lines = items.map(b => `<span class="dir-${b.dir === "positive" ? "up" : "down"}">${arrow(b.dir)}</span> ${esc(b.desc)}${b.gas ? ` (${esc(b.gas)})` : ""}`).join("<br>");
+      const tip = items.map(b => `${b.desc} (IPCC ${b.code}${b.gas ? `, ${b.gas}` : ""}): ${b.dir} break, coefficient ${b.coef} (s.e. ${b.se}, t ${b.t}, p ${b.p}); ${b.sample} sample`).join("\n");
+      return `<button type="button" class="tr-pchip${on ? " on" : ""}${out ? " out" : ""}" data-pbp="${year}" aria-pressed="${on}"
+          title="${esc(tip)}\n${out ? "Outside the years of this series." : on ? "Click to remove this breakpoint." : "Click to add this year as a breakpoint."}"><b>${year}</b><small>${lines}</small></button>`;
+    }).join("");
+    use.hidden = false;
   }
 
   // ------------------------------------------------------------------
@@ -490,6 +583,15 @@
       if (shown("bp")) R.pw.used.forEach(bp => {
         if (B.hidden.includes(bp)) return;
         const lab = B.label.show && !B.hiddenLabel.includes(bp);
+        // a suggested break also names the sector it was found in: written down the
+        // left of its line, inside the plot, so a long description is not cut off
+        const desc = lab && paperLabel(bp);
+        if (desc) annotations.push({
+          name: `bpdesc:${bp}`, xref: "x", yref: "y domain", x: bp, y: 0.98, xanchor: "right", yanchor: "top",
+          xshift: -3, textangle: -90, showarrow: false, text: esc(desc),
+          font: { family: fam(B.label.family, PS), size: Math.max(9, B.label.size - 1), color: B.color },
+          bgcolor: "rgba(255,255,255,.82)", borderpad: 2,
+        });
         shapes.push({
           name: `bp:${bp}`, type: "line", xref: "x", yref: "y domain", x0: bp, x1: bp, y0: 0, y1: 1,
           line: { color: B.color, width: B.width, dash: B.dash }, opacity: B.opacity,
@@ -1447,6 +1549,7 @@
       `<button type="button" class="tr-chip" data-bp="${b}" title="Remove breakpoint ${b}">${b}<i class="bi bi-x"></i></button>`).join("")
       || `<span class="trend-hint">None: one trend over the whole period.</span>`;
     $("trCsvBtn").disabled = $("trPngBtn").disabled = !R.x.length;
+    renderPaper();
 
     // KPI strip
     const n = R.x.length, last = R.pw && R.pw.segments[R.pw.segments.length - 1];
