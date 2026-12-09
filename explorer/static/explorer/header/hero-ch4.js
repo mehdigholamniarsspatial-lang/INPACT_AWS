@@ -378,6 +378,31 @@
     if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); release(t); }
   });
 
+  /* ---------- A cow says hello (9 Dec 2026) ----------
+     Every 9 to 18 s one cow on screen stops, turns a big smiling face to the viewer, hops slowly and
+     burps a puff of CH4 at the top of the hop (hero.css: .hs-hi, 7 s). Enteric methane is mostly burped. */
+  const HI_MS = 7000, HI_BURP = 0.52;
+  function cowHello() {
+    if (!active() || still.matches) return;
+    const vis = [...scene.querySelectorAll(".hs-cow:not(.hs-hi)")].filter(c => {
+      const r = c.getBoundingClientRect(); return r.width > 0 && r.left > 0 && r.right < window.innerWidth;
+    });
+    if (!vis.length) return;
+    const c = vis[Math.floor(Math.random() * vis.length)];
+    c.classList.add("hs-hi");
+    setTimeout(() => {
+      const f = c.querySelector(".hs-muzzle");
+      if (f && c.classList.contains("hs-hi")) {
+        hr = header.getBoundingClientRect();
+        const r = f.getBoundingClientRect();
+        burst(r.left - hr.left + r.width / 2, r.top - hr.top, 9, 1.1);
+      }
+    }, HI_MS * HI_BURP);
+    setTimeout(() => c.classList.remove("hs-hi"), HI_MS + 100);
+  }
+  (function helloLoop() { setTimeout(() => { cowHello(); helloLoop(); }, 9000 + Math.random() * 9000); })();
+  setTimeout(cowHello, 2500);                                       // the first hello soon after the page opens
+
   /* ---------- Run only while the banner is on screen ---------- */
   let visible = true, raf = 0, last = 0;
   const active = () => !root.classList.contains("hdr-shrinkable") && visible && !document.hidden && window.innerWidth >= 768;

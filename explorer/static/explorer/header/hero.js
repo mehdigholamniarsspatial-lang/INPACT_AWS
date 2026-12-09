@@ -28,13 +28,28 @@
       <path d="M-1.4 0L-.6 -58H.6L1.4 0Z" class="hs-tower"/>
       <g class="hs-blades" style="animation-duration:${d}s"><path d="M0 -58L-2 -60L0 -92L2 -60Z"/><path d="M0 -58L-2 -60L0 -92L2 -60Z" transform="rotate(120 0 -58)"/>
       <path d="M0 -58L-2 -60L0 -92L2 -60Z" transform="rotate(240 0 -58)"/><circle cx="0" cy="-58" r="2.2"/></g></g>`;
+  // Hidden big front-facing face: now and then a cow stops, turns it to the viewer, smiles, hops and burps CH4 (hero-ch4.js)
+  const cowFace = `<g class="hs-face-pos" transform="translate(17 -12)"><g class="hs-face" aria-hidden="true">
+      <path d="M-4.5 -6.2c-1.8-1-2.6-2.6-2.4-4.2 1 1.4 2.2 2 3.6 2.2zM4.5 -6.2c1.8-1 2.6-2.6 2.4-4.2-1 1.4-2.2 2-3.6 2.2z" class="hs-horn"/>
+      <ellipse cx="-8" cy="-3.2" rx="3.6" ry="1.8" transform="rotate(-18 -8 -3.2)" class="hs-ear"/><ellipse cx="8" cy="-3.2" rx="3.6" ry="1.8" transform="rotate(18 8 -3.2)" class="hs-ear"/>
+      <ellipse cx="-8.3" cy="-3.1" rx="2" ry=".8" transform="rotate(-18 -8.3 -3.1)" class="hs-ear-in"/><ellipse cx="8.3" cy="-3.1" rx="2" ry=".8" transform="rotate(18 8.3 -3.1)" class="hs-ear-in"/>
+      <ellipse cx="0" cy="-1" rx="6.4" ry="7.2" class="hs-skull"/>
+      <path d="M-1.6 -8c1 1.2 2.2 1.2 3.2 0 .6 3-.2 6.4-1.6 9-1.4-2.6-2.2-6-1.6-9z" class="hs-blaze"/>
+      <g class="hs-eyes"><circle cx="-2.7" cy="-2.6" r="1.7" class="hs-eye"/><circle cx="2.7" cy="-2.6" r="1.7" class="hs-eye"/>
+        <circle cx="-2.5" cy="-2.3" r=".9" class="hs-pupil"/><circle cx="2.9" cy="-2.3" r=".9" class="hs-pupil"/>
+        <circle cx="-2.2" cy="-2.7" r=".3" class="hs-glint2"/><circle cx="3.2" cy="-2.7" r=".3" class="hs-glint2"/></g>
+      <ellipse cx="0" cy="3.6" rx="5" ry="3.4" class="hs-muzzle"/>
+      <ellipse cx="-1.8" cy="2.6" rx=".8" ry=".55" class="hs-nostril"/><ellipse cx="1.8" cy="2.6" rx=".8" ry=".55" class="hs-nostril"/>
+      <path d="M-2.6 4.4q2.6 2.8 5.2 0" class="hs-smile"/>
+      <circle cx="-4.6" cy="1.6" r="1.1" class="hs-blush"/><circle cx="4.6" cy="1.6" r="1.1" class="hs-blush"/></g></g>`;
   // A cow walks slowly forward, turns, walks back and grazes (hero.css); dur / delay keep the herd out of step
   const cow = (x, y, s, flip, dur, delay) => `<g class="hs-cow" role="button" tabindex="0" aria-label="Cow: release a puff of methane" transform="translate(${x} ${y}) scale(${flip ? -s : s} ${s})"><title>Cattle: click to release a puff of methane</title>
       <g class="hs-walk" style="animation-duration:${dur}s;animation-delay:-${delay}s"><g class="hs-bob">
       <path d="M-11 -2v8M-6 -1v7M6 -1v7M10 -2v8" class="hs-leg"/>
       <ellipse cx="0" cy="-6" rx="13" ry="6.5" class="hs-hide"/>
       <path d="M-6 -11c3 2 5 6 3 9-3 1-6-1-7-4zM4 -12c2 3 5 4 7 3l1 4c-3 2-8 1-9-2z" class="hs-patch"/>
-      <path d="M12 -9l7-1 3 5-2 3-6 0z" class="hs-head" style="animation-delay:-${(delay * 0.7).toFixed(1)}s"/><path d="M-13 -7c-3 2-3 6-2 9" class="hs-tail"/></g></g></g>`;
+      <path d="M12 -9l7-1 3 5-2 3-6 0z" class="hs-head" style="animation-delay:-${(delay * 0.7).toFixed(1)}s"/><path d="M-13 -7c-3 2-3 6-2 9" class="hs-tail"/>
+      ${cowFace}</g></g></g>`;
   // Cars on the coast road, both ways: [colour, seconds for the whole road, start offset 0..1, direction]
   const CARS = [["#E9EEF2", 16, 0, 1], ["#D7564A", 19, .36, 1], ["#3E7CB1", 14.5, .7, 1],
                 ["#F2C14E", 18, .12, -1], ["#5C6670", 21, .5, -1], ["#FFFFFF", 17, .84, -1]];
