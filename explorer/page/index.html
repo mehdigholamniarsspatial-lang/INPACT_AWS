@@ -3105,9 +3105,6 @@ a.ug-go.alt:hover{color:var(--navy)}
           <input type="radio" class="btn-check ts-mode" name="tsMode" id="modeSector" value="sector">
           <label class="btn btn-outline-success" for="modeSector">Sector Explorer</label>
         </div>
-        <div id="inventoryHint" class="text-muted mt-2" style="font-size:.68rem">
-          National totals by gas from the website inventory dataset — pick a gas in the Indicator Selector below.
-        </div>
         <div id="sectorExplorerControls" class="mt-2 d-none">
           <label class="form-label" for="secGas" style="font-size:.72rem;font-weight:700;margin-bottom:.15rem">Gas</label>
           <select id="secGas" class="form-select form-select-sm mb-2" aria-label="Gas">
@@ -3178,7 +3175,6 @@ a.ug-go.alt:hover{color:var(--navy)}
         Policy Interventions <i class="bi bi-chevron-down"></i>
       </button>
       <div id="fPolicyCat" class="collapse show"><div class="filter-body">
-        <div class="text-muted mb-2" style="font-size:.7rem">Show policy lines on the chart, grouped by jurisdiction.</div>
         <label class="pol-check"><input type="checkbox" class="policy-cat-cb" value="intl" checked>
           <span class="sw" style="background:#16324F"></span>International
           <span class="cnt" data-phase="intl"></span></label>
@@ -8512,7 +8508,7 @@ function populateSubsectors(){
 function syncTsModeUI(){
   const sectorMode = document.getElementById("modeSector").checked;
   document.getElementById("sectorExplorerControls").classList.toggle("d-none", !sectorMode);
-  document.getElementById("inventoryHint").classList.toggle("d-none", sectorMode);
+  const invHint = document.getElementById("inventoryHint"); if (invHint) invHint.classList.toggle("d-none", sectorMode);
   // Gas indicator selector only drives the chart in inventory mode.
   const indBlock = document.getElementById("fIndicator");
   indBlock.style.opacity = sectorMode ? .45 : 1;
