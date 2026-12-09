@@ -333,11 +333,18 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
 /* Panel 1B: Year Range and Policy Interventions above the chart, one row each */
 .chart-ctrls{display:flex;flex-direction:column;gap:.3rem;margin:0 0 .55rem;padding:.35rem .7rem;background:var(--grey-bg,#F4F6F8);border:1px solid var(--grey-border,#DDE3E8);border-radius:10px}
 .cc-row{display:flex;align-items:center;gap:.25rem .7rem;flex-wrap:wrap;min-height:26px}
-.cc-lbl{flex:0 0 9.2rem;font-size:.66rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--navy)}
+.cc-lbl{flex:0 0 8.3rem;font-size:.66rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--navy)}
 .cc-yr{font-size:.8rem;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums;min-width:2.4rem;text-align:center}
 .cc-row .yr-dual{flex:1 1 180px;margin:0}
 .cc-row .pol-check{padding:0;font-size:.8rem;gap:.35rem}
 .cc-row .pol-check .cnt{margin-left:0}
+.cc-fs{margin-left:auto;display:inline-flex;border:1px solid var(--grey-border,#DDE3E8);border-radius:8px;overflow:hidden;background:#fff}
+.cc-fs-btn{border:0;background:#fff;color:var(--navy);font-weight:800;line-height:1;width:28px;height:24px;padding:0;cursor:pointer}
+.cc-fs-btn.sm{font-size:.72rem}
+.cc-fs-btn.lg{font-size:.98rem;border-left:1px solid var(--grey-border,#DDE3E8)}
+.cc-fs-btn:hover:not(:disabled){background:#E6F4EC;color:var(--emerald)}
+.cc-fs-btn:disabled{color:#B8C2CB;cursor:default}
+.cc-fs-btn:focus-visible{outline:2px solid #E8A33D;outline-offset:-2px}
 @media (max-width:575.98px){ .cc-lbl{flex-basis:100%} }
 /* Year Range: one bar with a start and an end handle (two range inputs stacked on one track) */
 .yr-dual{position:relative;height:24px;margin:.15rem 0 .25rem;--a:0;--b:1}
@@ -3242,6 +3249,9 @@ a.ug-go.alt:hover{color:var(--navy)}
                   <span class="sw" style="background:#0E8C8A"></span>EU <span class="cnt" data-phase="eu"></span></label>
                 <label class="pol-check"><input type="checkbox" class="policy-cat-cb" value="natl" checked>
                   <span class="sw" style="background:#00843D"></span>National <span class="cnt" data-phase="natl"></span></label>
+                <span class="cc-fs" role="group" aria-label="Size of the policy labels on the chart">
+                  <button type="button" class="cc-fs-btn sm" id="polFsDown" title="Smaller policy labels on the chart" aria-label="Smaller policy labels">a</button><button type="button" class="cc-fs-btn lg" id="polFsUp" title="Larger policy labels on the chart" aria-label="Larger policy labels">A</button>
+                </span>
               </div>
             </div>
             <div class="chart-wrap"><canvas id="emissionsChart" role="img" aria-label="Emissions time series chart"></canvas></div>
@@ -6812,6 +6822,9 @@ function checkedPhases(){
    checkboxes. The 2030/2050 statutory targets are not drawn (8 Dec 2026), and the
    chart's year axis ends at the last year with data (CHART_END), so the observed
    series fills the plot. */
+// Size of the policy labels on the chart, set with the a / A buttons in the Policy Interventions row
+const POL_FS_MIN = 7, POL_FS_MAX = 16, POL_FS_KEY = "inpact.polLabelSize";
+let polLabelSize = 9; try { polLabelSize = Math.min(POL_FS_MAX, Math.max(POL_FS_MIN, +localStorage.getItem(POL_FS_KEY) || 9)); } catch (e) {}
 const policyMarkerPlugin = {
   id: "policyMarkers",
   afterDatasetsDraw(chart){
@@ -6825,7 +6838,7 @@ const policyMarkerPlugin = {
       ctx.translate(px + 3, chartArea.top + 7);
       ctx.rotate(Math.PI / 2);
       ctx.fillStyle = color;
-      ctx.font = "700 9px 'Source Sans 3', sans-serif";
+      ctx.font = `700 ${polLabelSize}px 'Source Sans 3', sans-serif`;
       ctx.textAlign = "left"; ctx.textBaseline = "middle";
       ctx.fillText(text, 0, 0);
       ctx.restore();
@@ -6839,7 +6852,7 @@ const policyMarkerPlugin = {
       (groups.get(yr) || groups.set(yr, []).get(yr)).push(p);
     });
 
-    const MIN_GAP = 13; let lastLabelX = -1e9;
+    const MIN_GAP = polLabelSize + 4; let lastLabelX = -1e9;   // bigger labels need more room
     [...groups.keys()].sort((a, b) => a - b).forEach(yr => {
       const idx = YEARS.indexOf(yr); if (idx < 0) return;
       const px = x.getPixelForValue(idx);
@@ -8487,6 +8500,16 @@ function applyPolicyDim(){
     n.style.opacity = (ph === "target" || phases.has(ph)) ? "1" : ".25";
   });
 }
+function setPolLabelSize(v){
+  polLabelSize = Math.min(POL_FS_MAX, Math.max(POL_FS_MIN, v));
+  try { localStorage.setItem(POL_FS_KEY, polLabelSize); } catch (e) {}
+  document.getElementById("polFsDown").disabled = polLabelSize <= POL_FS_MIN;
+  document.getElementById("polFsUp").disabled = polLabelSize >= POL_FS_MAX;
+  if (chart) chart.draw();
+}
+document.getElementById("polFsDown").addEventListener("click", () => setPolLabelSize(polLabelSize - 1));
+document.getElementById("polFsUp").addEventListener("click", () => setPolLabelSize(polLabelSize + 1));
+setPolLabelSize(polLabelSize);
 document.querySelectorAll(".policy-cat-cb").forEach(cb =>
   cb.addEventListener("change", () => {
     if (chart) chart.update();   // redraw the policy guide-lines
