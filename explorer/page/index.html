@@ -233,6 +233,16 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
   overflow-y:auto;
 }
 .main-area{flex:1;min-width:0;padding:1.1rem 1.2rem 2rem}
+/* Explorer, wide screens (9 Dec 2026): panel 1A sits beside the first row only (1B and 2); section 3 and
+   everything after it use the full page width, so no empty white column runs down the left side */
+@media (min-width:1200px){
+  html:not(.map-standalone) #tab-explorer .app-shell{display:grid;grid-template-columns:272px minmax(0,1fr);align-items:start}
+  html:not(.map-standalone) #tab-explorer .main-area{display:contents}
+  html:not(.map-standalone) #tab-explorer .sidebar{grid-column:1;grid-row:1;align-self:stretch;position:static;min-height:0;max-height:none;overflow:visible}
+  html:not(.map-standalone) #tab-explorer .main-area>.map-row{grid-column:2;grid-row:1;margin:1.1rem .7rem 0}
+  html:not(.map-standalone) #tab-explorer .main-area>.row:not(.map-row){grid-column:1/-1;margin:1rem .7rem 0}
+  html:not(.map-standalone) #tab-explorer .main-area>section{grid-column:1/-1;margin:1rem 1.2rem 2rem}
+}
 
 /* ============ PANELS / CARDS ============ */
 .panel{
