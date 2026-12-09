@@ -220,9 +220,7 @@ def map_page(request):
     # ?embed=1: shown in the dashboard's Spatial Mapping tab, under its own header and menu
     cls = "map-standalone map-embed" if request.GET.get("embed") == "1" else "map-standalone"
     html = html.replace('<html lang="en">', f'<html lang="en" class="{cls}">', 1)
-    html = html.replace(
-        "<title>Ireland Greenhouse Gas Policy Impact Explorer</title>",
-        "<title>Spatial Environmental Mapping · Ireland GHG Policy Impact Explorer</title>", 1)
+    # The browser tab keeps the site-wide title, "INPACT"
     return HttpResponse(html)
 
 

@@ -24,7 +24,7 @@ PAGES = [
 
 app = Dash(
     __name__,
-    title="Production pressure, mitigation exposure · Irish agricultural emissions",
+    title="INPACT",
     assets_folder=str(HERE / "assets"),
     suppress_callback_exceptions=True,
     requests_pathname_prefix=BASE,
