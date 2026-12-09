@@ -320,6 +320,23 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
 .btn-check:checked + .btn-outline-success{background:var(--emerald);border-color:var(--emerald);color:#fff}
 .btn-outline-success{--bs-btn-color:var(--emerald);--bs-btn-border-color:#BBDCC9;--bs-btn-hover-bg:var(--emerald-light);--bs-btn-hover-color:var(--emerald-dark);--bs-btn-hover-border-color:var(--emerald)}
 .year-readout{display:flex;justify-content:space-between;font-size:.78rem;font-weight:700;color:var(--navy)}
+/* Year Range: one bar with a start and an end handle (two range inputs stacked on one track) */
+.yr-dual{position:relative;height:24px;margin:.15rem 0 .25rem;--a:0;--b:1}
+.yr-dual .yr-track,.yr-dual .yr-fill{position:absolute;top:50%;height:6px;margin-top:-3px;border-radius:999px;pointer-events:none}
+.yr-dual .yr-track{left:0;right:0;background:#D5DEE6}
+.yr-dual .yr-fill{left:calc(9px + (100% - 18px) * var(--a));right:calc(9px + (100% - 18px) * (1 - var(--b)));background:var(--emerald)}
+.yr-dual input[type=range]{position:absolute;left:0;top:0;width:100%;height:24px;margin:0;padding:0;background:transparent;
+  -webkit-appearance:none;appearance:none;pointer-events:none;z-index:2}
+.yr-dual input[type=range]:focus{outline:none}
+.yr-dual input[type=range]::-webkit-slider-runnable-track{height:24px;background:transparent;border:0}
+.yr-dual input[type=range]::-moz-range-track{height:24px;background:transparent;border:0}
+.yr-dual input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;pointer-events:auto;cursor:grab;
+  width:18px;height:18px;margin-top:3px;border-radius:50%;background:#fff;border:3px solid var(--emerald);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.yr-dual input[type=range]::-moz-range-thumb{pointer-events:auto;cursor:grab;width:12px;height:12px;border-radius:50%;background:#fff;
+  border:3px solid var(--emerald);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.yr-dual input[type=range]:active::-webkit-slider-thumb{cursor:grabbing;transform:scale(1.1)}
+.yr-dual input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(16,122,87,.3)}
+.yr-dual input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px rgba(16,122,87,.3)}
 input[type=range]{accent-color:var(--emerald);width:100%}
 .sidebar-footer-note{font-size:.7rem;color:var(--text-muted);margin-top:1rem;line-height:1.45}
 
@@ -3161,11 +3178,14 @@ a.ug-go.alt:hover{color:var(--navy)}
       </button>
       <div id="fYears" class="collapse show"><div class="filter-body">
         <div class="year-readout"><span id="yearFromLbl">1990</span><span id="yearToLbl">2050</span></div>
-        <label class="visually-hidden" for="yearFrom">Start year</label>
-        <input type="range" id="yearFrom" min="1990" max="2050" value="1990" step="1">
-        <label class="visually-hidden" for="yearTo">End year</label>
-        <input type="range" id="yearTo" min="1990" max="2050" value="2050" step="1">
-        <div class="text-muted" style="font-size:.7rem">Drag to set the analysis window, from 1990 to the latest year with data.</div>
+        <!-- One bar, two handles (9 Dec 2026): the start and end years on a single track -->
+        <div class="yr-dual" id="yearDual">
+          <div class="yr-track"></div><div class="yr-fill"></div>
+          <label class="visually-hidden" for="yearFrom">Start year</label>
+          <input type="range" id="yearFrom" min="1990" max="2050" value="1990" step="1">
+          <label class="visually-hidden" for="yearTo">End year</label>
+          <input type="range" id="yearTo" min="1990" max="2050" value="2050" step="1">
+        </div>
       </div></div>
     </div>
 
@@ -8476,9 +8496,24 @@ function syncYearLabels(){
   if (+f.value > +t.value) [f.value, t.value] = [t.value, f.value];
   document.getElementById("yearFromLbl").textContent = f.value;
   document.getElementById("yearToLbl").textContent = t.value;
+  // the one bar: the coloured part runs between the two handles
+  const lo = +f.min, span = (+f.max - lo) || 1, bar = document.getElementById("yearDual");
+  if (bar){
+    bar.style.setProperty("--a", (f.value - lo) / span);
+    bar.style.setProperty("--b", (t.value - lo) / span);
+    // handles on the same year: the one that can still move sits on top
+    const top = +f.value === +t.value && +t.value >= +t.max ? f : t;
+    f.style.zIndex = top === f ? 3 : 2; t.style.zIndex = top === t ? 3 : 2;
+  }
 }
 ["yearFrom","yearTo"].forEach(id =>
-  document.getElementById(id).addEventListener("input", () => { syncYearLabels(); applyYearWindow(); }));
+  document.getElementById(id).addEventListener("input", e => {
+    // dragging one handle stops at the other (no jumping past it)
+    const f = document.getElementById("yearFrom"), t = document.getElementById("yearTo");
+    if (e.isTrusted && +f.value > +t.value){ if (e.target === f) f.value = t.value; else t.value = f.value; }
+    syncYearLabels(); applyYearWindow();
+  }));
+syncYearLabels();
 document.querySelectorAll("input[name=indicator]").forEach(r =>
   r.addEventListener("change", buildChart));
 
