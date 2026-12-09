@@ -699,6 +699,32 @@
     if (!entries.length) box.hidden = true;
   }
 
+  // Ticked policies whose year is outside the series (e.g. the 2030 and 2050 targets)
+  // have no line to hover, so they are listed under the chart; a click opens the card.
+  function renderPolOut() {
+    let el = $("trPolOut");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "trPolOut"; el.className = "tr-polout"; el.hidden = true;
+      $("trPlotWrap").after(el);
+      el.addEventListener("click", e => {
+        const b = e.target.closest("[data-out]");
+        if (!b) return;
+        const g = plotGeom(), R = T.result, p = policyByKey(b.dataset.out);
+        if (!g || !p) return;
+        const right = !isNum(p.year) || p.year > R.x[R.x.length - 1];
+        showCard(p.key, right ? g.xa._offset + g.xa._length : g.xa._offset, true);
+      });
+    }
+    const R = T.result;
+    if (!R || !R.x.length || !T.opt.pol) { el.hidden = true; return; }
+    const lo = R.x[0], hi = R.x[R.x.length - 1];
+    const out = POLICY_LIST.filter(p => T.pins.has(p.key) && !T.hidden.has(`pol:${p.group}`) && !(isNum(p.year) && p.year >= lo && p.year <= hi));
+    el.hidden = !out.length;
+    el.innerHTML = out.length ? `<span class="tr-polout-lbl"><i class="bi bi-info-circle"></i> Ticked but outside ${lo}–${hi}, so not drawn (click for details):</span>` +
+      out.map(p => `<button type="button" class="tr-polout-btn" data-out="${esc(p.key)}" style="--gc:${p.color}">${isNum(p.year) ? `${p.year} · ` : ""}${esc(shortName(p.name))}</button>`).join("") : "";
+  }
+
   function renderPolicyToggle() {
     const b = $("trPolToggle");
     if (!b) return;
@@ -722,6 +748,7 @@
     // No Plotly toolbar: the tool buttons above the chart replace it
     window.Plotly.react(T.gd, traces, layout, { responsive: true, displayModeBar: false, scrollZoom: false });
     renderLegend();
+    renderPolOut();
     renderPolicyToggle();
     renderSide();
     if (window.TrendPlotStyle) window.TrendPlotStyle.refresh();
@@ -809,6 +836,9 @@
     c.addEventListener("click", e => {
       const pin = e.target.closest("[data-pin]");
       if (pin) { togglePin(pin.dataset.pin); hideCard(true); return; }
+      // several policy lines at the same spot: switch the card to another one of them
+      const other = e.target.closest("[data-card]");
+      if (other) { showCard(other.dataset.card, T.cardX, true, T.cardGroup); return; }
       if (e.target.closest(".pc-close")) hideCard(true);
     });
     T.gd.appendChild(c);
@@ -849,13 +879,23 @@
       </div>
       ${link.profile ? "" : `<div class="trend-hint mt-1">This policy has no profile of its own in the Policy Timeline; the link opens its timeline view.</div>`}`;
   }
-  function showCard(key, xPx, sticky) {
+  // group: every policy line under the pointer (lines of the same year are only a
+  // pixel or two apart), listed at the top of the card so each one can be opened
+  function showCard(key, xPx, sticky, group) {
     const p = policyByKey(key);
     if (!p) return;
     const c = ensureCard();
     clearTimeout(T.cardTimer);
-    if (T.cardKey !== key || c.hidden) {
-      c.innerHTML = policyCardHtml(p);
+    const grp = (group || []).filter(policyByKey);
+    const gid = grp.join("\n");
+    if (T.cardKey !== key || c.hidden || T.cardGid !== gid) {
+      T.cardGroup = grp; T.cardGid = gid; T.cardX = xPx;
+      const nav = grp.length > 1
+        ? `<div class="pc-group"><span>${grp.length} policies at this point:</span>${grp.map(k => {
+            const q = policyByKey(k);
+            return `<button type="button" class="pc-gbtn${k === key ? " on" : ""}" data-card="${esc(k)}" style="--gc:${q.color}" aria-pressed="${k === key}">${esc(shortName(q.name))}</button>`;
+          }).join("")}</div>` : "";
+      c.innerHTML = nav + policyCardHtml(p);
       c.style.setProperty("--pc", p.color);
       placeCard(c, xPx);
     }
@@ -879,13 +919,18 @@
     const px = cx - g.rect.left, py = cy - g.rect.top;
     if (py < g.top || py > g.bot) return null;
     const R = T.result;
-    let best = null;
+    const near = [];
+    const PO = (PSget() || window.TrendPlotStyle.DEFAULTS).pol;
     for (const { p, x } of pinnedInView(q => q.year >= R.x[0] && q.year <= R.x[R.x.length - 1])) {
       if (T.hidden.has(`pol:${p.group}`)) continue;            // group hidden from the legend
+      if ((PO.per[p.key] || {}).show === false) continue;     // line hidden in Edit plot
       const lx = g.xa._offset + g.xa.c2p(x), d = Math.abs(lx - px);
-      if (d <= 6 && (!best || d < best.d)) best = { d, key: p.key, xPx: lx };
+      if (d <= 6) near.push({ d, key: p.key, xPx: lx, x });
     }
-    return best;
+    if (!near.length) return null;
+    near.sort((a, b) => a.d - b.d);
+    // the nearest line, plus every line under the pointer (in chart order) for the card's list
+    return { ...near[0], group: near.slice().sort((a, b) => a.x - b.x).map(n => n.key) };
   }
 
   // ---- right-hand panel ----
@@ -1278,11 +1323,13 @@
       if (T.card && T.card.contains(e.target)) return;      // clicks inside the policy card
       // policy line: keep its card open so the link can be clicked
       const pl = pinnedLineHit(cx, cy);
-      if (pl && !hit(cx, cy)) { e.stopPropagation(); e.preventDefault(); showCard(pl.key, pl.xPx, true); return; }
       const h = hit(cx, cy);
+      if (pl && !h) { e.stopPropagation(); e.preventDefault(); showCard(pl.key, pl.xPx, true, pl.group); return; }
       if (!h) return;
       e.stopPropagation(); e.preventDefault();
-      T.drag = h;
+      // a breakpoint in the same year as a policy line: dragging moves the breakpoint,
+      // a click without moving it keeps the policy's card open (see end())
+      T.drag = { ...h, pl, moved: false };
       document.body.classList.add("tr-dragging");
     };
     gd.addEventListener("mousedown", e => { if (e.button === 0) start(e.clientX, e.clientY, e); }, true);
@@ -1294,7 +1341,7 @@
       const d = T.drag, { lo, hi } = dataSpan();
       if (d.kind === "bp") {
         const v = Math.max(lo + 1, Math.min(hi - 1, Math.round(xv)));
-        if (v !== T.bps[d.i] && !T.bps.includes(v)) { T.bps[d.i] = v; T.bps.sort((a, b) => a - b); d.i = T.bps.indexOf(v); scheduleRender(); }
+        if (v !== T.bps[d.i] && !T.bps.includes(v)) { T.bps[d.i] = v; T.bps.sort((a, b) => a - b); d.i = T.bps.indexOf(v); d.moved = true; scheduleRender(); }
       }
     };
     window.addEventListener("mousemove", e => {
@@ -1303,16 +1350,23 @@
       if (e.target instanceof Node && gd.contains(e.target)) {
         if (T.card && T.card.contains(e.target)) return;
         const h = hit(e.clientX, e.clientY);
-        // hovering a policy line shows its full description
-        const pl = !h && pinnedLineHit(e.clientX, e.clientY);
+        // hovering a policy line shows its full description, also when a breakpoint
+        // shares its year (the breakpoint can still be dragged from the same spot)
+        const pl = pinnedLineHit(e.clientX, e.clientY);
         gd.classList.toggle("tr-hot-ew", !!h);
-        gd.classList.toggle("tr-hot-click", !!pl);
-        if (pl) showCard(pl.key, pl.xPx, false);
+        gd.classList.toggle("tr-hot-click", !!pl && !h);
+        if (pl) showCard(pl.key, pl.xPx, false, pl.group);
         else if (T.card && !T.card.hidden && !T.card.dataset.sticky) hideCard();
       }
     });
     window.addEventListener("touchmove", e => { if (T.drag && e.touches[0]) { move(e.touches[0].clientX, e.touches[0].clientY); e.preventDefault(); } }, { passive: false });
-    const end = () => { if (T.drag) { T.drag = null; document.body.classList.remove("tr-dragging"); recompute(); } };
+    const end = () => {
+      if (!T.drag) return;
+      const d = T.drag;
+      T.drag = null; document.body.classList.remove("tr-dragging");
+      if (d.pl && !d.moved) { showCard(d.pl.key, d.pl.xPx, true, d.pl.group); return; }   // a click, not a drag
+      recompute();
+    };
     window.addEventListener("mouseup", end);
     window.addEventListener("touchend", end);
     bindEditor();
@@ -1336,7 +1390,12 @@
     const px = cx - g.rect.left - g.s.l, py = cy - g.rect.top;
     if (px < -HANDLE_PX || px > g.s.w + HANDLE_PX || py < g.top || py > g.bot) return null;
     const xp = v => g.xa.l2p(v);
-    if (T.opt.bp) for (let i = 0; i < T.bps.length; i++) {
+    // only breakpoint lines that are drawn can be grabbed: not those hidden from the
+    // legend or in Edit plot, nor those outside this series' years
+    const B = (PSget() || window.TrendPlotStyle.DEFAULTS).bp;
+    const used = T.result.pw ? T.result.pw.used : [];
+    if (T.opt.bp && !T.hidden.has("bp")) for (let i = 0; i < T.bps.length; i++) {
+      if (!used.includes(T.bps[i]) || B.hidden.includes(T.bps[i])) continue;
       if (Math.abs(xp(T.bps[i]) - px) <= HANDLE_PX) return { kind: "bp", i };
     }
     return null;
