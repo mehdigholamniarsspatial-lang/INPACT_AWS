@@ -414,18 +414,16 @@
       if (!ys.length) return;
       T.bps = ys.slice(0, MAX_BREAKS); setError(null); recompute();
     });
-    box.hidden = false;
   }
   function renderPaper() {
     if (!T.paper) return;
-    const list = $("trPaperList"), use = $("trPaperUse");
+    const box = $("trPaper"), list = $("trPaperList"), use = $("trPaperUse");
     const all = paperAll();
+    // no break estimated for this gas and sector: the box is not offered at all
+    box.hidden = !all.length;
+    if (!all.length) return;
     const ys = paperYears();
     const R = T.result, lo = R.x[0], hi = R.x[R.x.length - 1];
-    if (!all.length) {
-      list.innerHTML = `<span class="tr-paper-none">No breaks were estimated for this gas and sector.</span>`;
-      use.hidden = true; return;
-    }
     if (!ys.length) {
       // point to the sample / level combinations that do have breaks
       const alt = [];
