@@ -50,7 +50,7 @@
     polOpen: new Set(), polSeen: new Set(), colors: {}, palette: null,
     polFilter: { on: false, a: null, b: null, lo: null, hi: null },   // period filter on the policy lists   // open groups, group colour overrides
     // suggested breaks pre-extracted per gas and IPCC sector (paper-breaks.json): which sample and level to show
-    paper: null, paperSample: "EU15", paperLevel: 0.05,
+    paper: null, paperSample: "EU15",
   };
   const $ = id => document.getElementById(id);
 
@@ -154,7 +154,7 @@
       if (Array.isArray(st.f) && isNum(st.f[0]) && isNum(st.f[1])) Object.assign(T.polFilter, { on: true, a: st.f[0], b: st.f[1] });
       if (st.k && typeof st.k === "object") for (const [g, c] of Object.entries(st.k)) if (/^#[0-9a-f]{6}$/i.test(c) || c === "transparent") T.colors[g] = c;
       if (Array.isArray(st.b)) T.bps = st.b.filter(isNum).slice(0, MAX_BREAKS);
-      if (Array.isArray(st.q) && typeof st.q[0] === "string" && isNum(st.q[1])) { T.paperSample = st.q[0]; T.paperLevel = st.q[1]; }
+      if (Array.isArray(st.q) && typeof st.q[0] === "string") T.paperSample = st.q[0];
       if (st.o && typeof st.o === "object") for (const k of Object.keys(T.opt)) if (k in st.o) T.opt[k] = st.o[k];
     } catch (e) { /* ignore a malformed link and start from defaults */ }
   }
@@ -168,7 +168,7 @@
   const stateObj = () => ({ g: T.gas, s: T.sector, m: T.method, c: T.conf, b: T.bps, o: T.opt, p: [...T.pins], k: T.colors,
     ...(T.polTab !== "relevant" ? { t: T.polTab } : {}), ...(T.polSort !== "strength" ? { r: T.polSort } : {}),
     ...(T.polFilter.on ? { f: [T.polFilter.a, T.polFilter.b] } : {}),
-    ...(T.paperSample !== "EU15" || T.paperLevel !== 0.05 ? { q: [T.paperSample, T.paperLevel] } : {}) });
+    ...(T.paperSample !== "EU15" ? { q: [T.paperSample] } : {}) });
 
   // ------------------------------------------------------------------
   // Controls
@@ -363,16 +363,24 @@
 
   // ------------------------------------------------------------------
   // Suggested breaks: pre-extracted per gas and IPCC sector (paper-breaks.json),
-  // for a comparison sample (EU15 / OECD) and a significance level. Shown next to
-  // Auto-detect; a chosen year becomes an ordinary breakpoint, and its line is
+  // for a comparison sample (EU15 / OECD). Shown next to Auto-detect only when the
+  // series has breaks; a chosen year becomes an ordinary breakpoint, and its line is
   // labelled with the workbook's "sector description".
   // ------------------------------------------------------------------
   const paperAll = () => (T.paper && T.paper.breaks[T.gas] && T.paper.breaks[T.gas][T.sector]) || [];
-  const levelTxt = l => `p < ${l}`;
-  // the selected sample and level, one entry per year (a year can come from two IPCC subsectors)
-  function paperYears(sample = T.paperSample, level = T.paperLevel) {
+  // the comparison samples that have at least one break for this series
+  const paperSamples = () => T.paper ? T.paper.samples.filter(s => paperAll().some(b => b.sample === s)) : [];
+  // every break year of the sample, whatever its significance level; when a year was
+  // estimated at several levels, the strongest (smallest p) estimate of each subsector is kept.
+  // One entry per year (a year can come from two IPCC subsectors).
+  function paperYears(sample = T.paperSample) {
+    const best = new Map();
+    paperAll().filter(b => b.sample === sample).forEach(b => {
+      const k = `${b.year}|${b.code}|${b.gas || ""}`, cur = best.get(k);
+      if (!cur || b.level < cur.level) best.set(k, b);
+    });
     const by = new Map();
-    paperAll().filter(b => b.sample === sample && b.level === level).forEach(b => by.set(b.year, [...(by.get(b.year) || []), b]));
+    best.forEach(b => by.set(b.year, [...(by.get(b.year) || []), b]));
     return [...by.entries()].sort((a, b) => a[0] - b[0]).map(([year, items]) => ({ year, items }));
   }
   const arrow = d => (d === "positive" ? "↑" : d === "negative" ? "↓" : "");
@@ -387,14 +395,9 @@
   function bindPaper() {
     const box = $("trPaper");
     if (!T.paper) return;
-    const samp = $("trPaperSample"), lev = $("trPaperLevel");
-    samp.innerHTML = T.paper.samples.map(s => `<option value="${esc(s)}">${esc(s)} sample</option>`).join("");
-    lev.innerHTML = T.paper.levels.slice().sort((a, b) => b - a).map(l => `<option value="${l}">${levelTxt(l)}</option>`).join("");
+    const samp = $("trPaperSample");
     if (!T.paper.samples.includes(T.paperSample)) T.paperSample = T.paper.samples[0];
-    if (!T.paper.levels.includes(T.paperLevel)) T.paperLevel = Math.max(...T.paper.levels);
-    samp.value = T.paperSample; lev.value = String(T.paperLevel);
     samp.addEventListener("change", () => { T.paperSample = samp.value; recompute(); });
-    lev.addEventListener("change", () => { T.paperLevel = Number(lev.value); recompute(); });
     $("trPaperInfoBtn").addEventListener("click", e => {
       const info = $("trPaperInfo"); info.hidden = !info.hidden;
       e.currentTarget.setAttribute("aria-expanded", String(!info.hidden));
@@ -417,23 +420,18 @@
   }
   function renderPaper() {
     if (!T.paper) return;
-    const box = $("trPaper"), list = $("trPaperList"), use = $("trPaperUse");
-    const all = paperAll();
+    const box = $("trPaper"), list = $("trPaperList"), samp = $("trPaperSample");
     // no break estimated for this gas and sector: the box is not offered at all
-    box.hidden = !all.length;
-    if (!all.length) return;
+    const samples = paperSamples();
+    box.hidden = !samples.length;
+    if (!samples.length) return;
+    // only the samples with breaks for this series; keep the user's choice when it has some
+    const shown = samples.includes(T.paperSample) ? T.paperSample : samples[0];
+    samp.innerHTML = samples.map(s => `<option value="${esc(s)}">${esc(s)} sample · ${paperYears(s).length} break${paperYears(s).length > 1 ? "s" : ""}</option>`).join("");
+    samp.value = shown; samp.disabled = samples.length < 2;
+    T.paperSample = shown;
     const ys = paperYears();
     const R = T.result, lo = R.x[0], hi = R.x[R.x.length - 1];
-    if (!ys.length) {
-      // point to the sample / level combinations that do have breaks
-      const alt = [];
-      for (const s of T.paper.samples) for (const l of T.paper.levels) {
-        const n = paperYears(s, l).length;
-        if (n) alt.push(`${s}, ${levelTxt(l)}: ${paperYears(s, l).map(e => e.year).join(", ")}`);
-      }
-      list.innerHTML = `<span class="tr-paper-none">None for ${esc(T.paperSample)} at ${levelTxt(T.paperLevel)}.${alt.length ? `<br>Available: ${esc(alt.join(" · "))}` : ""}</span>`;
-      use.hidden = true; return;
-    }
     list.innerHTML = ys.map(({ year, items }) => {
       const on = T.bps.includes(year), out = !(year > lo && year < hi);
       const lines = items.map(b => `<span class="dir-${b.dir === "positive" ? "up" : "down"}">${arrow(b.dir)}</span> ${esc(b.desc)}${b.gas ? ` (${esc(b.gas)})` : ""}`).join("<br>");
@@ -441,7 +439,6 @@
       return `<button type="button" class="tr-pchip${on ? " on" : ""}${out ? " out" : ""}" data-pbp="${year}" aria-pressed="${on}"
           title="${esc(tip)}\n${out ? "Outside the years of this series." : on ? "Click to remove this breakpoint." : "Click to add this year as a breakpoint."}"><b>${year}</b><small>${lines}</small></button>`;
     }).join("");
-    use.hidden = false;
   }
 
   // ------------------------------------------------------------------
