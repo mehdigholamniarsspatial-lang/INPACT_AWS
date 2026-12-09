@@ -7,7 +7,7 @@ from . import trend_views
 urlpatterns = [
     path("", views.index, name="index"),
     # Browsers ask for /favicon.ico on their own; send them to the INPACT emblem
-    path("favicon.ico", RedirectView.as_view(url="/static/img/favicon.ico?v=2", permanent=False)),
+    path("favicon.ico", RedirectView.as_view(url="/static/img/favicon.ico?v=3", permanent=False)),
     # Spatial Environmental Mapping opened on its own ("Open in new window")
     path("map/", views.map_page, name="map_page"),
     path("api/mapeire/", views.mapeire_catalog, name="mapeire_catalog"),
