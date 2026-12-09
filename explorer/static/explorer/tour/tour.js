@@ -1031,23 +1031,24 @@
         auto: async () => { await radio("modeInventory"); await radio("indCH4"); }
       },
       {
-        id: "years", phase: "Panel 1A · Filters", where: "page", tab: "explorer",
-        title: "Panel 1A · Set the years",
-        summary: "Drag the two handles of Year Range to set the window of the chart, here 2009 to 2020.",
+        id: "years", phase: "Panel 1B · Emissions over time", where: "page", tab: "explorer",
+        title: "Panel 1B · Set the years",
+        summary: "Drag the two handles of Year Range, above the chart, to set its window, here 2009 to 2020.",
         text: `<p><b>Year Range</b> sets the window of the chart, from the first inventory year (1990) to the latest year with data.</p>
                <p>Drag the handles to show <b>2009 to 2020</b>: the period of the EU&rsquo;s first binding national targets, set in 2009 for 2020.</p>`,
-        target: exBlock(2), place: "right",
+        target: "#ccYears", place: "bottom",
+        prepare: async () => { const b = document.getElementById("ccYears"); if (b) b.scrollIntoView({ block: "center", behavior: "smooth" }); await sleep(300); },
         task: "Set the years to 2009 and 2020.",
         done: () => valIs("yearFrom", "2009") && valIs("yearTo", "2020"),
         auto: () => setYears(2009, 2020)
       },
       {
-        id: "policies", phase: "Panel 1A · Filters", where: "page", tab: "explorer",
-        title: "Panel 1A · Show policies by level",
+        id: "policies", phase: "Panel 1B · Emissions over time", where: "page", tab: "explorer",
+        title: "Panel 1B · Show policies by level",
         summary: "Policy Interventions draws policy lines on the chart, grouped as International, EU and National. Switch off International and EU to keep national policies only.",
         text: `<p><b>Policy Interventions</b> draws each policy as a labelled line on the chart, coloured by its level: <b>International</b>, <b>EU</b> and <b>National</b>. The numbers give how many policies each group holds.</p>
                <p>Switch off <b>International</b> and <b>EU</b> to keep only Ireland&rsquo;s own policies. The matching nodes of the roadmap (panel 3B) fade too.</p>`,
-        target: exBlock(3), place: "right",
+        target: "#ccPolicies", place: "bottom",
         task: "Switch off International and EU.",
         done: () => { const a = polCb("intl"), b = polCb("eu"), n = polCb("natl"); return !!a && !a.checked && !b.checked && n.checked; },
         auto: async () => { await setPol("intl", false); await setPol("eu", false); await setPol("natl", true); }
