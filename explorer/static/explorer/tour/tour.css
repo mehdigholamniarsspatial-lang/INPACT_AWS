@@ -15,7 +15,7 @@
 .gt-ring[hidden]{display:none}
 
 /* The step card */
-.gt-card{position:fixed;width:min(300px,calc(100vw - 24px));background:#fff;color:#1E2B37;border-radius:12px;
+.gt-card{position:fixed;width:min(320px,calc(100vw - 24px));background:#fff;color:#1E2B37;border-radius:12px;
   box-shadow:0 18px 48px rgba(9,24,38,.35),0 2px 6px rgba(9,24,38,.15);pointer-events:auto;
   transition:top .35s cubic-bezier(.4,0,.2,1),left .35s cubic-bezier(.4,0,.2,1),opacity .32s ease,transform .32s ease;overflow:hidden;outline:none}
 /* step change: the card fades out, then the next one fades in at its new place (tour.js go(), SWAP) */
@@ -272,6 +272,20 @@
 .gt-delay,.gt-dlopt{display:inline-flex;align-items:center;gap:.25rem;font-size:.7rem;font-weight:700;color:#3D4F60;margin:0;cursor:pointer}
 .gt-delay input{width:3rem;height:22px;border:1px solid #C9D4DD;border-radius:6px;padding:0 .3rem;font:inherit;font-size:.74rem;font-weight:700;color:var(--navy,#0B2A45);text-align:right}
 .gt-delay input:focus-visible,.gt-dlopt input:focus-visible{outline:3px solid #E8A33D;outline-offset:1px}
+/* Auto-play + its delay = ONE control (a single pill): press the button part, or type the seconds and press Enter
+   (tour card on every step, Guided tours window, User Guide) */
+.gt-ap{display:inline-flex;align-items:stretch;flex:0 0 auto;border:1px solid rgba(14,140,138,.45);border-radius:8px;background:#fff;overflow:hidden;white-space:nowrap}
+.gt-ap[hidden],.gt-dlopt[hidden]{display:none}
+.gt-ap>button,.gt-ap>.gt-btn{border:0 !important;border-radius:0 !important;margin:0 !important;flex:0 0 auto}
+.gt-ap .gt-delay{gap:.15rem;padding:0 .4rem 0 .35rem;border-left:1px solid rgba(14,140,138,.35);background:#F3FAF9;color:#0A5E5C;font-weight:700}
+.gt-ap .gt-delay i{font-size:.8rem;opacity:.8}
+.gt-ap .gt-delay input{width:2.3rem;height:22px;align-self:center;border:1px solid #C9D4DD;padding:0 .2rem;text-align:center}
+.gt-ap:focus-within{box-shadow:0 0 0 2px rgba(232,163,61,.55)}
+.gt-ap:has(button[aria-pressed="true"]){border-color:var(--teal,#0E8C8A)}
+.gt-tc-btns .gt-ap{margin-left:auto}
+.gt-tc-btns .gt-ap .gt-btn.auto{margin-left:0}
+.ug-ap{border-color:var(--grey-border,#C9D4DD);border-radius:9px}
+.ug-ap .gt-delay input{height:28px}
 .gt-dlopt input{width:13px;height:13px;accent-color:var(--teal,#0E8C8A)}
 .gt-play-state{flex:1 1 100%;font-size:.68rem;color:#6B7A88;min-height:1em}
 .gt-card.playing .gt-bar span{background:linear-gradient(90deg,#E8A33D,var(--teal,#0E8C8A))}
@@ -306,3 +320,9 @@
   .gt-clickfx .c{animation:gt-fx-still 1.6s ease forwards}
   @keyframes gt-fx-still{0%,70%{opacity:1}100%{opacity:0}}
 }
+/* Back · Auto-play · Delay · Next on one row: Back shows its arrow only (title and aria-label say Back) */
+.gt-foot [data-a="back"]{padding-left:.5rem;padding-right:.5rem}
+.gt-foot [data-a="back"] span{display:none}
+/* tour-card buttons: never squeeze the labels; the Auto-play pill moves to its own line when space runs out */
+.gt-tc-btns,.gt-tc.is-progress .gt-tc-btns{flex-wrap:wrap}
+.gt-tc-btns .gt-btn{white-space:nowrap}

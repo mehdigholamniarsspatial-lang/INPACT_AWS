@@ -1667,6 +1667,29 @@
   // Auto-play: delay in whole seconds (3 by default, 1 to 30, changed 1 s at a time), downloads included or not
   const delayOf = v => Math.min(30, Math.max(1, Math.round(+v) || PLAY_DELAY));
   const play = { on: false, token: 0, delay: delayOf(store.get(STORE_DELAY, PLAY_DELAY)), dl: !!store.get(STORE_DL, false) };
+  // The Delay box sits beside every Auto-play button: on the tour card (every step), on each
+  // tour in the Guided tours window and in the User Guide. All of them show the same value.
+  const delayField = () => `<label class="gt-delay" title="Seconds each step stays on screen during Auto-play. Type a value, then press Auto-play (or Enter)"><i class="bi bi-stopwatch" aria-hidden="true"></i><input type="number" min="1" max="30" step="1" value="${play.delay}" inputmode="numeric" aria-label="Auto-play delay for each step, in seconds"><span>s</span></label>`;
+  // One control: the Auto-play button and its delay in seconds, joined in a single pill
+  const autoPlayGroup = btn => `<span class="gt-ap">${btn}${delayField()}</span>`;
+  function syncDelays(except) {
+    document.querySelectorAll(".gt-delay input").forEach(i => { if (i !== except) i.value = play.delay; });
+    if (ui.playState && !play.on && st.tour && st.i < st.steps.length - 1) ui.playState.textContent = "Auto-play: " + play.delay + " s a step";
+  }
+  const setDelayFrom = (input, final) => {
+    play.delay = delayOf(input.value); store.set(STORE_DELAY, play.delay);
+    syncDelays(final ? null : input);              // while typing, leave the box being edited alone
+  };
+  document.addEventListener("input", e => { if (e.target.matches && e.target.matches(".gt-delay input")) setDelayFrom(e.target, false); });
+  document.addEventListener("change", e => { if (e.target.matches && e.target.matches(".gt-delay input")) setDelayFrom(e.target, true); });
+  // Enter in the delay box presses its Auto-play button: type the seconds, then go
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Enter" || !e.target.matches || !e.target.matches(".gt-ap .gt-delay input")) return;
+    e.preventDefault(); e.stopPropagation();
+    setDelayFrom(e.target, true);
+    const b = e.target.closest(".gt-ap").querySelector("button");
+    if (b && !b.disabled && b.getAttribute("aria-pressed") !== "true") b.click();
+  }, true);
   const stepsOf = t => t.steps.filter(s => !s.skip && !(STANDALONE && s.pageOnly));
   const available = t => !(STANDALONE && t.pageOnly);
 
@@ -1692,16 +1715,14 @@
         <!-- Compact card (3 Dec 2026): the controls sit together in one tinted bar at the bottom: Back, Auto-play, Next.
              Under them, the Auto-play settings: performs every remaining step in turn, waiting "Delay" seconds before and after each -->
         <div class="gt-foot">
-          <button type="button" class="gt-btn ghost" data-a="back" title="Previous step (←)"><i class="bi bi-arrow-left"></i><span>Back</span></button>
-          <button type="button" class="gt-btn play" data-a="play" aria-pressed="false"
-                  title="Run the rest of the tour automatically, step by step, to the end"><i class="bi bi-play-circle"></i><span>Auto-play</span></button>
+          <button type="button" class="gt-btn ghost" data-a="back" title="Previous step (←)" aria-label="Back"><i class="bi bi-arrow-left"></i><span>Back</span></button>
+          ${autoPlayGroup(`<button type="button" class="gt-btn play" data-a="play" aria-pressed="false"
+                  title="Run the rest of the tour automatically, step by step, to the end"><i class="bi bi-play-circle"></i><span>Auto-play</span></button>`)}
           <span class="gt-sp"></span>
           <span class="gt-extra"></span>
           <button type="button" class="gt-btn primary" data-a="next" title="Next step (→)"><span>Next</span><i class="bi bi-arrow-right"></i></button>
         </div>
         <div class="gt-play" hidden>
-          <label class="gt-delay" title="How long each step stays on screen before and after it is performed">Delay
-            <input type="number" min="1" max="30" step="1" value="5" inputmode="numeric" aria-label="Delay for each step, in seconds"><span>s</span></label>
           <label class="gt-dlopt" title="Also save the JPEG map and the exported image while auto-playing"><input type="checkbox">Include downloads</label>
           <span class="gt-play-state" aria-live="polite"></span>
         </div>
@@ -1727,19 +1748,13 @@
     ui.delay = r.querySelector(".gt-delay input");
     ui.dl = r.querySelector(".gt-dlopt input");
     ui.playState = r.querySelector(".gt-play-state");
-    ui.delay.value = play.delay;
+    syncDelays();
     ui.dl.checked = play.dl;
     r.querySelector(".gt-x").addEventListener("click", () => stop(false));
     // Any button the viewer presses pauses Auto-play
     ui.back.addEventListener("click", () => { stopPlay(); go(st.i - 1); });
     ui.next.addEventListener("click", () => { stopPlay(); nextStep(); });
     ui.play.addEventListener("click", () => (play.on ? stopPlay() : runPlay()));
-    const setDelay = () => {
-      const v = delayOf(ui.delay.value);
-      play.delay = v; store.set(STORE_DELAY, v);
-    };
-    ui.delay.addEventListener("input", setDelay);
-    ui.delay.addEventListener("change", () => { setDelay(); ui.delay.value = play.delay; });
     ui.dl.addEventListener("change", () => { play.dl = ui.dl.checked; store.set(STORE_DL, play.dl); });
     // A click on the dimmed page: a gentle shake of the card, the tour stays
     ui.dims.forEach(d => d.addEventListener("click", () => {
@@ -1896,6 +1911,8 @@
     // Auto-play bar: for tours whose steps can be performed; hidden on the last step
     ui.playBox.hidden = !st.tour.steps.some(s => s.auto) || last;
     ui.play.hidden = ui.playBox.hidden;
+    ui.play.parentElement.hidden = ui.play.hidden;                        // Auto-play and its delay: one control, on every step
+    syncDelays();
     ui.dl.parentElement.hidden = !st.tour.steps.some(s => s.noReplay);   // "Include downloads" only where a step downloads
     syncPlay();
     st.last = "";
@@ -2224,6 +2241,7 @@
       : `<button type="button" class="gt-btn primary" data-tour-start="${id}"><i class="bi bi-${s.done ? "arrow-repeat" : "play-fill"}"></i>${s.done ? "Take again" : "Start"}</button>`;
     const auto = t.steps.some(x => x.auto)
       ? `<button type="button" class="gt-btn auto" data-tour-start="${id}" data-tour-autoplay title="Watch every step being performed for you, one after another"><i class="bi bi-play-circle"></i>Auto-play</button>` : "";
+    const autoG = auto ? autoPlayGroup(auto) : "";
     return `<article class="gt-tc is-${s.kind}" aria-labelledby="gtTc-${id}">
         <div class="gt-tc-top">
           <span class="gt-pk-ic"><i class="bi ${t.icon}" aria-hidden="true"></i></span>
@@ -2233,7 +2251,7 @@
         <div class="gt-tc-prog"${s.kind === "new" ? " hidden" : ""}><div class="gt-tc-bar" role="progressbar" aria-label="Progress of this tour" aria-valuemin="0" aria-valuemax="${s.n}"
              aria-valuenow="${s.kind === "done" ? s.n : s.at}" aria-valuetext="${progTxt}"><span class="${s.kind}" style="width:${pct}%"></span></div>
           <span class="gt-tc-prog-lbl">${progTxt}</span></div>
-        <div class="gt-tc-btns">${main}${auto}</div>
+        <div class="gt-tc-btns">${main}${autoG}</div>
       </article>`;
   }
 
@@ -2454,6 +2472,7 @@
   window.inpactTour = api;
 
   function init() {
+    syncDelays();                                  // the User Guide's Delay boxes show the saved value
     renderOutlines();
     setupMappingHelp();
     maybeWelcome();

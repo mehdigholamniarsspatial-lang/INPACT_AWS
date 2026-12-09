@@ -46,7 +46,7 @@
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link href="/static/explorer/trend/trend.css?v=20261209g" rel="stylesheet">
 <!-- In-app guided walkthroughs (static/explorer/tour/) -->
-<link href="/static/explorer/tour/tour.css?v=20261208a" rel="stylesheet">
+<link href="/static/explorer/tour/tour.css?v=20261209d" rel="stylesheet">
 <!-- Leaflet -->
 <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
 <!-- Google Fonts -->
@@ -5185,10 +5185,10 @@ a.ug-go.alt:hover{color:var(--navy)}
         <div class="gt-launch">
           <span class="gt-pk-ic"><i class="bi bi-signpost-split"></i></span>
           <div class="t"><b>Interactive walkthrough: your first time series, about 7 minutes</b>
-            <span>Follow a complete analysis on the live workspace using a real example, <b>methane from livestock in MapEIre</b>. Each control is highlighted and explained in turn. Use it yourself, or press <b>Next</b> and a step you have not done is performed for you before the tour moves on (downloads are left to you). Press <b>Auto-play</b> to watch every step being performed for you, one after another, to the end. Auto-play moves at a calm pace: each step stays 5 seconds and the cards fade softly from one to the next; change the <b>Delay</b> on the tour card, and press <b>Pause</b> at any moment to take over.</span></div>
+            <span>Follow a complete analysis on the live workspace using a real example, <b>methane from livestock in MapEIre</b>. Each control is highlighted and explained in turn. Use it yourself, or press <b>Next</b> and a step you have not done is performed for you before the tour moves on (downloads are left to you). Press <b>Auto-play</b> to watch every step being performed for you, one after another, to the end. Auto-play moves at a calm pace: each step stays 5 seconds and the cards fade softly from one to the next; type the seconds per step in the box on the <b>Auto-play</b> button, and press <b>Pause</b> at any moment to take over.</span></div>
           <div class="b">
             <button type="button" class="ug-go" data-tour-start="mapping-timeseries"><i class="bi bi-play-fill"></i>Start the walkthrough</button>
-            <button type="button" class="ug-go alt" data-tour-start="mapping-timeseries" data-tour-autoplay><i class="bi bi-play-circle"></i>Auto-play it</button>
+            <span class="gt-ap ug-ap"><button type="button" class="ug-go alt" data-tour-start="mapping-timeseries" data-tour-autoplay><i class="bi bi-play-circle"></i>Auto-play it</button><label class="gt-delay" title="Seconds each step stays on screen during Auto-play. Type a value, then press Auto-play (or Enter)"><i class="bi bi-stopwatch" aria-hidden="true"></i><input type="number" min="1" max="30" step="1" value="5" inputmode="numeric" aria-label="Auto-play delay for each step, in seconds"><span>s</span></label></span>
           </div>
         </div>
 
@@ -5556,10 +5556,10 @@ a.ug-go.alt:hover{color:var(--navy)}
         <div class="gt-launch">
           <span class="gt-pk-ic"><i class="bi bi-signpost-split"></i></span>
           <div class="t"><b>Interactive walkthrough: compare two maps, about 6 minutes</b>
-            <span>Follow a complete comparison on the live workspace using a real example, <b>methane in 2024 from two inverse models, ELRIS and InTEM</b>: map B &minus; A, read its statistics, hide the small differences with the reverse filter, download the map and find the largest changes. Use it yourself, or press <b>Next</b> and a step you have not done is performed for you before the tour moves on (downloads are left to you). Press <b>Auto-play</b> to watch every step being performed for you. Auto-play moves at a calm pace: each step stays 5 seconds and the cards fade softly from one to the next; change the <b>Delay</b> on the tour card, and press <b>Pause</b> at any moment to take over.</span></div>
+            <span>Follow a complete comparison on the live workspace using a real example, <b>methane in 2024 from two inverse models, ELRIS and InTEM</b>: map B &minus; A, read its statistics, hide the small differences with the reverse filter, download the map and find the largest changes. Use it yourself, or press <b>Next</b> and a step you have not done is performed for you before the tour moves on (downloads are left to you). Press <b>Auto-play</b> to watch every step being performed for you. Auto-play moves at a calm pace: each step stays 5 seconds and the cards fade softly from one to the next; type the seconds per step in the box on the <b>Auto-play</b> button, and press <b>Pause</b> at any moment to take over.</span></div>
           <div class="b">
             <button type="button" class="ug-go" data-tour-start="mapping-compare"><i class="bi bi-play-fill"></i>Start the walkthrough</button>
-            <button type="button" class="ug-go alt" data-tour-start="mapping-compare" data-tour-autoplay><i class="bi bi-play-circle"></i>Auto-play it</button>
+            <span class="gt-ap ug-ap"><button type="button" class="ug-go alt" data-tour-start="mapping-compare" data-tour-autoplay><i class="bi bi-play-circle"></i>Auto-play it</button><label class="gt-delay" title="Seconds each step stays on screen during Auto-play. Type a value, then press Auto-play (or Enter)"><i class="bi bi-stopwatch" aria-hidden="true"></i><input type="number" min="1" max="30" step="1" value="5" inputmode="numeric" aria-label="Auto-play delay for each step, in seconds"><span>s</span></label></span>
           </div>
         </div>
 
@@ -5958,10 +5958,10 @@ a.ug-go.alt:hover{color:var(--navy)}
       <div class="gt-launch">
         <span class="gt-pk-ic"><i class="bi bi-signpost-split"></i></span>
         <div class="t"><b>Interactive walkthrough: a complete trend analysis, about 8 minutes</b>
-          <span>Follow a real example on the live dashboard, <b>CO&#8322; from agricultural and forestry fuel use</b>: detect breakpoints automatically and by hand, adjust and edit the chart, overlay climate policies, switch to Energy Industries to see the policy list follow, and export the chart and statistics. Use each control yourself, or press <b>Next</b> and a step you have not done is performed for you before the tour moves on (downloads are left to you). Press <b>Auto-play</b> to watch every step being performed for you. Raise the <b>Delay</b> on the tour card for more reading time, and press <b>Pause</b> at any moment to take over.</span></div>
+          <span>Follow a real example on the live dashboard, <b>CO&#8322; from agricultural and forestry fuel use</b>: detect breakpoints automatically and by hand, adjust and edit the chart, overlay climate policies, switch to Energy Industries to see the policy list follow, and export the chart and statistics. Use each control yourself, or press <b>Next</b> and a step you have not done is performed for you before the tour moves on (downloads are left to you). Press <b>Auto-play</b> to watch every step being performed for you. For more reading time, type more seconds in the box on the <b>Auto-play</b> button, and press <b>Pause</b> at any moment to take over.</span></div>
         <div class="b">
           <button type="button" class="ug-go" data-tour-start="trend"><i class="bi bi-play-fill"></i>Start the walkthrough</button>
-          <button type="button" class="ug-go alt" data-tour-start="trend" data-tour-autoplay><i class="bi bi-play-circle"></i>Auto-play it</button>
+          <span class="gt-ap ug-ap"><button type="button" class="ug-go alt" data-tour-start="trend" data-tour-autoplay><i class="bi bi-play-circle"></i>Auto-play it</button><label class="gt-delay" title="Seconds each step stays on screen during Auto-play. Type a value, then press Auto-play (or Enter)"><i class="bi bi-stopwatch" aria-hidden="true"></i><input type="number" min="1" max="30" step="1" value="5" inputmode="numeric" aria-label="Auto-play delay for each step, in seconds"><span>s</span></label></span>
         </div>
       </div>
 
@@ -6533,7 +6533,7 @@ a.ug-go.alt:hover{color:var(--navy)}
 <script src="/static/explorer/trend/plot-style.js?v=20261128e"></script>
 <script src="/static/explorer/trend/trend-chart.js?v=20261209g"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
-<script src="/static/explorer/tour/tour.js?v=20261208m" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261209c" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261203h" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261203a" defer></script>
