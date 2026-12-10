@@ -213,6 +213,29 @@ class Legend:
     note: str = ""
 
 
+# One sentence on each dataset for the JPEG footer, followed by the link to its source data
+_ABOUT = {
+    "edgar": "EDGAR_2025_GHG is the European Commission JRC / IEA bottom-up inventory of greenhouse-gas "
+             "emissions by sector, spread over a 0.1° grid with spatial proxies.",
+    "edgar_ap": "EDGAR v8.1 is the European Commission JRC bottom-up inventory of air-pollutant emissions "
+                "by detailed IPCC sector, spread over a 0.1° grid with spatial proxies.",
+    "inverse": "PARIS inverse-model estimates are top-down emissions in which atmospheric measurements and "
+               "transport models correct a prior emission map.",
+    "mapeire": "MapEIre is Ireland's national emission inventory (EPA) mapped to a 1 km grid with spatial proxies.",
+}
+
+
+def _about(kind: str, src: dict) -> str:
+    """The dataset sentence for the JPEG footer."""
+    return _ABOUT[kind]
+
+
+def _access(src: dict) -> str:
+    """" · Data access: <link to the source data>", for the source line."""
+    url = src.get("url") or (f"https://doi.org/{src['doi']}" if src.get("doi") else "")
+    return f" · Data access: {url}" if url else ""
+
+
 @dataclass
 class Layer:
     stem: str                        # file name without extension
@@ -221,6 +244,7 @@ class Layer:
     legend: Legend
     source: str
     facts: List[Tuple[str, str]] = field(default_factory=list)
+    about: str = ""                  # one sentence on the dataset (JPEG footer, above the source)
     # Cells: (west, south, east, north, RGB) in degrees, drawn as rectangles
     cells: List[Tuple[float, float, float, float, RGB]] = field(default_factory=list)
     # Or a pre-rendered RGBA overlay in Web Mercator with its WGS 84 bounds
@@ -313,7 +337,8 @@ def _edgar_layer(q: dict) -> Layer:
         title=f"EDGAR · {gas['formula']} emissions from {sector['name'].lower()}",
         subtitle=f"{period}   [{data['unit']}]",
         legend=legend,
-        source=f"{src['dataset']} · {src['credit']} · {src['url']}",
+        source=f"{src['dataset']} · {src['credit']}" + _access(src),
+        about=_about("edgar_ap" if edgar.family_of(q["gas"]) == "ap" else "edgar", src),
         facts=[
             ("Ireland total", f"{fmt(data['total'])} t {gas['formula']}"),
             ("Sector", "All sectors (sum of every EDGAR sector)" if sector.get("all") else f"{sector['name']} (IPCC {sector['ipcc']})"),
@@ -387,7 +412,8 @@ def _inverse_layer(q: dict) -> Layer:
         title=f"{q['model']} {q['transport']} · Ireland · PARIS inverse model",
         subtitle=f"{gas['formula']} {what} — {q['year']}   [{data['unit']}]",
         legend=legend,
-        source=f"{src['dataset']} · {src['credit']} · doi:{src['doi']}",
+        source=f"{src['dataset']} · {src['credit']}" + _access(src),
+        about=_about("inverse", src),
         facts=[
             ("Ireland posterior", f"{data['total_posterior']:,.2f} Gg {gas['formula']} yr⁻¹"),
             ("Ireland prior", f"{data['total_prior']:,.2f} Gg ({gas['prior']})"),
@@ -472,7 +498,8 @@ def _mapeire_layer(q: dict) -> Layer:
         title=f"MapEIre · {p['label']}",
         subtitle=f"{s['name']} — {year}   [{unit}]",
         legend=legend,
-        source=f"{src.get('dataset', 'MapEIre')} · {src.get('credit', '')} · EPA Research Report 317",
+        source=f"{src.get('dataset', 'MapEIre')} · {src.get('credit', '')} (EPA Research Report 317)" + _access(src),
+        about=_about("mapeire", src),
         facts=[("Ireland total", total_txt + ("" if p["unit_code"] else " (unit not stated)")),
                ("Sector", f"{s['code']} · {s['name']}" if s["code"] else s["name"]),
                ("Cells with emission", f"{data['nonzero_cells']:,} of {data['cells']:,}"),
@@ -546,7 +573,8 @@ def _compare_layer(q: dict) -> Layer:
         tot_unit = f"{p['unit_code']} {formula}" if p["unit_code"] else formula
         label_a, label_b = _mapeire_label(meta, sel_a), _mapeire_label(meta, sel_b)
         src = meta["source"]
-        source = f"{src.get('dataset', 'MapEIre')} · {src.get('credit', '')} · EPA Research Report 317"
+        source = f"{src.get('dataset', 'MapEIre')} · {src.get('credit', '')} (EPA Research Report 317)" + _access(src)
+        about = _about("mapeire", src)
         stem_a, stem_b = f"{sel_a['sector']}-{sel_a['year']}", f"{sel_b['sector']}-{sel_b['year']}"
         tif_rows, tif_cols, tif_geo = g["rows"], g["cols"], (g["west"], g["north"], g["res"], g["res"])
         flat_index = np.arange(a.size)
@@ -568,7 +596,8 @@ def _compare_layer(q: dict) -> Layer:
         unit, formula = la["unit"], meta["gases"][sel_a["gas"]]["formula"]
         label_a, label_b = _edgar_label(meta, sel_a), _edgar_label(meta, sel_b)
         src = meta["source"]
-        source = f"{src['dataset']} · {src['credit']} · {src['url']}"
+        source = f"{src['dataset']} · {src['credit']}" + _access(src)
+        about = _about("edgar_ap" if edgar.family_of(sel_a["gas"]) == "ap" else "edgar", src)
         stem_a = f"{sel_a['sector']}-{sel_a['year']}" + ("" if sel_a["month"] == "annual" else f"m{int(sel_a['month']):02d}")
         stem_b = f"{sel_b['sector']}-{sel_b['year']}" + ("" if sel_b["month"] == "annual" else f"m{int(sel_b['month']):02d}")
         tif_rows, tif_cols, tif_geo = grid["rows"], grid["cols"], (grid["west"], grid["north"], grid["res"], grid["res"])
@@ -593,7 +622,8 @@ def _compare_layer(q: dict) -> Layer:
         tot_unit, unit = f"Gg {formula} yr⁻¹", la["unit"]
         label_a, label_b = _inverse_label(sel_a), _inverse_label(sel_b)
         src = meta["source"]
-        source = f"{src['dataset']} · {src['credit']} · doi:{src['doi']}"
+        source = f"{src['dataset']} · {src['credit']}" + _access(src)
+        about = _about("inverse", src)
         stem_a = f"{sel_a['model']}-{sel_a['transport']}-{sel_a['estimate']}-{sel_a['year']}"
         stem_b = f"{sel_b['model']}-{sel_b['transport']}-{sel_b['estimate']}-{sel_b['year']}"
         tif_rows, tif_cols, tif_geo = grid["rows"], grid["cols"], (grid["west"], grid["north"], grid["dlon"], grid["dlat"])
@@ -658,7 +688,7 @@ def _compare_layer(q: dict) -> Layer:
         tif_epsg=tif_epsg, tif_centres=tif_centres,
         title=f"{name} · {formula} {what}: B − A",
         subtitle=f"B: {label_b}  −  A: {label_a}   [{value_unit}]",
-        legend=legend, source=source, facts=facts, cells=cells, cell_vals=cell_vals, cell_kind="diverging",
+        legend=legend, source=source, about=about, facts=facts, cells=cells, cell_vals=cell_vals, cell_kind="diverging",
         tif_values=arr.reshape(tif_rows, tif_cols), tif_geo=tif_geo,
         tif_meta={"DATASET": name, "LAYER_A": label_a, "LAYER_B": label_b, "GAS": formula,
                   "VALUE": "B − A" if mode == "abs" else "(B − A) / A × 100", "UNITS": value_unit, "SOURCE": source},
@@ -1145,16 +1175,20 @@ def jpeg(layer: Layer) -> Tuple[bytes, str]:
 
     # Footer: source and provenance
     foot_f = _font(18)
-    foot = [f"Source: {layer.source}",
+    foot = ([layer.about] if layer.about else []) + [f"Source: {layer.source}",
             " · ".join(([] if layer.clip_rings else ["Coastline: Natural Earth"])
                        + ([layer.clip_credit] if layer.clip_credit else [])
                        + (["Black line: the time series region"] if layer.clip_rings else []))
             + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer · generated {date.today():%d %b %Y}"]
+    foot_lines = [ln for text in foot for ln in _wrap(d, text, foot_f, (W - 160) * s)]
+    step = 25
+    if len(foot_lines) > 3:
+        foot_f, step = _font(16), 21
+        foot_lines = [ln for text in foot for ln in _wrap(d, text, foot_f, (W - 160) * s)]
     yy = H - 92
-    for text in foot:
-        for ln in _wrap(d, text, foot_f, (W - 160) * s):
-            d.text((80 * s, yy * s), ln, font=foot_f, fill=MUTED)
-            yy += 25
+    for ln in foot_lines:
+        d.text((80 * s, yy * s), ln, font=foot_f, fill=MUTED)
+        yy += step
 
     out = io.BytesIO()
     img.resize((W, H), Image.LANCZOS).save(out, format="JPEG", quality=92, dpi=(200, 200), optimize=True)
@@ -1575,18 +1609,22 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
 
     # Footer
     foot_f = font(17)
-    foot = [f"Source: {first.source}",
+    foot = ([first.about] if first.about else []) + [f"Source: {first.source}",
             " · ".join(([] if region else ["Coastline: Natural Earth"])
                        + ([first.clip_credit] if first.clip_credit else [])
                        + (["Black line: the time series region"] if region else []))
             + f" · {rows} × {cols} grid, one colour scale for all maps"
             + (" · last panel: statistics of each map" if table is not None else "")
             + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer · generated {date.today():%d %b %Y}"]
+    foot_lines = [ln for text in foot for ln in _wrap(d, text, foot_f, P(1880))]
+    step = 23
+    if len(foot_lines) > 3:
+        foot_f, step = font(15), 20
+        foot_lines = [ln for text in foot for ln in _wrap(d, text, foot_f, P(1880))]
     yy = 1408
-    for text in foot:
-        for ln in _wrap(d, text, foot_f, P(1880)):
-            d.text((P(60), P(yy)), ln, font=foot_f, fill=MUTED)
-            yy += 23
+    for ln in foot_lines:
+        d.text((P(60), P(yy)), ln, font=foot_f, fill=MUTED)
+        yy += step
 
     out = io.BytesIO()
     img.resize((GRID_W, GRID_H), Image.LANCZOS).save(out, format="JPEG", quality=92, dpi=(300, 300), optimize=True)
