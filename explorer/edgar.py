@@ -1,9 +1,18 @@
 """
-EDGAR gridded emissions (CO2, CH4, N2O) for the Spatial Environmental Mapping panel.
+EDGAR gridded emissions for the Spatial Environmental Mapping panel, in two families:
 
-The source GeoTIFFs in ``geotiff/`` are packed by ``scripts/build_edgar_grids.py``
-into ``data/EDGAR/<GAS>_<SECTOR>.npz`` plus ``data/EDGAR/edgar_metadata.json``,
-so this module needs numpy only and works on Vercel without rasterio.
+* greenhouse gases (``ghg``): CO2, CH4, N2O, EDGAR_2025_GHG, 8 sectors, annual
+  and monthly 2000-2024. ``scripts/build_edgar_grids.py`` packs ``geotiff/``
+  into ``data/EDGAR/<GAS>_<SECTOR>.npz`` + ``edgar_metadata.json``.
+* air pollutants (``ap``): NOx, SO2, NH3, CO, NMVOC, PM2.5, PM10, BC, OC,
+  EDGAR v8.1, detailed IPCC sectors grouped under the same 8 sector names,
+  annual 1970-2022. ``scripts/build_edgar_ap_grids.py`` packs them into
+  ``data/EDGAR_AP/<POLLUTANT>_<SECTOR>.npz`` + ``edgar_ap_metadata.json``.
+
+Each family has its own grid (the boundaries differ slightly), years, sectors
+and colour scales. ``meta_for(gas)`` returns the family metadata of a gas in
+the same shape for both, so callers (layer, time series, map export) need not
+know which family they serve. Only numpy is needed (no rasterio on the server).
 
 The page draws each 0.1° cell itself (so it can show the value on hover), so
 the API returns the raw cell values in the order of ``grid.cells`` rather than
@@ -21,38 +30,79 @@ import numpy as np
 BASE_DIR = Path(__file__).resolve().parent.parent
 EDGAR_DIR = BASE_DIR / "data" / "EDGAR"
 METADATA_PATH = EDGAR_DIR / "edgar_metadata.json"
+AP_DIR = BASE_DIR / "data" / "EDGAR_AP"
+AP_METADATA_PATH = AP_DIR / "edgar_ap_metadata.json"
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
-_META_CACHE: Dict[str, object] = {"mtime": None, "data": {}}
+# Pollutant list groups, in the order the page shows them
+GHG_GROUP = "Greenhouse gases"
+
+_META_CACHE: Dict[str, dict] = {}
 _GRID_CACHE: Dict[str, dict] = {}
 _LOCK = threading.Lock()
 
 
-def load_metadata() -> dict:
-    """Return ``edgar_metadata.json``, re-read whenever the file changes."""
+def _read_json(path: Path) -> dict:
+    """Return a metadata file, re-read whenever it changes on disk."""
     try:
-        mtime = METADATA_PATH.stat().st_mtime
+        mtime = path.stat().st_mtime
     except OSError:
         return {}
-    if _META_CACHE["mtime"] != mtime:
+    cached = _META_CACHE.get(str(path))
+    if cached is None or cached["mtime"] != mtime:
         try:
-            data = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
+            data = json.loads(path.read_text(encoding="utf-8"))
         except ValueError:
             data = {}
-        _META_CACHE.update(mtime=mtime, data=data)
-    return _META_CACHE["data"]  # type: ignore[return-value]
+        cached = {"mtime": mtime, "data": data}
+        _META_CACHE[str(path)] = cached
+    return cached["data"]
+
+
+def load_metadata() -> dict:
+    """The greenhouse-gas family (``edgar_metadata.json``); kept for the landing banner (hero.js)."""
+    return _read_json(METADATA_PATH)
+
+
+def load_ap_metadata() -> dict:
+    """The air-pollutant family (``edgar_ap_metadata.json``)."""
+    return _read_json(AP_METADATA_PATH)
+
+
+def family_of(gas: str) -> Optional[str]:
+    """``"ghg"`` or ``"ap"`` for a known gas or pollutant key, else ``None``."""
+    if gas in load_metadata().get("gases", {}):
+        return "ghg"
+    if gas in load_ap_metadata().get("gases", {}):
+        return "ap"
+    return None
+
+
+def meta_for(gas: str) -> dict:
+    """The metadata of the family a gas belongs to (same keys for both families), or ``{}``."""
+    fam = family_of(gas)
+    return load_metadata() if fam == "ghg" else load_ap_metadata() if fam == "ap" else {}
+
+
+def has_layer(gas: str, sector: str) -> bool:
+    """True if this gas/pollutant and sector make a layer (air pollutants: only non-empty layers exist)."""
+    meta = meta_for(gas)
+    if sector not in meta.get("sectors", {}):
+        return False
+    return "layers" not in meta or f"{gas}|{sector}" in meta["layers"]
 
 
 def _load_grid(gas: str, sector: str) -> dict:
-    """Load (and cache) the annual / monthly arrays for one gas and sector."""
+    """Load (and cache) the annual (and, for greenhouse gases, monthly) arrays of one layer."""
     key = f"{gas}_{sector}"
     with _LOCK:
         cached = _GRID_CACHE.get(key)
     if cached is None:
-        with np.load(EDGAR_DIR / f"{key}.npz") as npz:
-            cached = {"annual": npz["annual"], "monthly": npz["monthly"]}
+        folder = AP_DIR if family_of(gas) == "ap" else EDGAR_DIR
+        with np.load(folder / f"{key}.npz") as npz:
+            cached = {"annual": npz["annual"], "monthly": npz["monthly"] if "monthly" in npz.files else None}
         with _LOCK:
             _GRID_CACHE[key] = cached
     return cached
@@ -63,11 +113,11 @@ def layer(gas: str, sector: str, year: str, month: str) -> Optional[dict]:
     Cell values and labels for one selection, or ``None`` if it is not valid.
 
     ``month`` is ``"annual"`` or ``"1"``..``"12"``; month *n* is band *n* of
-    the monthly GeoTIFF. Inputs are checked against the metadata, never used
-    to build a path directly.
+    the monthly GeoTIFF (greenhouse gases only). Inputs are checked against the
+    metadata, never used to build a path directly.
     """
-    meta = load_metadata()
-    if gas not in meta.get("gases", {}) or sector not in meta.get("sectors", {}):
+    meta = meta_for(gas)
+    if not has_layer(gas, sector):
         return None
     try:
         year_idx = meta["years"].index(int(year))
@@ -78,6 +128,8 @@ def layer(gas: str, sector: str, year: str, month: str) -> Optional[dict]:
         return None
 
     grid = _load_grid(gas, sector)
+    if not annual and grid["monthly"] is None:
+        return None                         # air pollutants: annual only
     values = grid["annual"][year_idx] if annual else grid["monthly"][year_idx, int(month) - 1]
     period = "annual" if annual else "monthly"
     formula = meta["gases"][gas]["formula"]
@@ -95,17 +147,46 @@ def layer(gas: str, sector: str, year: str, month: str) -> Optional[dict]:
         "nonzero_cells": int(nonzero.size),
         "all_zero": nonzero.size == 0,
         "flat_monthly": key in meta.get("flat_monthly", []),
+        "family": family_of(gas),
     }
 
 
 def catalog() -> dict:
-    """Everything the page needs to build the EDGAR dropdowns and legend."""
-    meta = load_metadata()
-    if not meta:
+    """
+    Everything the page needs to build the EDGAR dropdowns and legend.
+
+    The top-level ``grid``/``years``/``source``/``release`` are the greenhouse-gas
+    family's (as before). ``gases`` and ``sectors`` hold both families, each entry
+    tagged with ``family``; ``families`` gives each family's grid, years, source and
+    whether it has months; ``layers`` lists the years with emissions of every
+    air-pollutant layer; ``gas_groups`` orders the pollutant list.
+    """
+    ghg, ap = load_metadata(), load_ap_metadata()
+    if not ghg:
         return {}
-    return {k: meta[k] for k in
-            ("release", "grid", "years", "gases", "sectors", "national_totals", "source")
-            if k in meta} | {"months": MONTHS}
+    out = {k: ghg[k] for k in ("release", "grid", "years", "source") if k in ghg} | {"months": MONTHS}
+    gases = {k: {**v, "family": "ghg", "group": GHG_GROUP} for k, v in ghg.get("gases", {}).items()}
+    sectors = {k: {**v, "family": "ghg"} for k, v in ghg.get("sectors", {}).items()}
+    totals = dict(ghg.get("national_totals", {}))
+    families = {"ghg": {"release": ghg.get("release", ""), "grid": ghg.get("grid"), "years": ghg.get("years", []),
+                        "source": ghg.get("source", {}), "monthly": True, "label": "Greenhouse gases"}}
+    groups = [[GHG_GROUP, list(ghg.get("gases", {}))]]
+    layers = {}
+    if ap:
+        gases |= {k: {**v, "family": "ap"} for k, v in ap["gases"].items()}
+        sectors |= {k: {**v, "family": "ap"} for k, v in ap["sectors"].items()}
+        totals |= ap.get("national_totals", {})
+        layers = ap.get("layers", {})
+        families["ap"] = {"release": ap.get("release", ""), "grid": ap.get("grid"), "years": ap.get("years", []),
+                          "source": ap.get("source", {}), "monthly": False, "label": "Air pollutants",
+                          "groups": ap.get("groups", {})}
+        for k, v in ap["gases"].items():
+            names = [g[0] for g in groups]
+            if v["group"] not in names:
+                groups.append([v["group"], []])
+            next(g for g in groups if g[0] == v["group"])[1].append(k)
+    return out | {"gases": gases, "sectors": sectors, "national_totals": totals,
+                  "families": families, "layers": layers, "gas_groups": groups}
 
 
 _TOTALS_CACHE: Dict[str, dict] = {}
