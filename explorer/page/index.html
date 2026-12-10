@@ -756,6 +756,40 @@ html.hdr-slim .tab-nav{
 .ms-dlg{border:0;padding:0;border-radius:16px;width:min(560px,calc(100vw - 2rem));box-shadow:0 20px 50px rgba(16,40,64,.28)}
 .ms-dlg::backdrop{background:rgba(16,32,48,.55)}
 .ms-dlg-in{padding:1.3rem 1.4rem 1.1rem;display:grid;gap:.8rem}
+/* Inverse model: Ireland national total dialog and its button */
+.inv-nat-field{display:flex;flex-direction:column;gap:.2rem;flex:0 1 150px;min-width:140px}
+.inv-nat-field label{font-size:.66rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
+.inv-nat-btn{border:1px solid var(--grey-border);background:#fff;color:var(--navy);border-radius:8px;height:31px;
+  padding:.3rem .6rem;font-size:.74rem;font-weight:700;display:flex;align-items:center;gap:.35rem;cursor:pointer;white-space:nowrap}
+.inv-nat-btn:hover{background:var(--grey-bg)}
+.raster-title .k{color:var(--text-muted);font-weight:400}
+.raster-title .rt-nat{margin-top:.35rem;border:1px solid var(--grey-border);background:#fff;color:var(--navy);border-radius:6px;
+  font-size:.64rem;font-weight:700;padding:.15rem .45rem;display:inline-flex;gap:.3rem;align-items:center;cursor:pointer}
+.raster-title .rt-nat:hover{background:var(--grey-bg)}
+.inv-nat-dlg{width:min(1040px,calc(100vw - 2rem))}
+.inv-nat-sub{margin:-.4rem 0 0!important;font-size:.76rem!important;color:var(--text-muted)!important}
+.inv-nat-ctrl{display:grid;gap:.5rem}
+.inv-nat-gas{display:flex;gap:.35rem;flex-wrap:wrap}
+.inv-nat-gas button{border:1px solid var(--grey-border);background:#fff;color:var(--navy);border-radius:999px;padding:.2rem .75rem;font-size:.76rem;font-weight:700}
+.inv-nat-gas button[aria-checked="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.inv-nat-runs{display:flex;flex-wrap:wrap;gap:.3rem .9rem;font-size:.76rem}
+.inv-nat-run{display:flex;align-items:center;gap:.35rem;cursor:pointer}
+.inv-nat-run i{display:inline-block;width:22px;height:0;border-top:3px solid}
+.inv-nat-run.focus{font-weight:800}
+.inv-nat-opts{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem 1rem;font-size:.74rem;color:#3d4b59}
+.inv-nat-opts label{display:flex;align-items:center;gap:.3rem;cursor:pointer}
+.inv-nat-agg{display:flex;align-items:center;gap:.5rem}
+.inv-nat-opts .btn{margin-left:auto}
+.inv-nat-chart{position:relative;height:min(420px,52vh)}
+.inv-nat-msg{font-size:.76rem;color:var(--red);min-height:0}
+.inv-nat-tbl{width:100%;font-size:.74rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.inv-nat-tbl caption{caption-side:top;font-weight:800;color:var(--navy);font-size:.78rem;padding:0 0 .3rem}
+.inv-nat-tbl th,.inv-nat-tbl td{padding:.22rem .5rem;border-bottom:1px solid var(--grey-border);text-align:right}
+.inv-nat-tbl th:first-child,.inv-nat-tbl td:first-child{text-align:left}
+.inv-nat-tbl td.ok{color:var(--emerald-dark);font-weight:700}
+.inv-nat-tbl td.no{color:#9A6212;font-weight:700}
+#invNatTable{max-height:220px;overflow:auto}
+.inv-nat-notes{margin:0;padding-left:1.1rem;font-size:.72rem;color:#3d4b59;display:grid;gap:.2rem}
 .ms-dlg h2{font-size:1.05rem;font-weight:800;color:var(--navy);margin:0;display:flex;align-items:center;gap:.5rem}
 .ms-dlg h2 button{margin-left:auto;border:0;background:none;color:var(--text-muted);border-radius:6px;padding:.1rem .4rem}
 .ms-dlg h2 button:hover{background:var(--grey-panel);color:var(--navy)}
@@ -3590,7 +3624,12 @@ a.ug-go.alt:hover{color:var(--navy)}
               </div>
               <div class="raster-field">
                 <label for="invEstimate">Estimate</label>
-                <select class="form-select form-select-sm" id="invEstimate" aria-label="Select prior, posterior or change" disabled></select>
+                <select class="form-select form-select-sm" id="invEstimate" aria-label="Select prior, posterior, change or uncertainty layer" disabled></select>
+              </div>
+              <div class="inv-nat-field">
+                <label for="invNationalBtn">Ireland total</label>
+                <button type="button" class="inv-nat-btn" id="invNationalBtn" title="Ireland's national CH₄ and N₂O totals from every inversion, with their uncertainty ranges and the EPA inventory">
+                  <i class="bi bi-graph-up" aria-hidden="true"></i> Total &amp; uncertainty</button>
               </div>
             </div>
             <div class="raster-group" id="edgarFields" data-dataset="edgar" hidden>
@@ -3703,9 +3742,14 @@ a.ug-go.alt:hover{color:var(--navy)}
                       <dt>Coverage</dt><dd>Ireland plus a 20&nbsp;km buffer</dd>
                       <dt>Aggregation</dt><dd>Day-weighted calendar-year mean of monthly fluxes</dd>
                       <dt>Uncertainty</dt><dd>15.9th&ndash;84.1st percentiles (1&sigma;-equivalent range)</dd>
+                      <dt>Uncertainty layers</dt><dd>Posterior and prior 1&sigma; (half the 15.9th&ndash;84.1st range), relative posterior uncertainty, uncertainty reduction (1 &minus; &sigma;<sub>post</sub>/&sigma;<sub>prior</sub>) and significant difference (prior outside the posterior range)</dd>
+                      <dt>Ireland total</dt><dd>The modellers&rsquo; own national totals and percentiles, per run and year (<b>Total &amp; uncertainty</b>)</dd>
                     </dl>
+
                     <ul class="ms-notes">
                       <li>Cell-scale structure inside Ireland mostly reflects the prior, not the observations.</li>
+                      <li>Uncertainty is not additive over cells (neighbouring cells are correlated), so the Ireland total&rsquo;s range comes from the modellers&rsquo; country totals, not from summing cell ranges.</li>
+                      <li>Cell ranges are not comparable between systems: InTEM solves for large regions and RHIME&rsquo;s cell posterior ranges can exceed its prior ranges, yet all three constrain the national total (posterior/prior range about 0.3&ndash;0.5).</li>
                       <li>The Ireland mask is the modellers&rsquo; country fraction (includes offshore cells), so totals reconcile with their published national figures.</li>
                       <li>The dataset creators ask to be contacted before use in publications (A. Manning, Met Office; S. Henne, Empa).</li>
                     </ul>
@@ -6566,6 +6610,36 @@ a.ug-go.alt:hover{color:var(--navy)}
     </dialog>
 
 <!-- "My settings": export / import / reset (static/explorer/settings-io.js) -->
+<dialog class="ms-dlg inv-nat-dlg" id="invNat" aria-labelledby="invNatH">
+  <div class="ms-dlg-in">
+    <h2 id="invNatH"><i class="bi bi-graph-up" aria-hidden="true"></i>Ireland national total with uncertainty
+      <button type="button" data-nat-close aria-label="Close"><i class="bi bi-x-lg"></i></button></h2>
+    <p class="inv-nat-sub" id="invNatSub"></p>
+    <div class="inv-nat-ctrl">
+      <div class="inv-nat-gas" id="invNatGas" role="radiogroup" aria-label="Gas"></div>
+      <div class="inv-nat-runs" id="invNatRuns" aria-label="Inversion runs"></div>
+      <div class="inv-nat-opts">
+        <label><input type="checkbox" id="invNatBand" checked> 1&sigma; bands</label>
+        <label><input type="checkbox" id="invNatEns" checked> Ensemble mean &amp; envelope</label>
+        <label><input type="checkbox" id="invNatPrior"> Prior</label>
+        <label><input type="checkbox" id="invNatInv" checked> EPA inventory</label>
+        <span class="inv-nat-agg" title="How the monthly uncertainty ranges are combined into a year">Monthly errors:
+          <label><input type="radio" name="invNatAgg" value="correlated" checked> correlated</label>
+          <label><input type="radio" name="invNatAgg" value="independent"> independent</label></span>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="invNatCsv"><i class="bi bi-download"></i> CSV</button>
+      </div>
+    </div>
+    <div class="inv-nat-chart"><canvas id="invNatChart" aria-label="Ireland national totals by inversion run, with uncertainty bands" role="img"></canvas></div>
+    <div class="inv-nat-msg" id="invNatMsg" role="status"></div>
+    <div id="invNatTable"></div>
+    <ul class="inv-nat-notes">
+      <li><b>Bands</b>: the 15.9th&ndash;84.1st percentiles (1&sigma; equivalent) of each system&rsquo;s own national total, as in fluxie. <b>Correlated</b> monthly errors average the monthly ranges (the rule of the annual maps); <b>independent</b> errors combine them as &radic;&Sigma;w&sup2;d&sup2;/&Sigma;w. The truth lies between the two.</li>
+      <li><b>Ensemble</b>: mean of the ticked runs, with the envelope of their ranges (lowest 15.9th, highest 84.1st percentile), over the years they all cover.</li>
+      <li><b>EPA inventory</b>: anthropogenic emissions only, converted from kt CO&#8322;-eq with AR5 GWPs (CH&#8324; 28, N&#8322;O 265). The inversions also include natural fluxes (wetlands for CH&#8324;; soils and oceans for N&#8322;O), so a gap is expected. The inventory&rsquo;s own uncertainty is not shown.</li>
+      <li>&#9650; marks a year with fewer than 12 months in that run.</li>
+    </ul>
+  </div>
+</dialog>
 <dialog class="ms-dlg" id="mySettings" aria-labelledby="mySettingsH">
   <div class="ms-dlg-in">
     <h2 id="mySettingsH"><i class="bi bi-sliders" aria-hidden="true"></i>My dashboard settings
@@ -8305,7 +8379,29 @@ const EDGAR_UI = (() => {
   if (!datasetSel || !modelSel) return;
 
   const { esc, fmtVal, rainbow, STOPS, fill } = GRID_UI;
-  const ESTIMATES = [["posterior", "Posterior"], ["prior", "Prior"], ["difference", "Difference"]];
+  // Estimate list: the fluxes, then the uncertainty layers derived from the 15.9th–84.1st
+  // percentiles (colour kinds and % ranges come from the catalogue: explorer/inverse.py ESTIMATES)
+  const EST_GROUPS = [
+    ["Flux", [["posterior", "Posterior"], ["prior", "Prior"], ["difference", "Difference (posterior − prior)"]]],
+    ["Uncertainty", [["posterior_sigma", "Posterior uncertainty (1σ)"], ["prior_sigma", "Prior uncertainty (1σ)"],
+                     ["relative_uncertainty", "Relative posterior uncertainty (%)"],
+                     ["uncertainty_reduction", "Uncertainty reduction (%)"],
+                     ["significant_difference", "Significant difference (prior outside posterior 1σ)"]]],
+  ];
+  const UNC_EST = new Set(EST_GROUPS[1][1].map(([k]) => k));
+  // log (flux scale) | sigma (log, 1σ scale) | div (± flux) | pct (linear %) | pctdiv (± %)
+  const estKind = e => META?.estimates?.[e]?.kind || (e === "difference" ? "div" : "log");
+  const estRange = e => META?.estimates?.[e]?.range || [0, 100];
+  const isPctEst = e => ["pct", "pctdiv"].includes(estKind(e));
+  const NOT_SIG = "#cfd5db";   // significant difference: Ireland cell whose prior is inside the posterior 1σ range
+  function fillEstimates(){
+    estimateSel.innerHTML = "";
+    EST_GROUPS.forEach(([label, items]) => {
+      const g = document.createElement("optgroup"); g.label = label;
+      items.forEach(([v, t]) => g.appendChild(new Option(t, v)));
+      estimateSel.appendChild(g);
+    });
+  }
 
   let META = null;             // /api/inverse/ (data/InverseModel/inverse_metadata.json)
   let cellLayer = null;        // L.featureGroup of inversion-grid cells, built once
@@ -8323,10 +8419,17 @@ const EDGAR_UI = (() => {
   const gg = v => `${(+v).toLocaleString("en-IE", { maximumFractionDigits: v < 100 ? 2 : 1 })} Gg`;
   function title(sel){
     const f = gasInfo(sel.gas).formula;
-    return sel.estimate === "difference" ? `${f} flux difference (posterior − prior)`
-         : sel.estimate === "prior"  ? `${f} prior flux (${gasInfo(sel.gas).prior})`
+    const e = sel.estimate;
+    return e === "difference" ? `${f} flux difference (posterior − prior)`
+         : e === "prior"  ? `${f} prior flux (${gasInfo(sel.gas).prior})`
+         : e === "posterior_sigma" ? `${f} posterior flux uncertainty (1σ)`
+         : e === "prior_sigma" ? `${f} prior flux uncertainty (1σ)`
+         : e === "relative_uncertainty" ? `${f} relative posterior uncertainty`
+         : e === "uncertainty_reduction" ? `${f} uncertainty reduction (prior → posterior)`
+         : e === "significant_difference" ? `${f} significant flux difference (posterior − prior)`
          : `${f} posterior flux`;
   }
+  const pctTxt = v => `${v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("en-IE", { maximumFractionDigits: Math.abs(v) < 10 ? 1 : 0 })}%`;
 
   // Posterior spread / prior spread over Ireland (notebook, Cell 16).
   function constraint(urr){
@@ -8412,7 +8515,7 @@ const EDGAR_UI = (() => {
     [...transportSel.options].forEach(o => { if (o.value) o.title = META.transports[o.value]; });
     fill(gasSel, Object.entries(META.gases).map(([k, g]) => [k, `${g.formula} · ${g.name}`]), "Select gas");
     fill(yearSel, [], "Select year");
-    fill(estimateSel, ESTIMATES);
+    fillEstimates();
     estimateSel.value = "posterior";
     modelSel.disabled = false;
     transportSel.disabled = gasSel.disabled = yearSel.disabled = estimateSel.disabled = true;
@@ -8436,67 +8539,106 @@ const EDGAR_UI = (() => {
     }
   }
 
-  const valueOf = (layer, est, i) =>
-    est === "difference" ? layer.posterior[i] - layer.prior[i] : layer[est][i];
+  // One cell's value of an estimate (mirrors explorer/inverse.py estimate_values; null -> NaN)
+  const num = v => (v == null ? NaN : v);
+  function valueOf(layer, est, i){
+    const post = num(layer.posterior[i]), prior = num(layer.prior[i]);
+    const pLo = num(layer.posterior_lo[i]), pHi = num(layer.posterior_hi[i]);
+    const sPost = (pHi - pLo) / 2, sPrior = (num(layer.prior_hi[i]) - num(layer.prior_lo[i])) / 2;
+    switch (est){
+      case "difference": return post - prior;
+      case "posterior_sigma": return sPost;
+      case "prior_sigma": return sPrior;
+      case "relative_uncertainty": return post > 0 ? sPost / post * 100 : NaN;
+      case "uncertainty_reduction": return sPrior > 0 ? (1 - sPost / sPrior) * 100 : NaN;
+      case "significant_difference": return prior < pLo || prior > pHi ? post - prior : NaN;
+      default: return num(layer[est][i]);
+    }
+  }
 
   function cellTooltip(r){
     if (!current) return "";
-    const { sel, layer } = current, i = r.cellIndex;
+    const { sel, layer } = current, i = r.cellIndex, est = sel.estimate;
     const unit = esc(layer.unit);
-    const prior = layer.prior[i], post = layer.posterior[i], diff = post - prior;
+    const prior = num(layer.prior[i]), post = num(layer.posterior[i]), diff = post - prior;
     const pct = prior > 0 ? ` (${signed(diff / prior * 100)}%)` : "";
     const frac = layer.country_fraction[i];
-    const head = sel.estimate === "difference"
-      ? `${signed(diff)} ${unit}${pct}`
-      : `${fmtVal(valueOf(layer, sel.estimate, i))} ${unit}`;
+    const v = valueOf(layer, est, i);
+    const sPost = valueOf(layer, "posterior_sigma", i), sPrior = valueOf(layer, "prior_sigma", i);
+    const red = valueOf(layer, "uncertainty_reduction", i), rel = valueOf(layer, "relative_uncertainty", i);
+    const sig = Number.isFinite(valueOf(layer, "significant_difference", i));
+    const head = est === "difference" ? `${signed(diff)} ${unit}${pct}`
+      : est === "significant_difference" ? (sig ? `${signed(diff)} ${unit}${pct}` : "Not significant at 1σ")
+      : isPctEst(est) ? (Number.isFinite(v) ? pctTxt(v) : "No value")
+      : `${fmtVal(v)} ${unit}`;
     const [lat, lng] = r.centre;
+    const uncLines = UNC_EST.has(est) ? `
+      <div>Posterior 1σ <b>±${fmtVal(sPost)}</b>${Number.isFinite(rel) ? ` <span class="k">(${pctTxt(rel)} of the posterior)</span>` : ""}</div>
+      <div>Prior 1σ <b>±${fmtVal(sPrior)}</b>${Number.isFinite(red) ? ` · reduction <b>${pctTxt(red)}</b>` : ""}</div>
+      <div class="k">${sig ? "Prior outside the posterior 1σ range: the change is significant"
+                           : "Prior inside the posterior 1σ range: the change is not significant"}</div>` : "";
     return `<div class="popup-title">${head}</div>
       <div class="k">${esc(sel.model)} · ${esc(sel.transport)} · ${esc(sel.year)}</div>
-      <div>Posterior <b>${fmtVal(post)}</b> <span class="k">(1σ ${fmtVal(layer.posterior_lo[i])}–${fmtVal(layer.posterior_hi[i])})</span></div>
-      <div>Prior <b>${fmtVal(prior)}</b> <span class="k">(1σ ${fmtVal(layer.prior_lo[i])}–${fmtVal(layer.prior_hi[i])})</span></div>
-      ${sel.estimate !== "difference" ? `<div>Difference <b>${signed(diff)}</b>${pct}</div>` : ""}
+      <div>Posterior <b>${fmtVal(post)}</b> <span class="k">(1σ ${fmtVal(num(layer.posterior_lo[i]))}–${fmtVal(num(layer.posterior_hi[i]))})</span></div>
+      <div>Prior <b>${fmtVal(prior)}</b> <span class="k">(1σ ${fmtVal(num(layer.prior_lo[i]))}–${fmtVal(num(layer.prior_hi[i]))})</span></div>
+      ${est !== "difference" && est !== "significant_difference" ? `<div>Difference <b>${signed(diff)}</b>${pct}</div>` : ""}
+      ${uncLines}
       <div class="k">${frac > 0 ? `${Math.round(frac * 100)}% in ${esc(sel.model)}'s Ireland area` : "Outside the Ireland attribution area"}
         · ${esc(META.cell_area_km2[i].toFixed(0))} km² · ${lat.toFixed(2)}°N, ${Math.abs(lng).toFixed(2)}°W</div>`;
   }
 
-  // `rg` = the colour range in use: { lo, hi } (flux, log scale) or the difference range around zero
+  // `rg` = the colour range in use: { lo, hi } (log scales, linear %) or the range around zero
   function colourOf(v, est, rg){
     if (!Number.isFinite(v)) return null;
-    if (est === "difference") return diverging(GRID_UI.range.divT(v, rg.lo, rg.hi));
+    const kind = estKind(est);
+    if (kind === "div" || kind === "pctdiv") return diverging(GRID_UI.range.divT(v, rg.lo, rg.hi));
+    if (kind === "pct") return rainbow(Math.min(Math.max((v - rg.lo) / ((rg.hi - rg.lo) || 1), 0), 1));
     const lo = Math.log10(rg.lo), hi = Math.log10(rg.hi);
     const t = hi > lo ? (Math.log10(Math.min(Math.max(v, rg.lo), rg.hi)) - lo) / (hi - lo) : 0.5;
     return rainbow(t);
   }
 
-  // The value range slider of step 3 shows this layer: its value extent (log positions for fluxes)
+  // The layer's own fixed colour scale for an estimate
+  function rangeOf(est, s){
+    const kind = estKind(est), [plo, phi] = estRange(est);
+    return kind === "div" ? { lo: -s.difference.limit, hi: s.difference.limit }
+         : kind === "pctdiv" ? { lo: -phi, hi: phi }
+         : kind === "pct" ? { lo: plo, hi: phi }
+         : kind === "sigma" ? { lo: s.sigma.lo, hi: s.sigma.hi }
+         : { lo: s.flux.lo, hi: s.flux.hi };
+  }
+
+  // The value range slider of step 3 shows this layer: its value extent (log positions for fluxes and 1σ)
   function rangeInfo(){
     if (!current) return null;
-    const { sel, layer } = current, s = layer.scale, key = "inverse|" + JSON.stringify(sel);
+    const { sel, layer } = current, s = layer.scale, key = "inverse|" + JSON.stringify(sel), kind = estKind(sel.estimate);
     if (layer._extKey !== sel.estimate) {
       const vals = layer.country_fraction.map((_, i) => valueOf(layer, sel.estimate, i)).filter(Number.isFinite);
-      if (sel.estimate === "difference") {
-        layer._ext = vals.length ? [Math.min(...vals), Math.max(...vals)] : [-s.difference.limit, s.difference.limit];
-      } else {
+      const fb = rangeOf(sel.estimate, s);
+      if (kind === "log" || kind === "sigma") {
         const pos = vals.filter(v => v > 0);
-        layer._ext = pos.length ? [Math.min(...pos), Math.max(...pos)] : [s.flux.lo, s.flux.hi];
+        layer._ext = pos.length ? [Math.min(...pos), Math.max(...pos)] : [fb.lo, fb.hi];
+      } else {
+        layer._ext = vals.length ? [Math.min(...vals), Math.max(...vals)] : [fb.lo, fb.hi];
       }
       layer._extKey = sel.estimate;
     }
     const [mn, mx] = layer._ext;
-    return { key, kind: sel.estimate === "difference" ? "div" : "log", min: mn, max: mx, lo: mn, hi: mx };
+    const sliderKind = kind === "log" || kind === "sigma" ? "log" : kind === "pct" ? "lin" : "div";
+    return { key, kind: sliderKind, min: mn, max: mx, lo: mn, hi: mx };
   }
   GRID_UI.range.register({ priority: 1, info: rangeInfo });
-  // The colours always use the layer's own fixed scale
-  const rangeNow = () => current.sel.estimate === "difference"
-    ? { lo: -current.layer.scale.difference.limit, hi: current.layer.scale.difference.limit }
-    : { lo: current.layer.scale.flux.lo, hi: current.layer.scale.flux.hi };
+  const rangeNow = () => rangeOf(current.sel.estimate, current.layer.scale);
 
-  // Cells outside the modellers' Ireland attribution area are drawn faded.
+  // Cells outside the modellers' Ireland attribution area are drawn faded. Significant difference:
+  // Ireland cells whose prior lies inside the posterior 1σ range are drawn grey.
   function restyle(){
     const { sel, layer } = current, rg = rangeNow(), R = GRID_UI.range, info = rangeInfo();
     rects.forEach((r, i) => {
       const v = valueOf(layer, sel.estimate, i);
-      const colour = R.isBg(v) || R.outside(info, v) ? null : colourOf(v, sel.estimate, rg);  // background / outside the slider
+      let colour = R.isBg(v) || R.outside(info, v) ? null : colourOf(v, sel.estimate, rg);  // background / outside the slider
+      if (!colour && sel.estimate === "significant_difference" && !Number.isFinite(v)
+          && Number.isFinite(num(layer.posterior[i])) && layer.country_fraction[i] > 0) colour = NOT_SIG;
       r.setStyle(colour
         ? { fillColor: colour, fillOpacity: opacity * (layer.country_fraction[i] > 0 ? 1 : 0.45) }
         : { fillOpacity: 0 });
@@ -8504,24 +8646,44 @@ const EDGAR_UI = (() => {
   }
 
   // ---- legend + title ----
+  // Median relative uncertainty of the Ireland cells: a run whose cell ranges are far wider than its
+  // national range (or wider than its prior) gets a caveat on the uncertainty layers.
+  function cellCaveat(layer){
+    const rel = layer.country_fraction.map((f, i) => f > 0 ? valueOf(layer, "relative_uncertainty", i) : NaN)
+      .filter(Number.isFinite).sort((x, y) => x - y);
+    const med = rel.length ? rel[Math.floor(rel.length / 2)] : NaN;
+    if (layer.urr > 1) return `Cell ranges of this run are wider than its prior ranges (σ<sub>post</sub>/σ<sub>prior</sub> ${layer.urr.toFixed(2)} averaged over Irish cells), although its national total is constrained. Read cell uncertainty with care; use the Ireland total.`;
+    if (med > 150) return `Cell ranges of this run are very wide (median ${pctTxt(med)} of the flux): this system constrains large regions, not single cells. Read cell uncertainty with care; use the Ireland total.`;
+    return "";
+  }
+
   function buildTitleCard(sel, layer){
     const ctrl = L.control({ position: "topright" });
     ctrl.onAdd = () => {
       const div = L.DomUtil.create("div", "raster-title");
       const gas = gasInfo(sel.gas), f = esc(gas.formula);
-      const diff = layer.total_posterior - layer.total_prior;
-      const [constraintText, warn] = constraint(layer.urr);
+      const nat = layer.national;
+      const post = nat ? nat.posterior : layer.total_posterior, prior = nat ? nat.prior : layer.total_prior;
+      const diff = post - prior;
+      const natUrr = nat && nat.urr != null ? nat.urr : null;
+      const [constraintText, warn] = constraint(natUrr ?? layer.urr);
+      const caveat = UNC_EST.has(sel.estimate) ? cellCaveat(layer) : "";
+      const range = (lo, hi) => nat ? ` <span class="k">(1σ ${gg(lo).replace(" Gg", "")}–${gg(hi)})</span>` : "";
       div.innerHTML = `
         <div class="rt-kicker">Inverse model · ${esc(sel.year)}</div>
         <div class="rt-name">${esc(title(sel))}</div>
         <div class="rt-sector"><span class="code">${esc(sel.model)} · ${esc(sel.transport)} · </span>${esc(gas.name)}</div>
-        <span class="unit-badge" title="Annual mean flux density">${esc(layer.unit)}</span>
-        <div class="rt-total">Ireland posterior: <b>${gg(layer.total_posterior)}</b> ${f} yr⁻¹</div>
-        <div class="rt-total">Prior: <b>${gg(layer.total_prior)}</b> · difference <b>${signed(diff)} Gg</b>
-          (${signed(diff / layer.total_prior * 100)}%)</div>
-        <div class="rt-total">Constraint (σ<sub>post</sub>/σ<sub>prior</sub>): <b>${layer.urr.toFixed(2)}</b></div>
-        <div class="rt-flag"${warn ? "" : ' style="color:var(--emerald-dark)"'}>${esc(constraintText)}</div>`;
+        <span class="unit-badge" title="${isPctEst(sel.estimate) ? "Per cent" : "Annual mean flux density"}">${isPctEst(sel.estimate) ? "%" : esc(layer.unit)}</span>
+        <div class="rt-total" title="${nat ? "The modellers' own national total and its 15.9th–84.1st percentiles (day-weighted annual mean of the monthly values)" : "Sum of the map cells"}">Ireland posterior: <b>${gg(post)}</b> ${f} yr⁻¹${range(nat?.posterior_lo, nat?.posterior_hi)}</div>
+        <div class="rt-total">Prior: <b>${gg(prior)}</b>${range(nat?.prior_lo, nat?.prior_hi)} · difference <b>${signed(diff)} Gg</b>
+          (${signed(diff / prior * 100)}%)</div>
+        <div class="rt-total" title="Posterior 15.9th–84.1st range / prior range of ${natUrr != null ? "the national total" : "the Irish cells (average)"}">Constraint (σ<sub>post</sub>/σ<sub>prior</sub>): <b>${(natUrr ?? layer.urr).toFixed(2)}</b>${natUrr != null ? ` <span class="k">national · cells ${layer.urr.toFixed(2)}</span>` : ""}</div>
+        <div class="rt-flag"${warn ? "" : ' style="color:var(--emerald-dark)"'}>${esc(constraintText)}</div>
+        ${nat && nat.months < 12 ? `<div class="rt-flag">${esc(sel.year)} has ${nat.months} months of data in this run</div>` : ""}
+        ${caveat ? `<div class="rt-flag">${caveat}</div>` : ""}
+        <button type="button" class="rt-nat" title="All inversions, every year, with their uncertainty and the EPA inventory"><i class="bi bi-graph-up" aria-hidden="true"></i> Ireland total over time</button>`;
       div.title = gas.represents;
+      div.querySelector(".rt-nat").addEventListener("click", () => window.INV_NATIONAL?.open(sel.gas, runKey(sel)));
       L.DomEvent.disableClickPropagation(div);
       return div;
     };
@@ -8529,26 +8691,33 @@ const EDGAR_UI = (() => {
   }
 
   function buildColorbar(sel, layer){
-    const src = META.source, rg = rangeNow(), R = GRID_UI.range, isDiff = sel.estimate === "difference";
+    const src = META.source, rg = rangeNow(), R = GRID_UI.range, kind = estKind(sel.estimate);
+    const isDiv = kind === "div" || kind === "pctdiv", pct = isPctEst(sel.estimate);
     const sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtVal(Math.abs(v));
-    const shown = R.note(rangeInfo(), isDiff ? sg : fmtVal);
+    const shown = R.note(rangeInfo(), isDiv ? sg : fmtVal);
     const ctrl = L.control({ position: "bottomleft" });
     ctrl.onAdd = () => {
       const div = L.DomUtil.create("div", "raster-colorbar");
-      const ticks = isDiff
-        ? [`≥ +${fmtVal(rg.hi)}`, "0", `≤ −${fmtVal(rg.hi)}`]
+      const ticks = kind === "div" ? [`≥ +${fmtVal(rg.hi)}`, "0", `≤ −${fmtVal(rg.hi)}`]
+        : kind === "pctdiv" ? [`+${rg.hi}% (range narrowed)`, "0", `≤ −${rg.hi}% (widened)`]
+        : kind === "pct" ? [`≥ ${rg.hi}%`, `${(rg.lo + rg.hi) / 2}%`, `${rg.lo}%`]
         : [`≥ ${fmtVal(rg.hi)}`, fmtVal(Math.sqrt(rg.lo * rg.hi)), `≤ ${fmtVal(rg.lo)}`];
-      const ramp = isDiff ? GRID_UI.palette.divStops() : GRID_UI.palette.stops();
+      const ramp = isDiv ? GRID_UI.palette.divStops() : GRID_UI.palette.stops();
+      const name = { div: sel.estimate === "significant_difference" ? "Significant posterior − prior" : "Posterior − prior flux",
+                     sigma: "Flux uncertainty (1σ)", pct: "Posterior 1σ / posterior",
+                     pctdiv: "1 − σ posterior / σ prior" }[kind] || "Flux density";
+      const scaleTxt = kind === "div" || kind === "pctdiv" ? "Linear, symmetric" : kind === "pct" ? "Linear" : "Log scale";
       div.innerHTML = `
-        <div class="cb-title">${isDiff ? "Posterior − prior flux" : "Flux density"}</div>
-        <div class="cb-unit">${esc(layer.unit)}</div>
+        <div class="cb-title">${name}</div>
+        <div class="cb-unit">${pct ? "%" : esc(layer.unit)}</div>
         <div class="cb-row">
           <div class="cb-gradient" style="background:linear-gradient(to top, ${ramp.join(",")})"></div>
           <div class="cb-ticks">${ticks.map(t => `<span>${t}</span>`).join("")}</div>
         </div>
-        <div class="cb-zero"><i style="opacity:.45;background:${isDiff ? ramp[3] : ramp[5]}"></i>Outside the Ireland attribution area</div>
-        <div class="cb-note">${isDiff ? "Linear, symmetric" : "Log scale"}, fixed for all models and years ·
-          ${esc(src.aggregation.toLowerCase())}${shown ? `<br>${esc(shown)}` : ""}</div>
+        ${sel.estimate === "significant_difference" ? `<div class="cb-zero"><i style="background:${NOT_SIG}"></i>Not significant: prior inside the posterior 1σ range</div>` : ""}
+        <div class="cb-zero"><i style="opacity:.45;background:${isDiv ? ramp[3] : ramp[5]}"></i>Outside the Ireland attribution area</div>
+        <div class="cb-note">${scaleTxt}, fixed for all models and years ·
+          ${UNC_EST.has(sel.estimate) ? "1σ = half the 15.9th–84.1st percentile range · " : ""}${esc(src.aggregation.toLowerCase())}${shown ? `<br>${esc(shown)}` : ""}</div>
         <div class="cb-source">Source: <a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.dataset)}</a>,
           ${esc(src.credit)} · ${esc(src.resolution)}</div>`;
       L.DomEvent.disableClickPropagation(div);
@@ -8564,7 +8733,8 @@ const EDGAR_UI = (() => {
     if (colorbar) map.removeControl(colorbar);
     titleCard = buildTitleCard(sel, layer); titleCard.addTo(map);
     colorbar = buildColorbar(sel, layer); colorbar.addTo(map);
-    setStatus(`Showing ${title(sel)}, ${sel.model}–${sel.transport}, ${sel.year} · hover a cell for prior, posterior and uncertainty`);
+    setStatus(`Showing ${title(sel)}, ${sel.model}–${sel.transport}, ${sel.year} · hover a cell for prior, posterior and uncertainty`
+      + (UNC_EST.has(sel.estimate) ? " · uncertainty = half the 15.9th–84.1st percentile range" : ""));
   }
 
   // ---- loading ----
@@ -8604,6 +8774,210 @@ const EDGAR_UI = (() => {
   }
 })();
 
+
+/* ------------- 4e. Inverse model: Ireland national total with uncertainty (dialog) -------------
+ * /api/inverse/national/ (data/InverseModel/inverse_national.json, scripts/build_inverse_national.py):
+ * the modellers' own Ireland totals and 15.9th–84.1st percentiles, per run and year, plus the EPA
+ * inventory. As fluxie: one band per run; the ensemble is the mean of the runs with the envelope of
+ * their ranges (lowest 15.9th, highest 84.1st percentile), over the years all chosen runs share. */
+(function inverseNational(){
+  const dlg = document.getElementById("invNat");
+  if (!dlg || typeof Chart === "undefined") return;
+  const $ = id => document.getElementById(id);
+  const { esc } = GRID_UI;
+  const MODEL_COLOUR = { ELRIS: "#0072B2", InTEM: "#D55E00", RHIME: "#009E73" };
+  const ENS = "#16324f", INV = "#B3261E";
+  const st = { data: null, gas: "CH4", runs: new Set(), focus: null, chart: null };
+  const fmt = v => v == null || !Number.isFinite(v) ? "—"
+    : v.toLocaleString("en-IE", { maximumFractionDigits: v < 100 ? 1 : 0 });
+  const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+  const opt = id => $(id).checked;
+  const agg = () => dlg.querySelector('input[name="invNatAgg"]:checked')?.value || "correlated";
+  const runsOf = gas => Object.keys(st.data.runs).filter(k => k.endsWith("|" + gas));
+  const bounds = (run, est) => agg() === "independent"
+    ? [run[`${est}_lo_indep`], run[`${est}_hi_indep`]] : [run[`${est}_lo`], run[`${est}_hi`]];
+
+  function load(){
+    if (st.data) return Promise.resolve(st.data);
+    $("invNatMsg").textContent = "Loading the national totals…";
+    return fetch("/api/inverse/national/").then(r => r.json()).then(d => {
+      if (!d.ok) throw new Error(d.detail);
+      st.data = d; $("invNatMsg").textContent = ""; return d;
+    });
+  }
+
+  function open(gas, focus){
+    if (!dlg.open) dlg.showModal();
+    load().then(() => {
+      st.gas = gas === "N2O" ? "N2O" : (gas === "CH4" ? "CH4" : st.gas);
+      st.focus = focus || null;
+      buildGasButtons(); buildRunList(); render();
+    }).catch(() => { $("invNatMsg").textContent = "The national totals could not be loaded."; });
+  }
+  window.INV_NATIONAL = { open };
+
+  function buildGasButtons(){
+    const box = $("invNatGas");
+    box.innerHTML = Object.entries(st.data.gases).map(([k, g]) =>
+      `<button type="button" role="radio" aria-checked="${k === st.gas}" data-gas="${esc(k)}">${esc(g.formula)} · ${esc(g.name)}</button>`).join("");
+    box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      st.gas = b.dataset.gas; st.focus = null; buildGasButtons(); buildRunList(); render();
+    }));
+  }
+
+  function buildRunList(){
+    const keys = runsOf(st.gas);
+    if (![...st.runs].some(k => keys.includes(k))) st.runs = new Set(keys);
+    else st.runs = new Set([...st.runs].filter(k => keys.includes(k)));
+    $("invNatRuns").innerHTML = keys.map(k => {
+      const [model, transport] = k.split("|"), c = MODEL_COLOUR[model];
+      return `<label class="inv-nat-run${k === st.focus ? " focus" : ""}" title="${esc(st.data.models[model] || "")} · ${esc(st.data.transports[transport] || "")}">
+        <input type="checkbox" value="${esc(k)}"${st.runs.has(k) ? " checked" : ""}>
+        <i style="border-color:${c};${transport === "NAME" ? "border-top-style:dashed" : ""}"></i>${esc(model)} · ${esc(transport)}</label>`;
+    }).join("");
+    $("invNatRuns").querySelectorAll("input").forEach(el => el.addEventListener("change", () => {
+      el.checked ? st.runs.add(el.value) : st.runs.delete(el.value); render();
+    }));
+  }
+
+  // Ensemble of the chosen runs over the years they all have (fluxie: only_overlapping)
+  function ensemble(keys){
+    if (!keys.length) return null;
+    const runs = keys.map(k => st.data.runs[k]);
+    const years = runs[0].years.filter(y => runs.every(r => r.years.includes(y)));
+    const rows = years.map(y => {
+      const v = runs.map(r => { const i = r.years.indexOf(y), [lo, hi] = bounds(r, "posterior");
+                                return { c: r.posterior[i], lo: lo[i], hi: hi[i] }; });
+      return { y, mean: v.reduce((a, b) => a + b.c, 0) / v.length,
+               lo: Math.min(...v.map(o => o.lo)), hi: Math.max(...v.map(o => o.hi)) };
+    });
+    return { years, rows, n: keys.length };
+  }
+
+  function render(){
+    const d = st.data, gas = d.gases[st.gas], keys = runsOf(st.gas).filter(k => st.runs.has(k));
+    const datasets = [];
+    keys.forEach(k => {
+      const r = d.runs[k], [model, transport] = k.split("|"), c = MODEL_COLOUR[model];
+      const dash = transport === "NAME" ? [6, 4] : [];
+      const focus = st.focus === k, w = focus ? 3 : 1.8;
+      const [lo, hi] = bounds(r, "posterior");
+      if (opt("invNatBand")) {
+        datasets.push({ data: r.years.map((y, i) => ({ x: y, y: lo[i] })), borderWidth: 0, pointRadius: 0, fill: false, _band: true });
+        datasets.push({ data: r.years.map((y, i) => ({ x: y, y: hi[i] })), borderWidth: 0, pointRadius: 0, fill: "-1",
+                        backgroundColor: hexA(c, focus ? 0.22 : 0.1), _band: true });
+      }
+      datasets.push({ label: `${model} · ${transport}`, data: r.years.map((y, i) => ({ x: y, y: r.posterior[i] })),
+        borderColor: c, backgroundColor: c, borderWidth: w, borderDash: dash, tension: 0, _run: k,
+        pointRadius: r.months.map(m => (m < 12 ? 5 : 2.5)), pointStyle: r.months.map(m => (m < 12 ? "triangle" : "circle")) });
+      if (opt("invNatPrior")) {
+        const [plo, phi] = bounds(r, "prior");
+        datasets.push({ label: `${model} · ${transport} prior`, data: r.years.map((y, i) => ({ x: y, y: r.prior[i] })),
+          borderColor: hexA(c, 0.7), borderWidth: 1, borderDash: [2, 3], pointRadius: 0, _prior: k, _plo: plo, _phi: phi, _legendHide: true });
+      }
+    });
+    const ens = opt("invNatEns") && keys.length > 1 ? ensemble(keys) : null;
+    if (ens && ens.rows.length) {
+      datasets.push({ data: ens.rows.map(o => ({ x: o.y, y: o.lo })), borderColor: hexA(ENS, 0.5), borderWidth: 1, pointRadius: 0, fill: false, _band: true, _ensBand: true });
+      datasets.push({ data: ens.rows.map(o => ({ x: o.y, y: o.hi })), borderColor: hexA(ENS, 0.5), borderWidth: 1, pointRadius: 0, fill: "-1",
+                      backgroundColor: hexA(ENS, 0.07), _band: true, _ensBand: true });
+      datasets.push({ label: `Ensemble mean (${ens.n} runs)`, data: ens.rows.map(o => ({ x: o.y, y: o.mean })),
+        borderColor: ENS, backgroundColor: ENS, borderWidth: 3.2, pointRadius: 3, _ens: ens });
+    }
+    const inv = d.inventory.series[st.gas];
+    if (opt("invNatInv") && inv && inv.years.length) {
+      const yr = keys.flatMap(k => d.runs[k].years), y0 = yr.length ? Math.min(...yr) : 2013;
+      const iy = inv.years.map((y, i) => [y, inv.values[i]]).filter(([y]) => y >= y0);
+      datasets.push({ label: "EPA inventory (anthropogenic)", data: iy.map(([x, y]) => ({ x, y })), borderColor: INV, backgroundColor: INV,
+        borderWidth: 2, pointRadius: 3.5, pointStyle: "rectRot", showLine: true, _inv: true });
+    }
+    const allYears = keys.flatMap(k => d.runs[k].years);
+    const xmin = allYears.length ? Math.min(...allYears) : 2013, xmax = allYears.length ? Math.max(...allYears) : 2024;
+    const unit = `Gg ${gas.formula} yr⁻¹`;
+    if (st.chart) st.chart.destroy();
+    st.chart = new Chart($("invNatChart"), {
+      type: "line",
+      data: { datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false, parsing: true,
+        interaction: { mode: "nearest", axis: "x", intersect: false },
+        scales: {
+          x: { type: "linear", min: xmin - 0.4, max: xmax + 0.4,
+               afterBuildTicks: axis => { axis.ticks = Array.from({ length: xmax - xmin + 1 }, (_, i) => ({ value: xmin + i })); },
+               ticks: { autoSkip: false, callback: v => String(v) }, grid: { color: "rgba(22,50,79,.06)" } },
+          y: { title: { display: true, text: unit }, grid: { color: "rgba(22,50,79,.08)" } },
+        },
+        plugins: {
+          legend: { labels: { filter: it => { const ds = datasets[it.datasetIndex]; return !ds._band && !ds._legendHide; }, boxWidth: 22, boxHeight: 3 } },
+          tooltip: {
+            filter: it => !datasets[it.datasetIndex]._band,
+            callbacks: {
+              title: items => items.length ? `${items[0].parsed.x}` : "",
+              label: it => {
+                const ds = datasets[it.datasetIndex], y = it.parsed.y;
+                if (ds._run) {
+                  const r = d.runs[ds._run], i = r.years.indexOf(it.parsed.x), [lo, hi] = bounds(r, "posterior");
+                  return `${ds.label}: ${fmt(y)} (1σ ${fmt(lo[i])}–${fmt(hi[i])})${r.months[i] < 12 ? ` · ${r.months[i]} months` : ""}`;
+                }
+                if (ds._prior) { const r = d.runs[ds._prior], i = r.years.indexOf(it.parsed.x);
+                  return `${ds.label}: ${fmt(y)} (1σ ${fmt(ds._plo[i])}–${fmt(ds._phi[i])})`; }
+                if (ds._ens) { const o = ds._ens.rows.find(q => q.y === it.parsed.x);
+                  return `${ds.label}: ${fmt(y)} (envelope ${fmt(o?.lo)}–${fmt(o?.hi)})`; }
+                return `${ds.label}: ${fmt(y)}`;
+              },
+            },
+          },
+        },
+      },
+    });
+    renderTable(ens || (keys.length ? ensemble(keys) : null), inv, unit);
+    const n = keys.length;
+    $("invNatMsg").textContent = n ? "" : "Tick at least one run.";
+    $("invNatSub").textContent = `${gas.formula} · ${gas.name} · ${n} run${n === 1 ? "" : "s"} · ${agg() === "independent"
+      ? "monthly errors treated as independent (narrower)" : "monthly errors treated as fully correlated (as the annual maps)"}`;
+  }
+
+  function renderTable(ens, inv, unit){
+    const box = $("invNatTable");
+    if (!ens || !ens.rows.length) { box.innerHTML = ""; return; }
+    const invAt = y => { const i = inv ? inv.years.indexOf(y) : -1; return i < 0 ? null : inv.values[i]; };
+    const head = ens.n > 1 ? `Ensemble of ${ens.n} runs` : "Selected run";
+    box.innerHTML = `<table class="inv-nat-tbl"><caption>${head} vs the EPA inventory, ${esc(unit)}</caption>
+      <thead><tr><th>Year</th><th>Posterior${ens.n > 1 ? " mean" : ""}</th><th>1σ ${ens.n > 1 ? "envelope" : "range"}</th><th>EPA inventory</th><th>Inventory in range?</th></tr></thead>
+      <tbody>${ens.rows.slice().reverse().map(o => {
+        const v = invAt(o.y), inside = v == null ? null : v >= o.lo && v <= o.hi;
+        return `<tr><td>${o.y}</td><td>${fmt(o.mean)}</td><td>${fmt(o.lo)} – ${fmt(o.hi)}</td><td>${fmt(v)}</td>
+          <td class="${inside == null ? "" : inside ? "ok" : "no"}">${inside == null ? "—" : inside ? "Yes" : v < o.lo ? "Below" : "Above"}</td></tr>`;
+      }).join("")}</tbody></table>`;
+  }
+
+  function csv(){
+    const d = st.data, rows = [["run", "gas", "year", "months", "posterior", "posterior_p15.9", "posterior_p84.1",
+                                "prior", "prior_p15.9", "prior_p84.1", "monthly_errors", "unit"]];
+    runsOf(st.gas).filter(k => st.runs.has(k)).forEach(k => {
+      const r = d.runs[k], [lo, hi] = bounds(r, "posterior"), [plo, phi] = bounds(r, "prior");
+      r.years.forEach((y, i) => rows.push([k.replace(/\|/g, " "), st.gas, y, r.months[i], r.posterior[i], lo[i], hi[i],
+                                            r.prior[i], plo[i], phi[i], agg(), "Gg/yr"]));
+    });
+    const inv = d.inventory.series[st.gas];
+    inv?.years.forEach((y, i) => rows.push(["EPA inventory", st.gas, y, "", inv.values[i], "", "", "", "", "", "", "Gg/yr"]));
+    const blob = new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = `Ireland_${st.gas}_inverse_national_totals.csv`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  ["invNatBand", "invNatPrior", "invNatEns", "invNatInv"].forEach(id => $(id).addEventListener("change", () => st.data && render()));
+  dlg.querySelectorAll('input[name="invNatAgg"]').forEach(el => el.addEventListener("change", () => st.data && render()));
+  $("invNatCsv").addEventListener("click", () => st.data && csv());
+  dlg.querySelector("[data-nat-close]").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+  $("invNationalBtn")?.addEventListener("click", () => {
+    const g = document.getElementById("invGas").value, m = document.getElementById("invModel").value,
+          t = document.getElementById("invTransport").value;
+    open(g || st.gas, g && m && t ? `${m}|${t}|${g}` : null);
+  });
+})();
 
 /* ---------------------- 5. Timeline ---------------------- */
 const track = document.getElementById("timelineTrack");
@@ -9529,7 +9903,7 @@ if (MAP_STANDALONE) (function mapWindow(){
 
     // Differences (compare B − A, inverse Difference) and MapEIre layers with removals (LULUCF CO₂) are diverging
     const family = () => root.classList.contains("ms-compare")
-      || (datasetSel.value === "inverse" && estSel.value === "difference")
+      || (datasetSel.value === "inverse" && ["difference", "significant_difference", "uncertainty_reduction"].includes(estSel.value))
       || (datasetSel.value === "mapeire" && GRID_UI.range.current()?.kind === "div") ? "div" : "seq";
     const ramp = (fam, name, rev) => fam === "div"
       ? [-1, -0.5, 0, 0.5, 1].map(t => P.divColour(name, t, rev))
