@@ -320,7 +320,7 @@
         summary: "Pick one of three independent emission datasets (MapEIre, EDGAR or the Inverse model); this example uses MapEIre, the EPA national inventory on a 1 km grid.",
         text: `<p>Three independent datasets describe Ireland&rsquo;s emissions:</p>
                <ul><li><b>MapEIre</b>: the EPA national inventory mapped on a 1&nbsp;km grid (2015, 2016, 2019).</li>
-                   <li><b>EDGAR</b>: the European Commission&rsquo;s bottom-up inventory, 2000&ndash;2024.</li>
+                   <li><b>EDGAR</b>: the European Commission&rsquo;s bottom-up inventory: greenhouse gases 2000&ndash;2024, and air pollutants (NO&#8339;, NH&#8323;, PM&#8322;.&#8325; and others) 1970&ndash;2022.</li>
                    <li><b>Inverse model</b>: top-down estimates derived from atmospheric measurements.</li></ul>
                <p>Select <b>MapEIre</b>, the dataset with the finest spatial detail.</p>`,
         target: '[data-step="1"]', place: "right",

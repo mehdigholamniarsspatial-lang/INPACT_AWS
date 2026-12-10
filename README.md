@@ -128,7 +128,8 @@ INPACT_Combined/
 │   ├── sector_inventory/          # Total/CO2/CH4/N2O by sector (Sector Explorer + Trend Analysis)
 │   ├── raster_metadata.json       # display names, groups and units of the MapEIre sectors and pollutants
 │   ├── MapEIre/                   # MapEIre 1 km grids packed by scripts/build_mapeire_grids.py
-│   ├── EDGAR/, InverseModel/      # EDGAR and PARIS inverse-model grids (build_edgar_grids.py, build_inverse_grids.py)
+│   ├── EDGAR/, InverseModel/      # EDGAR GHG and PARIS inverse-model grids (build_edgar_grids.py, build_inverse_grids.py)
+│   ├── EDGAR_AP/                  # EDGAR v8.1 air-pollutant grids (build_edgar_ap_grids.py)
 │   └── policy_timeline/           # Policy Timeline release files
 │       ├── ireland_core_policy_timeline.csv   # main dataset (policy × sector × year)
 │       ├── policy_catalogue.csv, selection_log.csv, overlap_register.csv, …
@@ -226,6 +227,35 @@ confirm it), so other pollutants show "unit not stated".
 cell tiles, each placed with an affine transform from its corners' exact WGS 84
 positions, so the Irish Grid cells sit correctly on the Web-Mercator basemap at
 every zoom.
+
+### EDGAR air-pollutant layers
+
+EDGAR v8.1 Global Air Pollutant Emissions (EC JRC): annual 0.1° gridmaps of NOₓ,
+SO₂, NH₃, CO, NMVOC, PM₂.₅, PM₁₀, BC and OC by detailed IPCC sector, **1970–2022**.
+They share the EDGAR dataset in Spatial Mapping with the greenhouse gases: the
+**Pollutant** list shows *Greenhouse gases*, then *Air pollutants · Gases* and
+*Air pollutants · Particulate matter*. For an air pollutant the **Sector** list is
+grouped under the 8 EDGAR sector names, each with an "All …" total (where the
+sector has several sub-sectors) and its sub-sectors with IPCC codes; **Year**
+lists only years with emissions in Ireland; **Period** is annual only.
+
+**Source.** `EDGAR_v81_AP/edgar_ireland_pipeline.py` clips each downloaded NetCDF
+ZIP to the 26 counties (`SHP/AdminLevel6.shp`, cell-centre rule, 962 cells) and
+writes one multi-band GeoTIFF per pollutant and sector to
+`EDGAR_v81_AP/annual/Geotiff` (with `_GeoTIFF_metadata.csv`).
+
+**Build** (local machine with rasterio):
+
+```bash
+python scripts/build_edgar_ap_grids.py
+```
+
+It writes `data/EDGAR_AP/<POLLUTANT>_<SECTOR>.npz` (key `annual`, years × cells)
+and `edgar_ap_metadata.json` (grid, pollutants, sectors and groups, years with
+emissions per layer, colour scales, national totals, source). Layers that are zero
+everywhere in Ireland in every year are dropped (7), as is supersonic aviation.
+`explorer/edgar.py` serves both EDGAR families through the same `/api/edgar/`
+endpoints; each keeps its own grid.
 
 ---
 

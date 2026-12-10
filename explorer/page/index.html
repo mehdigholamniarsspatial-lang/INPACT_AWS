@@ -2138,6 +2138,8 @@ html.map-standalone .ms-about.is-big{flex:1 0 auto;margin-top:.4rem}
 .ms-facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.22rem .7rem;margin:.55rem 0 0;font-size:.7rem;line-height:1.35}
 .ms-facts dt{font-weight:700;color:var(--text-muted);white-space:nowrap}
 .ms-facts dd{margin:0;color:var(--text-main)}
+.ms-info-sub{margin:.7rem 0 -.2rem;font-size:.64rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--navy)}
+.ms-info-sub:first-child{margin-top:.55rem}
 .ms-notes{margin:.5rem 0 0;padding-left:1rem;font-size:.68rem;line-height:1.4;color:var(--text-muted)}
 .ms-notes li{margin-bottom:.15rem}
 .ms-info-links{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.5rem}
@@ -3369,7 +3371,7 @@ a.ug-go.alt:hover{color:var(--navy)}
                   </button>
                   <button type="button" class="ms-ds-card" role="radio" data-ds="edgar">
                     <span class="ms-ds-top"><i class="bi bi-layers" aria-hidden="true"></i><span class="t">EDGAR</span></span>
-                    <span class="s">EC JRC bottom-up CO&#8322;, CH&#8324;, N&#8322;O by sector, 0.1&deg; grid.</span>
+                    <span class="s">EC JRC bottom-up greenhouse gases and air pollutants by sector, 0.1&deg; grid.</span>
                     <span class="ms-ds-check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                   </button>
                   <button type="button" class="ms-ds-card" role="radio" data-ds="inverse">
@@ -3650,25 +3652,39 @@ a.ug-go.alt:hover{color:var(--navy)}
                 </div>
 
                 <div class="ms-info" data-ds="edgar" hidden>
-                  <p class="ms-info-lead"><b>EDGAR</b>, the Emissions Database for Global Atmospheric Research, is the European Commission&rsquo;s bottom-up inventory. Emissions are calculated from activity statistics and emission factors for each country and sector, then spread over a 0.1&deg; grid with spatial proxies.</p>
+                  <p class="ms-info-lead"><b>EDGAR</b>, the Emissions Database for Global Atmospheric Research, is the European Commission&rsquo;s bottom-up inventory. Emissions are calculated from activity statistics and emission factors for each country and sector, then spread over a 0.1&deg; grid with spatial proxies. Two EDGAR releases share the <b>Pollutant</b> list: <b>greenhouse gases</b> first, then <b>air pollutants</b>.</p>
                   <div class="ms-info-more" id="msInfoMoreEdgar"><div>
+                    <div class="ms-info-sub">Greenhouse gases</div>
                     <dl class="ms-facts">
                       <dt>Release</dt><dd>EDGAR Community GHG Database (EDGAR_2025_GHG)</dd>
                       <dt>Provider</dt><dd>European Commission JRC / IEA</dd>
-                      <dt>Resolution</dt><dd>0.1&deg; &times; 0.1&deg; (&asymp; 11 &times; 7&nbsp;km)</dd>
-                      <dt>Coverage</dt><dd>Republic of Ireland: cells whose centre lies inside the Natural Earth boundary</dd>
+                      <dt>Contents</dt><dd>CO&#8322; (fossil), CH&#8324; and N&#8322;O across 8 sectors</dd>
                       <dt>Years</dt><dd>2000&ndash;2024, annual totals or monthly</dd>
-                      <dt>Contents</dt><dd>CO&#8322;, CH&#8324; and N&#8322;O across 8 sectors</dd>
+                      <dt>Coverage</dt><dd>Republic of Ireland: 949 cells whose centre lies inside the Natural Earth boundary</dd>
+                    </dl>
+                    <div class="ms-info-sub">Air pollutants</div>
+                    <dl class="ms-facts">
+                      <dt>Release</dt><dd>EDGAR v8.1 Global Air Pollutant Emissions</dd>
+                      <dt>Provider</dt><dd>European Commission JRC</dd>
+                      <dt>Contents</dt><dd>Gases: NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC. Particulate matter: PM&#8322;.&#8325;, PM&#8321;&#8320;, black carbon (BC), organic carbon (OC)</dd>
+                      <dt>Sectors</dt><dd>Detailed IPCC sub-sectors under the same 8 sector names, with an &ldquo;All&rdquo; total for each sector that has several</dd>
+                      <dt>Years</dt><dd>1970&ndash;2022, annual totals; only years with emissions in Ireland are listed</dd>
+                      <dt>Coverage</dt><dd>Republic of Ireland: 962 cells whose centre lies inside the county boundaries</dd>
+                    </dl>
+                    <dl class="ms-facts">
+                      <dt>Resolution</dt><dd>0.1&deg; &times; 0.1&deg; (&asymp; 11 &times; 7&nbsp;km), both releases</dd>
                     </dl>
                     <ul class="ms-notes">
-                      <li>Values are mass of each gas, not CO&#8322;-equivalent.</li>
+                      <li>Values are tonnes of each gas or pollutant, not CO&#8322;-equivalent.</li>
                       <li>The spatial pattern is modelled from proxies; do not read single cells as facility data.</li>
-                      <li>Monthly values are annual totals split with sector profiles, not monthly observations.</li>
+                      <li>Greenhouse-gas monthly values are annual totals split with sector profiles, not monthly observations.</li>
+                      <li>Air-pollutant layers with no emission anywhere in Ireland are not offered.</li>
                       <li>Recent years are EDGAR fast-track estimates.</li>
                     </ul>
                   </div></div>
                   <div class="ms-info-links">
                     <a href="https://edgar.jrc.ec.europa.eu/dataset_ghg2025" target="_blank" rel="noopener"><i class="bi bi-database"></i>EDGAR GHG 2025 dataset<i class="bi bi-box-arrow-up-right ext"></i></a>
+                    <a href="https://edgar.jrc.ec.europa.eu/dataset_ap81" target="_blank" rel="noopener"><i class="bi bi-database"></i>EDGAR v8.1 air pollutants<i class="bi bi-box-arrow-up-right ext"></i></a>
                   </div>
                 </div>
 
@@ -4427,6 +4443,7 @@ a.ug-go.alt:hover{color:var(--navy)}
         <span class="data-chip"><i class="bi bi-file-earmark-bar-graph"></i>EPA national GHG inventory, 1990&ndash;2024 (Ireland&rsquo;s UNFCCC submission)</span>
         <span class="data-chip"><i class="bi bi-grid-3x3"></i>EPA MapEIre gridded emissions (1&nbsp;km)</span>
         <span class="data-chip"><i class="bi bi-layers"></i>EDGAR gridded GHG emissions (European Commission JRC)</span>
+        <span class="data-chip"><i class="bi bi-cloud-haze2"></i>EDGAR v8.1 gridded air pollutant emissions, 1970&ndash;2022 (European Commission JRC)</span>
         <span class="data-chip"><i class="bi bi-broadcast"></i>PARIS inverse-model (top-down) estimates, via the ICOS Carbon Portal</span>
         <span class="data-chip"><i class="bi bi-geo-alt"></i>ICOS Ireland atmospheric monitoring stations</span>
         <span class="data-chip"><i class="bi bi-wind"></i>Google Project Air View, Dublin (air quality)</span>
@@ -5251,7 +5268,7 @@ a.ug-go.alt:hover{color:var(--navy)}
           <h3 class="ug-card-title"><i class="bi bi-stack"></i>Three datasets, three views of Ireland&rsquo;s emissions</h3>
           <div class="ug-ideas">
             <div class="ug-idea"><b><i class="bi bi-grid-3x3"></i> MapEIre</b><span>The EPA&rsquo;s national inventory mapped on a 1&nbsp;km grid (Aarhus University). <em>Years: 2015, 2016 and 2019.</em> Layers: <b>Year &rarr; Sector &rarr; Pollutant</b>, with 33 pollutants (greenhouse gases, air pollutants, heavy metals and persistent organic pollutants) for 15 GNFR source sectors.</span></div>
-            <div class="ug-idea"><b><i class="bi bi-layers"></i> EDGAR</b><span>The European Commission JRC&rsquo;s bottom-up inventory (EDGAR 2025 GHG) on a 0.1&deg; grid. <em>Years: 2000&ndash;2024, annual or monthly.</em> Layers: <b>Gas &rarr; Sector &rarr; Year &rarr; Period</b>, with CO&#8322; (fossil), CH&#8324; and N&#8322;O across eight sectors.</span></div>
+            <div class="ug-idea"><b><i class="bi bi-layers"></i> EDGAR</b><span>The European Commission JRC&rsquo;s bottom-up inventory on a 0.1&deg; grid. Layers: <b>Pollutant &rarr; Sector &rarr; Year &rarr; Period</b>. <b>Greenhouse gases</b> (EDGAR 2025 GHG): CO&#8322; (fossil), CH&#8324; and N&#8322;O across eight sectors, <em>2000&ndash;2024, annual or monthly</em>. <b>Air pollutants</b> (EDGAR v8.1): NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon by detailed IPCC sector, <em>1970&ndash;2022, annual</em>.</span></div>
             <div class="ug-idea"><b><i class="bi bi-broadcast"></i> Inverse model</b><span>Top-down CH&#8324; and N&#8322;O fluxes from the Horizon Europe PARIS project, estimated from atmospheric measurements. <em>Years: 2013&ndash;2024 (NAME runs) or 2016&ndash;2024 (FLEXPART runs).</em> Layers: <b>Inverse model &rarr; Transport model &rarr; Gas &rarr; Year &rarr; Estimate</b>.</span></div>
           </div>
           <div class="ug-note"><i class="bi bi-info-circle"></i><span>MapEIre has three years (2015, 2016 and 2019), so its time series shows <b>three samples</b>: the points are the data, and the dashed line between 2016 and 2019 only links them (no values exist in between).</span></div>
@@ -5283,7 +5300,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               <div class="ug-note"><i class="bi bi-exclamation-triangle"></i><span>The analysis tabs work as switches. Clicking <b>Time series</b> while it shows ON closes it: the graph panel and steps 3 and 4 disappear. Click it once more to bring them back.</span></div>
               <div class="ug-chips" role="group" aria-label="Datasets">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="1 km grid, 2015, 2016 and 2019. Every cell has its value: hover, restyle, compare and plot three-sample time series."><i class="bi bi-grid-3x3"></i>MapEIre</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="0.1&deg; grid (about 11 &times; 7 km), every year from 2000 to 2024 as annual totals or monthly values. Values are mass of each gas, not CO&#8322;-equivalent."><i class="bi bi-layers"></i>EDGAR</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="0.1&deg; grid (about 11 &times; 7 km). Greenhouse gases: every year from 2000 to 2024 as annual totals or monthly values. Air pollutants: annual totals, 1970 to 2022. Values are tonnes of each gas or pollutant, not CO&#8322;-equivalent."><i class="bi bi-layers"></i>EDGAR</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="About 23 &times; 26 km cells covering Ireland plus a 20 km buffer, 2013&ndash;2024 depending on the transport model. Each cell carries an uncertainty range (15.9th&ndash;84.1st percentiles)."><i class="bi bi-broadcast"></i>Inverse model</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a dataset above.</div>
@@ -5344,13 +5361,13 @@ a.ug-go.alt:hover{color:var(--navy)}
           <div class="ug-step" data-step="sm-ts-add">
             <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugM4">
               <span class="ug-step-num">4</span><i class="bi bi-plus-circle ug-step-ic" aria-hidden="true"></i>
-              <span class="ug-step-txt"><b>Add the layer to the time series plot</b><span>The graph appears on the right; EDGAR can be annual or monthly.</span></span>
+              <span class="ug-step-txt"><b>Add the layer to the time series plot</b><span>The graph appears on the right; EDGAR greenhouse gases can be annual or monthly, air pollutants annual.</span></span>
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugM4">
               <p>In <b>Step 4 &middot; Add to the time series plot</b>, check the summary of the layer and press <b>Add to plot</b>. The graph opens in the panel on the right of the map.</p>
               <ul class="ug-list">
-                <li><b>EDGAR</b>: choose the <b>Time step</b> first: <b>Annual</b> (one value per year, 2000&ndash;2024) or <b>Monthly</b> (one value per month, showing the seasonal cycle).</li>
+                <li><b>EDGAR</b>: for a greenhouse gas, choose the <b>Time step</b> first: <b>Annual</b> (one value per year, 2000&ndash;2024) or <b>Monthly</b> (one value per month, showing the seasonal cycle). Air pollutants are annual, 1970&ndash;2022.</li>
                 <li><b>Inverse model</b>: the plot shows the selected estimate (prior, posterior or difference) for every year of the run.</li>
                 <li><b>MapEIre</b>: choose a sector and a pollutant; the plot uses its three years (2015, 2016, 2019) as three samples.</li>
               </ul>
@@ -5565,7 +5582,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               <p><b>The same settings for every time step.</b> The map keeps the <b>Map style</b> you set for all frames: the colour palette and its direction, the opacity, and the value filter. A filter handle you moved applies to every year; a handle left at its end follows each year&rsquo;s own values, so no cells are hidden by accident. The colour scale is the dataset&rsquo;s own fixed scale (for example 2000&ndash;2024 for EDGAR), so the colours of different years compare directly. When a <b>region or county</b> is the area, every frame of the GIF shows only that region&rsquo;s cells and all frames share <b>one colour scale</b>, fitted to the region over every time step, as in the Time Series Grid.</p>
               <p><b>What is animated</b> depends on the layer:</p>
               <ul class="ug-list">
-                <li><b>EDGAR, annual</b>: one frame per year, 2000&ndash;2024 (25 frames).</li>
+                <li><b>EDGAR, annual</b>: one frame per year: 2000&ndash;2024 for greenhouse gases (25 frames); for air pollutants, every year with emissions from 1970 to 2022 (up to 53 frames).</li>
                 <li><b>EDGAR, monthly</b>: the 12 months of the year chosen for the map in step 2.</li>
                 <li><b>Inverse model</b>: one frame per year of the run (2013&ndash;2024 for the NAME runs).</li>
                 <li><b>MapEIre</b>: its three years, 2015, 2016 and 2019.</li>
@@ -5580,7 +5597,7 @@ a.ug-go.alt:hover{color:var(--navy)}
           </div>
         </div><!-- /ug-steps -->
 
-        <div class="ug-note" style="margin-top:1.2rem"><i class="bi bi-exclamation-triangle"></i><span><b>Before you interpret the curves:</b> EDGAR cell patterns are modelled from spatial proxies, and its monthly values are annual totals split with sector profiles; inverse-model cell detail mostly reflects the prior, so national or regional totals are the most robust output. Values are mass of each gas, not CO&#8322;-equivalent, so compare series of the same gas.</span></div>
+        <div class="ug-note" style="margin-top:1.2rem"><i class="bi bi-exclamation-triangle"></i><span><b>Before you interpret the curves:</b> EDGAR cell patterns are modelled from spatial proxies, and its monthly values are annual totals split with sector profiles; inverse-model cell detail mostly reflects the prior, so national or regional totals are the most robust output. Values are mass of each gas or air pollutant, not CO&#8322;-equivalent, so compare series of the same gas.</span></div>
 
         <div class="ug-next">
           <span><b>Well done!</b> You can now build and overlay time series from the emission maps, choose and style the map of the output, export it with a grid of maps and their statistics, and animate the maps over time. Next: compare two layers.</span>
@@ -5652,7 +5669,7 @@ a.ug-go.alt:hover{color:var(--navy)}
             <div class="ug-step-body" id="ugC1">
               <p>Open <b>Spatial Mapping</b> and, under <b>Choose an analysis</b> at the top of the left panel, select <b>Compare</b>. The <b>Comparison results</b> panel opens on the right of the map. Then, in <b>Step 1 &middot; Choose a dataset</b>, pick the source of both layers:</p>
               <div class="ug-chips" role="group" aria-label="Datasets for comparison">
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Compare two years (2000&ndash;2024), two months or two sectors of the same gas; for example, CH&#8324; from Agriculture in 2005 and in 2024."><i class="bi bi-layers"></i>EDGAR</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Compare two years, two months or two sectors of the same gas or air pollutant; for example, CH&#8324; from Agriculture in 2005 and in 2024, or NH&#8323; from manure management in 1990 and in 2022. Greenhouse gases cover 2000&ndash;2024 (also monthly), air pollutants 1970&ndash;2022."><i class="bi bi-layers"></i>EDGAR</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Compare two years, two inversion systems (ELRIS, InTEM, RHIME), two transport models (FLEXPART, NAME), or the prior against the posterior, for the same gas. The results also report how many cells differ by more than the models&rsquo; uncertainty."><i class="bi bi-broadcast"></i>Inverse model</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Two MapEIre layers of the same pollutant: another year and / or sector, on the same 1 km grid."><i class="bi bi-grid-3x3"></i>MapEIre</button>
               </div>
@@ -13944,17 +13961,17 @@ function renderFacets(){
   }));
 }
 function renderCompare(){
-  const ids = ["mapeire", "edgar", "paris-inverse"], ds = ids.map(i => byId[i]);
+  const ids = ["mapeire", "edgar", "edgar-ap", "paris-inverse"], ds = ids.map(i => byId[i]);
   const rows = [
-    ["Approach", ["Bottom-up: national inventory mapped with spatial proxies", "Bottom-up: independent global inventory with spatial proxies", "Top-down: prior corrected with atmospheric measurements"]],
+    ["Approach", ["Bottom-up: national inventory mapped with spatial proxies", "Bottom-up: independent global inventory with spatial proxies", "Bottom-up: independent global inventory with spatial proxies", "Top-down: prior corrected with atmospheric measurements"]],
     ["Provider", ds.map(d => d.provider)],
     ["Years", ds.map(periodText)],
     ["Resolution", ds.map(d => d.resolution)],
     ["Projection", ds.map(d => d.crs)],
-    ["Gases", ["33 pollutants: GHGs, F-gases, air pollutants, metals, POPs", "CO₂ (fossil), CH₄, N₂O", "CH₄, N₂O (total flux incl. natural)"]],
-    ["Sectors", ["18 GNFR sectors", "8 EDGAR sectors", "None — total flux only"]],
-    ["Units", ["kt per 1 km cell (where stated)", "t of gas per cell per year / month", "kg of gas km⁻² yr⁻¹"]],
-    ["Best for", ["Fine-scale detail and air-quality pollutants", "Long, consistent sector time series and monthly patterns", "Independent check of national totals against observations"]],
+    ["Gases", ["33 pollutants: GHGs, F-gases, air pollutants, metals, POPs", "CO₂ (fossil), CH₄, N₂O", "NOₓ, SO₂, NH₃, CO, NMVOC, PM₂.₅, PM₁₀, BC, OC", "CH₄, N₂O (total flux incl. natural)"]],
+    ["Sectors", ["18 GNFR sectors", "8 EDGAR sectors", "25 IPCC sub-sectors in the 8 EDGAR sectors", "None — total flux only"]],
+    ["Units", ["kt per 1 km cell (where stated)", "t of gas per cell per year / month", "t of pollutant per cell per year", "kg of gas km⁻² yr⁻¹"]],
+    ["Best for", ["Fine-scale detail and air-quality pollutants", "Long, consistent sector time series and monthly patterns", "Air-pollutant trends since 1970 by detailed sector", "Independent check of national totals against observations"]],
   ];
   $("dcCompare").innerHTML = `<thead><tr><th scope="col"><span class="visually-hidden">Attribute</span></th>${ds.map(d =>
       `<th scope="col"><button type="button" data-open="${d.id}"><i class="bi ${d.icon}"></i> ${esc(d.title.split(" (")[0])}</button></th>`).join("")}</tr></thead>
