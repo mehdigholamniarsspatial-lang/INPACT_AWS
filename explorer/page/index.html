@@ -9677,10 +9677,23 @@ if (MAP_STANDALONE) (function mapWindow(){
   try { dlFmt = localStorage.getItem("inpact.mapDlFormat") || "zip"; } catch (e) {}
   if (!DL_FORMATS[dlFmt]) dlFmt = "zip";
 
+  // Time series and Compare: the numbered steps are an accordion (opening one folds the others)
+  const accordion = () => root.classList.contains("ms-ts") || root.classList.contains("ms-compare");
+  const stepList = () => [...document.querySelectorAll("#msSteps > .ms-step")];
+  let lastOpened = null;
   const setOpen = (step, open) => {
     step.classList.toggle("is-open", open);
     step.querySelector(".ms-step-btn").setAttribute("aria-expanded", String(open));
+    if (!open || !step.closest("#msSteps")) return;
+    lastOpened = step;
+    if (accordion()) stepList().forEach(s => { if (s !== step && s.classList.contains("is-open")) setOpen(s, false); });
   };
+  // On entering either mode, keep only one step open: the one opened last (after the mode's own setup)
+  document.addEventListener("mapmode:enter", () => setTimeout(() => {
+    if (!accordion()) return;
+    const open = stepList().filter(s => s.classList.contains("is-open"));
+    if (open.length > 1) setOpen(open.includes(lastOpened) ? lastOpened : open.at(-1), true);
+  }, 0));
   Object.values(steps).forEach(s =>
     s.querySelector(".ms-step-btn").addEventListener("click", () => setOpen(s, !s.classList.contains("is-open"))));
   // Number the visible steps 1, 2, 3 … (the time series adds "area" and "add" after the layer);
