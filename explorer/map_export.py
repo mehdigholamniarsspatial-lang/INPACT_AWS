@@ -19,6 +19,7 @@ from __future__ import annotations
 import colorsys
 import contextvars
 import io
+import re
 import json
 import math
 import struct
@@ -213,16 +214,21 @@ class Legend:
     note: str = ""
 
 
-# One sentence on each dataset for the JPEG footer, followed by the link to its source data
+# One sentence on each dataset for the JPEG footer. It describes the dataset only: resolution,
+# sector, totals and units are already in the figures under the legend.
 _ABOUT = {
-    "edgar": "EDGAR_2025_GHG is the European Commission JRC / IEA bottom-up inventory of greenhouse-gas "
-             "emissions by sector, spread over a 0.1° grid with spatial proxies.",
-    "edgar_ap": "EDGAR v8.1 is the European Commission JRC bottom-up inventory of air-pollutant emissions "
-                "by detailed IPCC sector, spread over a 0.1° grid with spatial proxies.",
+    "edgar": "EDGAR_2025_GHG is the European Commission JRC / IEA independent bottom-up inventory of "
+             "greenhouse-gas emissions, calculated from activity statistics and emission factors and mapped "
+             "with spatial proxies.",
+    "edgar_ap": "EDGAR v8.1 is the European Commission JRC independent bottom-up inventory of air-pollutant "
+                "emissions, calculated from activity statistics and emission factors and mapped with spatial "
+                "proxies.",
     "inverse": "PARIS inverse-model estimates are top-down emissions in which atmospheric measurements and "
                "transport models correct a prior emission map.",
-    "mapeire": "MapEIre is Ireland's national emission inventory (EPA) mapped to a 1 km grid with spatial proxies.",
+    "mapeire": "MapEIre maps Ireland's national emission inventory (EPA) in fine spatial detail, distributing "
+               "each sector's emissions with spatial proxies such as land use, road networks and population.",
 }
+MAPEIRE_LINK = "https://projects.au.dk/mapeire"
 
 
 def _about(kind: str, src: dict) -> str:
@@ -231,7 +237,7 @@ def _about(kind: str, src: dict) -> str:
 
 
 def _access(src: dict) -> str:
-    """" · Data access: <link to the source data>", for the source line."""
+    """" · Data access: <link to the source data>", for the source line (the link is drawn bold blue)."""
     url = src.get("url") or (f"https://doi.org/{src['doi']}" if src.get("doi") else "")
     return f" · Data access: {url}" if url else ""
 
@@ -498,7 +504,7 @@ def _mapeire_layer(q: dict) -> Layer:
         title=f"MapEIre · {p['label']}",
         subtitle=f"{s['name']} — {year}   [{unit}]",
         legend=legend,
-        source=f"{src.get('dataset', 'MapEIre')} · {src.get('credit', '')} (EPA Research Report 317)" + _access(src),
+        source=f"{src.get('dataset', 'MapEIre')} · {src.get('credit', '')} (EPA Research Report 317)" + _access({"url": MAPEIRE_LINK}),
         about=_about("mapeire", src),
         facts=[("Ireland total", total_txt + ("" if p["unit_code"] else " (unit not stated)")),
                ("Sector", f"{s['code']} · {s['name']}" if s["code"] else s["name"]),
@@ -573,7 +579,7 @@ def _compare_layer(q: dict) -> Layer:
         tot_unit = f"{p['unit_code']} {formula}" if p["unit_code"] else formula
         label_a, label_b = _mapeire_label(meta, sel_a), _mapeire_label(meta, sel_b)
         src = meta["source"]
-        source = f"{src.get('dataset', 'MapEIre')} · {src.get('credit', '')} (EPA Research Report 317)" + _access(src)
+        source = f"{src.get('dataset', 'MapEIre')} · {src.get('credit', '')} (EPA Research Report 317)" + _access({"url": MAPEIRE_LINK})
         about = _about("mapeire", src)
         stem_a, stem_b = f"{sel_a['sector']}-{sel_a['year']}", f"{sel_b['sector']}-{sel_b['year']}"
         tif_rows, tif_cols, tif_geo = g["rows"], g["cols"], (g["west"], g["north"], g["res"], g["res"])
@@ -1022,6 +1028,56 @@ def _wrap(draw: ImageDraw.ImageDraw, text: str, font, width: int) -> List[str]:
     return lines
 
 
+LINK = (21, 101, 192)          # web links in the footer: bold blue
+# A word that is a web link, with any bracket or punctuation around it kept in the plain style
+_LINK_RE = re.compile(r"^([(\[]?)((?:https?://|www\.)\S+?|[a-z0-9-]+\.(?:ie|eu|org|dk|com|net)(?:/\S*)?)([)\].,;:]?)$")
+
+
+def _footer(draw: ImageDraw.ImageDraw, paragraphs: List[str], x: float, y: float, width: float,
+            fonts: dict, step: float, colour: RGB = None, dry: bool = False) -> float:
+    """
+    Draw footer paragraphs in drawing pixels: each paragraph justified to ``width`` (its last line
+    left-aligned, as in a word processor), web links in bold blue. ``fonts`` = {False: regular,
+    True: bold}. Returns the y below the last line; ``dry`` only measures.
+    """
+    colour = colour or MUTED
+    space = draw.textlength(" ", font=fonts[False])
+    for text in paragraphs:
+        words = []
+        for w in text.split():
+            m = _LINK_RE.match(w)
+            pieces = [(m.group(1), False, colour), (m.group(2), True, LINK), (m.group(3), False, colour)] if m \
+                else [(w, False, colour)]
+            pieces = [(t, b, c, draw.textlength(t, font=fonts[b])) for t, b, c in pieces if t]
+            words.append((pieces, sum(pc[3] for pc in pieces)))
+        lines, line, used = [], [], 0.0
+        for word in words:
+            if line and used + space + word[1] > width:
+                lines.append(line)
+                line, used = [], 0.0
+            used += (space if line else 0) + word[1]
+            line.append(word)
+        if line:
+            lines.append(line)
+        for i, ln in enumerate(lines):
+            last = i == len(lines) - 1
+            gap = space if last or len(ln) < 2 else (width - sum(w[1] for w in ln)) / (len(ln) - 1)
+            xx = x
+            for pieces, wd in ([] if dry else ln):
+                px = xx
+                for t, b, c, tw in pieces:
+                    draw.text((px, y), t, font=fonts[b], fill=c)
+                    px += tw
+                xx += wd + gap
+            y += step
+    return y
+
+
+def _footer_lines(draw, paragraphs: List[str], width: float, fonts: dict) -> int:
+    """How many lines the footer paragraphs take (to pick a font size that fits)."""
+    return round(_footer(draw, paragraphs, 0, 0, width, fonts, 1, dry=True))
+
+
 def jpeg(layer: Layer) -> Tuple[bytes, str]:
     """A print-ready JPEG of ``layer``: map, coastline, axes, legend, figures and source."""
     s = SS
@@ -1174,21 +1230,13 @@ def jpeg(layer: Layer) -> Tuple[bytes, str]:
         y += 6
 
     # Footer: source and provenance
-    foot_f = _font(18)
-    foot = ([layer.about] if layer.about else []) + [f"Source: {layer.source}",
+    foot = [" ".join(([layer.about] if layer.about else []) + [f"Source: {layer.source}"]),
             " · ".join(([] if layer.clip_rings else ["Coastline: Natural Earth"])
                        + ([layer.clip_credit] if layer.clip_credit else [])
                        + (["Black line: the time series region"] if layer.clip_rings else []))
             + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer (inpact-epa.ie) · generated {date.today():%d %b %Y}"]
-    foot_lines = [ln for text in foot for ln in _wrap(d, text, foot_f, (W - 160) * s)]
-    step = 25
-    if len(foot_lines) > 3:
-        foot_f, step = _font(16), 21
-        foot_lines = [ln for text in foot for ln in _wrap(d, text, foot_f, (W - 160) * s)]
-    yy = H - 92
-    for ln in foot_lines:
-        d.text((80 * s, yy * s), ln, font=foot_f, fill=MUTED)
-        yy += step
+    size, step = (18, 25) if _footer_lines(d, foot, (W - 160) * s, {False: _font(18), True: _font(18, True)}) <= 3 else (16, 21)
+    _footer(d, foot, 80 * s, (H - 92) * s, (W - 160) * s, {False: _font(size), True: _font(size, True)}, step * s)
 
     out = io.BytesIO()
     img.resize((W, H), Image.LANCZOS).save(out, format="JPEG", quality=92, dpi=(200, 200), optimize=True)
@@ -1608,23 +1656,15 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
         y += 23
 
     # Footer
-    foot_f = font(17)
-    foot = ([first.about] if first.about else []) + [f"Source: {first.source}",
+    foot = [" ".join(([first.about] if first.about else []) + [f"Source: {first.source}"]),
             " · ".join(([] if region else ["Coastline: Natural Earth"])
                        + ([first.clip_credit] if first.clip_credit else [])
                        + (["Black line: the time series region"] if region else []))
             + f" · {rows} × {cols} grid, one colour scale for all maps"
             + (" · last panel: statistics of each map" if table is not None else "")
             + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer (inpact-epa.ie) · generated {date.today():%d %b %Y}"]
-    foot_lines = [ln for text in foot for ln in _wrap(d, text, foot_f, P(1880))]
-    step = 23
-    if len(foot_lines) > 3:
-        foot_f, step = font(15), 20
-        foot_lines = [ln for text in foot for ln in _wrap(d, text, foot_f, P(1880))]
-    yy = 1408
-    for ln in foot_lines:
-        d.text((P(60), P(yy)), ln, font=foot_f, fill=MUTED)
-        yy += step
+    size, step = (17, 23) if _footer_lines(d, foot, P(1880), {False: font(17), True: font(17, True)}) <= 3 else (15, 20)
+    _footer(d, foot, P(60), P(1408), P(1880), {False: font(size), True: font(size, True)}, P(step))
 
     out = io.BytesIO()
     img.resize((GRID_W, GRID_H), Image.LANCZOS).save(out, format="JPEG", quality=92, dpi=(300, 300), optimize=True)
