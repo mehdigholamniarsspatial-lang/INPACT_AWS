@@ -39,7 +39,6 @@ INVENTORY_COLUMNS = {"CH4": "CH4 - (CO2 equivalent)", "N2O": "N2O - (CO2 equival
 ESTIMATES = {
     "posterior": {"name": "Posterior", "kind": "log"},
     "prior": {"name": "Prior", "kind": "log"},
-    "difference": {"name": "Difference (posterior − prior)", "kind": "div"},
     "posterior_sigma": {"name": "Posterior uncertainty (1σ)", "kind": "sigma"},
     "prior_sigma": {"name": "Prior uncertainty (1σ)", "kind": "sigma"},
     "relative_uncertainty": {"name": "Relative posterior uncertainty", "kind": "pct", "range": [0, 200]},
@@ -160,6 +159,11 @@ def _national_data() -> dict:
             data = {}
         _NATIONAL_CACHE.update(mtime=mtime, data=data)
     return _NATIONAL_CACHE["data"]  # type: ignore[return-value]
+
+
+def national_run(model: str, transport: str, gas: str) -> Optional[dict]:
+    """Every year of one run's Ireland total (Gg yr-1) with its range, or ``None``."""
+    return _national_data().get("runs", {}).get(f"{model}|{transport}|{gas}")
 
 
 def national_year(model: str, transport: str, gas: str, year: int) -> Optional[dict]:

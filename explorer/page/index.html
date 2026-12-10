@@ -3816,7 +3816,7 @@ a.ug-go.alt:hover{color:var(--navy)}
                   <div class="cmp-seg" role="radiogroup" aria-label="Combine the cells of the area by" id="tsAgg">
                     <button type="button" role="radio" aria-checked="true" data-agg="mean">Mean</button>
                     <button type="button" role="radio" aria-checked="false" data-agg="median">Median</button>
-                    <button type="button" role="radio" aria-checked="false" data-agg="sum" title="Total of all the cells (inverse model: flux × cell area × Ireland's share of the cell)">Sum</button>
+                    <button type="button" role="radio" aria-checked="false" data-agg="sum" title="Total of all the cells (inverse model: flux × cell area × Ireland's share of the cell; with Whole image, the modellers' Ireland total and its 1σ band)">Sum</button>
                   </div>
                 </div>
               </section>
@@ -3825,7 +3825,7 @@ a.ug-go.alt:hover{color:var(--navy)}
                 <div class="ts-bar">
                   <label class="ts-switch" id="tsScaleBox" title="Map every other layer's minimum–maximum onto the first ticked layer">
                     <input type="checkbox" id="tsScale"><span class="tr" aria-hidden="true"></span>Scale to first layer</label>
-                  <label class="ts-switch ts-x" id="tsBandBox" hidden title="Inverse model 1σ-equivalent range of the pixel">
+                  <label class="ts-switch ts-x" id="tsBandBox" hidden title="Inverse model 1σ-equivalent range (15.9th–84.1st percentiles): of the pixel, or of the Ireland total (Whole image, Sum)">
                     <input type="checkbox" id="tsBand" checked><span class="tr" aria-hidden="true"></span>Uncertainty</label>
                   <label class="ts-incmap off" id="tsMapBox" title="Show a map layer first to include it in the image">
                     <input type="checkbox" id="tsMap" disabled>Include map</label>
@@ -5389,10 +5389,19 @@ a.ug-go.alt:hover{color:var(--navy)}
               <div class="ug-chips" role="group" aria-label="Layers of each dataset">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Year</b> (2015, 2016 or 2019) &rarr; <b>Sector</b> (15 GNFR source sectors) &rarr; <b>Pollutant</b> (33 substances in seven groups)."><i class="bi bi-grid-3x3"></i>MapEIre layers</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Pollutant</b>: a greenhouse gas (CO&#8322; fossil, CH&#8324;, N&#8322;O) or an air pollutant (NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon) &rarr; <b>Sector</b> (<b>All sectors</b>, the total over every sector, first; then Power industry, Industrial combustion, Buildings, Transport, Fuel exploitation, Industrial processes, Agriculture, Waste; for air pollutants also &ldquo;All&rdquo; of a sector and its detailed IPCC sub-sectors) &rarr; <b>Year</b> (greenhouse gases 2000&ndash;2024; air pollutants 1970&ndash;2022, only years with emissions in Ireland) &rarr; <b>Period</b> (annual total or a single month; for air pollutants, months 2000&ndash;2022 for the sector totals and All sectors, detailed sub-sectors annual)."><i class="bi bi-layers"></i>EDGAR layers</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Inverse model</b> (ELRIS, InTEM or RHIME) &rarr; <b>Transport model</b> (FLEXPART or NAME) &rarr; <b>Gas</b> (CH&#8324; or N&#8322;O) &rarr; <b>Year</b> &rarr; <b>Estimate</b>: the <em>prior</em> (the starting emission map), the <em>posterior</em> (corrected by atmospheric observations) or their <em>difference</em>."><i class="bi bi-broadcast"></i>Inverse model layers</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Inverse model</b> (ELRIS, InTEM or RHIME) &rarr; <b>Transport model</b> (FLEXPART or NAME) &rarr; <b>Gas</b> (CH&#8324; or N&#8322;O) &rarr; <b>Year</b> &rarr; <b>Estimate</b>: under <em>Flux</em>, the <em>prior</em> (the starting emission map) or the <em>posterior</em> (corrected by atmospheric observations); under <em>Uncertainty</em>, one of the five uncertainty layers below."><i class="bi bi-broadcast"></i>Inverse model layers</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a dataset above.</div>
               <div class="ug-note"><i class="bi bi-lightbulb"></i><span>The <b>Year</b> and <b>Period</b> chosen here only set the map. The time series always uses <b>every year</b> of the layer.</span></div>
+              <p><b>Inverse model uncertainty layers</b> (Estimate &rarr; <em>Uncertainty</em>). Each system gives, for every cell, the 15.9th and 84.1st percentiles of its prior and posterior: a 1&sigma;-equivalent range, which can be asymmetric. The map shows:</p>
+              <ul class="ug-list">
+                <li><b>Posterior uncertainty (1&sigma;)</b> and <b>Prior uncertainty (1&sigma;)</b>: half the 15.9th&ndash;84.1st range, in flux units.</li>
+                <li><b>Relative posterior uncertainty (%)</b>: posterior 1&sigma; as a percentage of the posterior flux.</li>
+                <li><b>Uncertainty reduction (%)</b>: 1 &minus; &sigma;<sub>posterior</sub>/&sigma;<sub>prior</sub>. Positive (red) where the observations narrowed the range; negative (blue) where it widened.</li>
+                <li><b>Significant difference</b>: posterior &minus; prior, only in cells where the prior lies outside the posterior range; the other Ireland cells are grey (&ldquo;not significant&rdquo;).</li>
+              </ul>
+              <p>The title card gives the <b>Ireland total</b> with its range and the <b>national constraint</b> (posterior range &divide; prior range of the modellers&rsquo; Ireland totals). Its <b>Ireland total over time</b> button, or <b>Total &amp; uncertainty</b> under Estimate, opens a chart of every run&rsquo;s national total with its band, the mean and envelope of the runs, and the EPA inventory, with a table and a CSV download.</p>
+              <div class="ug-note"><i class="bi bi-exclamation-triangle"></i><span><b>Read cell uncertainty with care.</b> The systems are designed to constrain large regions. Cell ranges are only comparable for ELRIS: InTEM&rsquo;s cell ranges are many times the flux, and RHIME&rsquo;s posterior cell ranges are wider than its prior ones, although all three narrow the <b>national</b> total strongly. The title card warns when this applies; use the Ireland total for conclusions.</span></div>
               <div class="ug-actions">
                 <button type="button" class="ug-go" data-go="mapping"><i class="bi bi-box-arrow-up-right"></i>Try it in Spatial Mapping</button>
                 <label class="ug-done"><input type="checkbox">I&rsquo;ve got this</label>
@@ -5434,7 +5443,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               <p>In <b>Step 4 &middot; Add to the time series plot</b>, check the summary of the layer and press <b>Add to plot</b>. The graph opens in the panel on the right of the map.</p>
               <ul class="ug-list">
                 <li><b>EDGAR</b>: for a greenhouse gas, choose the <b>Time step</b> first: <b>Annual</b> (one value per year, 2000&ndash;2024) or <b>Monthly</b> (one value per month, showing the seasonal cycle). Air pollutants: annual 1970&ndash;2022, or monthly 2000&ndash;2022 for the sector totals and All sectors.</li>
-                <li><b>Inverse model</b>: the plot shows the selected estimate (prior, posterior or difference) for every year of the run.</li>
+                <li><b>Inverse model</b>: the plot shows the prior or the posterior for every year of the run (an uncertainty estimate plots the posterior). With <b>Whole image</b> and <b>Sum</b>, the line is the modellers&rsquo; <b>Ireland total</b> with its 1&sigma; band, not the sum of the cells.</li>
                 <li><b>MapEIre</b>: choose a sector and a pollutant; the plot uses its three years (2015, 2016, 2019) as three samples.</li>
               </ul>
               <div class="ug-actions">
@@ -5504,7 +5513,7 @@ a.ug-go.alt:hover{color:var(--navy)}
                 <li><b>Area</b>: the panel repeats the Pixel / Region / Whole image choice, with details of the current selection (the cell location, the region shape or the county). Change it at any time: every series in the graph is recalculated for the new area.</li>
                 <li><b>Overlay layers</b>: go back to Step 2, choose another layer of the <b>same gas</b> (for example another sector, or another inverse model) and press <b>Add to plot</b> again. Each layer gets its own line, listed under <b>Layers in the plot</b>, where it can be shown, hidden or removed (<b>Remove all</b> clears the plot). Its <b>Show on map</b> button puts it on the base map (step 8).</li>
                 <li><b>Scale to first layer</b>: when the series differ greatly in size, this switch maps every other layer&rsquo;s minimum&ndash;maximum onto the first layer&rsquo;s range, so the shapes of the curves can be compared directly.</li>
-                <li><b>Uncertainty</b> (Inverse model, pixel): shows or hides the 1&sigma;-equivalent uncertainty band around the line.</li>
+                <li><b>Uncertainty</b> (Inverse model, a pixel, or the whole image with Sum): shows or hides the 1&sigma;-equivalent band (15.9th&ndash;84.1st percentiles) around the line. A region or a mean has no band: cell ranges cannot be added up, because neighbouring cells&rsquo; errors are correlated.</li>
               </ul>
               <div class="ug-actions">
                 <button type="button" class="ug-go" data-go="mapping"><i class="bi bi-box-arrow-up-right"></i>Try it in Spatial Mapping</button>
@@ -5590,7 +5599,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               <p>With <b>Statistics table</b> ticked, the grid gets one more panel after the last map: with 11 maps, the image has 12 panel positions and the 12th holds the table. Each <b>row is one map</b>; tap a column to see what it contains:</p>
               <div class="ug-chips" role="group" aria-label="Statistics table columns">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="The map&rsquo;s time step, as titled above its panel: the year, or the month for EDGAR monthly maps."><i class="bi bi-calendar3"></i>Year</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="The largest cell value of the map: the strongest emitting (or, for an inverse-model difference, most increased) cell."><i class="bi bi-arrow-up"></i>Max</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="The largest cell value of the map: the strongest emitting (or, for an inverse-model significant difference, most increased) cell."><i class="bi bi-arrow-up"></i>Max</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="The average of all the map&rsquo;s cell values. It responds to a few very high cells, so compare it with the median."><i class="bi bi-dash-lg"></i>Mean</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="The smallest cell value (often 0, where no emission is assigned; negative for removals or differences)."><i class="bi bi-arrow-down"></i>Min</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="The middle value: half of the cells are lower and half higher. A median far below the mean shows that emissions are concentrated in a few cells."><i class="bi bi-distribute-horizontal"></i>Median</button>
@@ -8382,7 +8391,7 @@ const EDGAR_UI = (() => {
   // Estimate list: the fluxes, then the uncertainty layers derived from the 15.9th–84.1st
   // percentiles (colour kinds and % ranges come from the catalogue: explorer/inverse.py ESTIMATES)
   const EST_GROUPS = [
-    ["Flux", [["posterior", "Posterior"], ["prior", "Prior"], ["difference", "Difference (posterior − prior)"]]],
+    ["Flux", [["posterior", "Posterior"], ["prior", "Prior"]]],
     ["Uncertainty", [["posterior_sigma", "Posterior uncertainty (1σ)"], ["prior_sigma", "Prior uncertainty (1σ)"],
                      ["relative_uncertainty", "Relative posterior uncertainty (%)"],
                      ["uncertainty_reduction", "Uncertainty reduction (%)"],
@@ -10348,7 +10357,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       if (!st.active) return;
       const name = ds(), a = selA(), b = selB();
       if (!complete(a)) { clearResult(); return setMsg("Complete layer A first; layer B then starts as a copy of it."); }
-      if (name === "inverse" && a.estimate === "difference") {
+      if (name === "inverse" && !["prior", "posterior"].includes(a.estimate)) {
         clearResult(); return setMsg("Set layer A's Estimate to Prior or Posterior to compare.", true);
       }
       if (!complete(b)) { clearResult(); return setMsg("Choose the remaining fields of layer B."); }
@@ -10848,7 +10857,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     // EDGAR layers without months (air-pollutant sub-sectors): annual series only
     const edgarAP = () => ds() === "edgar" && !!val("edgarSector") && !EDGAR_UI.monthYears(EDGAR_UI.cat, val("edgarGas"), val("edgarSector")).length;
     const DS_LABEL = { edgar: "EDGAR", inverse: "Inverse model", mapeire: "MapEIre" };
-    const ESTIMATES = { prior: "Prior", posterior: "Posterior", difference: "Difference" };
+    const ESTIMATES = { prior: "Prior", posterior: "Posterior" };
     const GAS_SELECT = { edgar: "edgarGas", inverse: "invGas", mapeire: "rasterParam" };
     const st = { active: false, where: "whole", shape: "rect", agg: "mean", step: "annual", loc: null, layers: [],
                  chart: null, cache: new Map(), token: 0, drawMode: false, drag: null, poly: null, colour: 0, seq: 0,
@@ -10905,6 +10914,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     const countyName = () => isCounty() ? `County ${st.loc.name}` : "";
     const aggText = l => st.where === "pixel" ? "Single pixel"
       : l.data?.fallback ? `${countyName() || "Region"} smaller than one cell: the cell at its centre`
+      : l.data?.national ? "Ireland total (modellers' national figure, 1σ band)"
       : `${st.where === "region" ? countyName() || "Region" : "Whole image"} ${st.agg} of ${l.data ? l.data.n_cells : "…"} cells`;
 
     // ---- data ----
@@ -11070,7 +11080,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       vis.forEach(l => {
         const d = pd(l), { a, b } = l.tf, tf = y => (y == null ? null : a * y + b), sc = isScaled(l);
         xs.push(...d.t); lineY.push(...finite(d.values).map(tf));
-        if (bandEl.checked && d.lo && d.hi && !sc) {          // 1σ range of a single inverse-model cell
+        if (bandEl.checked && d.lo && d.hi && !sc) {          // 1σ range of an inverse-model cell or Ireland total
           datasets.push({ data: d.t.map((x, j) => ({ x, y: tf(d.lo[j]) })), borderWidth: 0, pointRadius: 0, fill: false, _band: true, order: 2 });
           datasets.push({ data: d.t.map((x, j) => ({ x, y: tf(d.hi[j]) })), borderWidth: 0, pointRadius: 0, fill: "-1",
                           backgroundColor: hexA(l.colour, 0.15), _band: true, order: 2 });
@@ -11213,7 +11223,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         st.where === "pixel" ? "Values of the grid cell under the point; EDGAR (0.1°) and inverse-model (≈ 25 km) cells differ in size." : "",
         scaling() ? `Dashed lines are scaled so their minimum–maximum matches the reference layer; the legend shows each scale, the tooltip, statistics and CSV give ${chgGraph() ? "unscaled" : "original"} values.` : "",
         !scaling() && units.size > 1 ? "The ticked layers have different units: switch on “Scale to first layer” to compare their shape." : "",
-        vis.some(l => l.data.lo) && bandEl.checked ? "Shaded band: the inverse model's 1σ-equivalent range for the pixel." : "",
+        vis.some(l => l.data.lo) && bandEl.checked ? `Shaded band: the inverse model's 1σ-equivalent range ${st.where === "whole" ? "of the Ireland total" : "for the pixel"}.` : "",
         mapTime() ? `Red dot: ${mapTime().label}, the time of the map shown.` : "",
         chgGraph() ? `Change map: each line is its ${chg.mode === "pct" ? "% change" : "difference (value − base)"} from its own value at ${chgBaseName()}; the tooltip also gives the value.` : "",
       ].filter(Boolean).join(" ");
@@ -11714,7 +11724,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       const notes = [
         chgGraph() ? `Change map: maps and lines show the ${chg.mode === "pct" ? "% change" : "difference (value − base)"} from ${chgBaseName()}.` : "",
         scaling() ? "Dashed lines are scaled to the reference layer (minimum–maximum)." : "",
-        bandEl.checked && vis.some(l => l.data.lo && !isScaled(l)) ? "Shaded band: inverse-model 1σ-equivalent range of the pixel." : "",
+        bandEl.checked && vis.some(l => l.data.lo && !isScaled(l)) ? `Shaded band: inverse-model 1σ-equivalent range ${st.where === "whole" ? "of the Ireland total" : "of the pixel"}.` : "",
         st.where === "pixel" ? "EDGAR (0.1°) and inverse-model (≈ 25 km) cells differ in size." : "",
       ].filter(Boolean).join(" ");
       return [
@@ -12261,7 +12271,9 @@ if (MAP_STANDALONE) (function mapWindow(){
       });
       let html, cls = "";
       if (st.areaWarn) { html = esc(st.areaWarn); cls = "warn"; }
-      else if (st.where === "whole") { html = "Every Ireland cell of each dataset."; cls = "set"; }
+      else if (st.where === "whole") {
+        html = "Every Ireland cell of each dataset." + (st.agg === "sum"
+          ? " Inverse model: the modellers&rsquo; <b>Ireland total</b> with its 1&sigma; band." : ""); cls = "set"; }
       else if (st.where === "pixel") {
         html = L0 ? `Pixel at <b>${L0.lat.toFixed(3)}°N, ${lngTxt(L0.lng, 3)}</b>. Click elsewhere on the map to move it.` : "Click a cell on the map to choose the pixel.";
         cls = L0 ? "set" : "";
@@ -12364,7 +12376,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     })));
     aggSeg.querySelectorAll("[data-agg]").forEach(b => b.addEventListener("click", () => {
       if (st.agg === b.dataset.agg) return;
-      st.agg = b.dataset.agg; seg(aggSeg, "agg", st.agg); refetchAll();
+      st.agg = b.dataset.agg; seg(aggSeg, "agg", st.agg); syncLoc(); refetchAll();
     }));
     stepSeg.querySelectorAll("[data-step]").forEach(b => b.addEventListener("click", () => { st.step = b.dataset.step; seg(stepSeg, "step", st.step); syncAdd(); }));
     addBtn.addEventListener("click", add);

@@ -8,7 +8,8 @@ one layer definition and one spatial selection:
 * ``where=region`` – every cell that touches the region ``s``, ``w``, ``n``, ``e``,
   a drawn ``poly`` or a ``county`` (data/boundaries/counties.json): cells inside it
   and the cells its boundary crosses
-* ``where=whole``  – every Ireland cell of the dataset
+* ``where=whole``  – every Ireland cell of the dataset; for the inverse model with ``agg=sum``
+  the modellers' national total and its 15.9th–84.1st percentile range instead
 
 For a region or the whole grid the cells are combined per time step with
 ``agg=mean``, ``agg=median`` or ``agg=sum`` (the total of the cells: EDGAR cells
@@ -244,7 +245,7 @@ def _inverse(q: dict) -> Optional[dict]:
     model, transport, gas = q.get("model"), q.get("transport"), q.get("gas")
     estimate = q.get("estimate") or "posterior"
     run = meta.get("runs", {}).get(f"{model}|{transport}|{gas}")
-    if run is None or estimate not in ("prior", "posterior", "difference"):
+    if run is None or estimate not in ("prior", "posterior"):
         return None
     g = meta["grid"]
     frac = np.asarray(meta["country_fraction"][model], dtype="float64")
@@ -291,7 +292,26 @@ def _inverse(q: dict) -> Optional[dict]:
         if estimate != "difference":                        # 1σ-equivalent range of the single cell
             out["lo"] = _combine(grid[f"{estimate}_lo"][:n_years, cells].astype("float64"), "mean")
             out["hi"] = _combine(grid[f"{estimate}_hi"][:n_years, cells].astype("float64"), "mean")
+    elif q.get("where") == "whole" and agg == "sum":
+        _national_total(out, model, transport, gas, estimate, run["years"], formula)
     return out
+
+
+def _national_total(out: dict, model: str, transport: str, gas: str, estimate: str, years: list, formula: str) -> None:
+    """Whole image, Sum: the modellers' own Ireland total and its 15.9th–84.1st percentile range
+    (data/InverseModel/inverse_national.json) instead of the sum of the cells. Cell ranges cannot be
+    added up (neighbouring cells are correlated), so only the national figure has a band. The sum of
+    the cells stays when the national file is missing."""
+    nat = inverse.national_run(model, transport, gas)
+    if not nat:
+        return
+    at = {y: i for i, y in enumerate(nat["years"])}
+    pick = lambda key: [None if y not in at else round(nat[key][at[y]] * 1000.0, 1) for y in years]  # Gg -> t
+    out.update(values=pick(estimate), lo=pick(f"{estimate}_lo"), hi=pick(f"{estimate}_hi"),
+               unit=f"t {formula} yr⁻¹ (Ireland total)",
+               title=f"Inverse {formula} · {model} {transport} · {estimate.capitalize()} · Ireland total",
+               national=True,
+               partial=[y for y in years if y in at and nat["months"][at[y]] < 12])
 
 
 def mapeire_half(lat: np.ndarray):
