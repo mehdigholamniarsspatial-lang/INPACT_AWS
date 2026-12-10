@@ -11057,8 +11057,8 @@ if (MAP_STANDALONE) (function mapWindow(){
       return chg && chg.ser && chgOn() ? chg.ser : { year: left.get("year"), month: left.get("month") };
     }
     try { const c0 = JSON.parse(localStorage.getItem("inpact.tsChg") || "{}");
-          chg.on = !!c0.on; if (c0.mode === "diff") chg.mode = "diff"; } catch (e) {}
-    const chgSave = () => { try { localStorage.setItem("inpact.tsChg", JSON.stringify({ on: chg.on, mode: chg.mode })); } catch (e) {} };
+          if (c0.mode === "diff") chg.mode = "diff"; } catch (e) {}   // Change map starts unticked; the mode is kept
+    const chgSave = () => { try { localStorage.setItem("inpact.tsChg", JSON.stringify({ mode: chg.mode })); } catch (e) {} };
     // The series' own query (no change parameters) and whether it is monthly (EDGAR)
     function chgSeries(){
       const l = gridLayer();
