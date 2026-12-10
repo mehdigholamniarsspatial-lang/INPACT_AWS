@@ -174,7 +174,8 @@ def catalog() -> dict:
     layers = {}
     if ap:
         gases |= {k: {**v, "family": "ap"} for k, v in ap["gases"].items()}
-        sectors |= {k: {**v, "family": "ap"} for k, v in ap["sectors"].items()}
+        # "TOTAL" (All sectors) is in both families: one shared entry, family "all"
+        sectors |= {k: {**v, "family": "all" if k in sectors else "ap"} for k, v in ap["sectors"].items()}
         totals |= ap.get("national_totals", {})
         layers = ap.get("layers", {})
         families["ap"] = {"release": ap.get("release", ""), "grid": ap.get("grid"), "years": ap.get("years", []),
@@ -210,7 +211,9 @@ def totals(gas: str) -> Optional[dict]:
     if cached is not None:
         return cached
     total = None
-    for sector in meta.get("sectors", {}):
+    for sector, info in meta.get("sectors", {}).items():
+        if info.get("total"):
+            continue                        # the "All sectors" layer: already the sum
         try:
             a = _load_grid(gas, sector)["annual"].astype("float64")
         except OSError:

@@ -234,7 +234,8 @@ EDGAR v8.1 Global Air Pollutant Emissions (EC JRC): annual 0.1° gridmaps of NO�
 SO₂, NH₃, CO, NMVOC, PM₂.₅, PM₁₀, BC and OC by detailed IPCC sector, **1970–2022**.
 They share the EDGAR dataset in Spatial Mapping with the greenhouse gases: the
 **Pollutant** list shows *Greenhouse gases*, then *Air pollutants · Gases* and
-*Air pollutants · Particulate matter*. For an air pollutant the **Sector** list is
+*Air pollutants · Particulate matter*. Every pollutant starts its **Sector** list
+with **All sectors** (its total over every sector). For an air pollutant the list is
 grouped under the 8 EDGAR sector names, each with an "All …" total (where the
 sector has several sub-sectors) and its sub-sectors with IPCC codes; **Year**
 lists only years with emissions in Ireland; **Period** is annual only.

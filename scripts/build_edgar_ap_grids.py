@@ -113,6 +113,13 @@ SECTORS = {
 EXCLUDED_SECTORS = {"TNR_Aviation_SPS": "Supersonic aviation (Concorde, 1976–2003): negligible over Ireland."}
 
 
+
+# The all-sector total of each pollutant: listed first in the Sector list. The same key and
+# description are used for the greenhouse gases (scripts/build_edgar_grids.py).
+TOTAL_KEY = "TOTAL"
+TOTAL_SECTOR = {"name": "All sectors", "ipcc": "all sectors", "group": None, "total": True, "all": True,
+                "contents": "Total emissions from all sectors: the sum of every sector EDGAR maps in Ireland."}
+
 def _scale(values):
     """Fixed log colour-scale limits over all years: P1 of non-zero cells .. max (as the GHG layer)."""
     pos = values[np.isfinite(values) & (values > 0)]
@@ -192,6 +199,8 @@ def main():
         for group, arrs in by_group.items():
             if len(arrs) > 1:
                 save(pkey, f"ALL_{group}", np.sum(arrs, axis=0))
+        # "All sectors" = the pollutant's national total map (sum of every sub-sector kept)
+        save(pkey, TOTAL_KEY, np.sum([a for arrs in by_group.values() for a in arrs], axis=0))
         kept = sum(1 for k in layers if k.startswith(pkey + "|"))
         print(f"{pkey:6s} {kept:3d} layers")
 
@@ -203,6 +212,7 @@ def main():
             "name": f"All {gname.lower()}", "ipcc": "+".join(dict.fromkeys(c for s in subs for c in SECTORS[s][2].split("+"))),
             "contents": f"Sum of the {gname.lower()} sub-sectors available for the pollutant.",
             "group": group, "total": True}
+    sector_meta[TOTAL_KEY] = dict(TOTAL_SECTOR)
 
     meta = {
         "_about": "Written by scripts/build_edgar_ap_grids.py from EDGAR_v81_AP/annual/Geotiff. Do not edit by hand.",

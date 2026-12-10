@@ -316,7 +316,7 @@ def _edgar_layer(q: dict) -> Layer:
         source=f"{src['dataset']} · {src['credit']} · {src['url']}",
         facts=[
             ("Ireland total", f"{fmt(data['total'])} t {gas['formula']}"),
-            ("Sector", f"{sector['name']} (IPCC {sector['ipcc']})"),
+            ("Sector", "All sectors (sum of every EDGAR sector)" if sector.get("all") else f"{sector['name']} (IPCC {sector['ipcc']})"),
             ("Cells with emission", f"{data['nonzero_cells']} of {len(grid['cells'])}"),
             ("Resolution", src["resolution"]),
         ],
