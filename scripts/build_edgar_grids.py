@@ -150,7 +150,42 @@ def main():
     (OUT_DIR / "edgar_metadata.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"Wrote {len(scales)} grids and edgar_metadata.json to {OUT_DIR}")
+    add_totals()
+
+
+# The all-sector total of each gas: listed first in the Sector list. Same key and
+# description as the air pollutants (scripts/build_edgar_ap_grids.py).
+TOTAL_KEY = "TOTAL"
+TOTAL_SECTOR = {"name": "All sectors", "ipcc": "all sectors", "total": True, "all": True,
+                "contents": "Total emissions from all sectors: the sum of every sector EDGAR maps in Ireland."}
+
+
+def add_totals():
+    """
+    Add ``<GAS>_TOTAL.npz`` (annual and monthly, the sum of the 8 sector grids) and its
+    entries to edgar_metadata.json. Works from the packed grids alone, so it can be
+    re-run without the source GeoTIFFs:  python scripts/build_edgar_grids.py --totals
+    """
+    path = OUT_DIR / "edgar_metadata.json"
+    meta = json.loads(path.read_text(encoding="utf-8"))
+    sectors = [k for k, v in meta["sectors"].items() if not v.get("total")]
+    for gas in meta["gases"]:
+        annual = monthly = None
+        for sector in sectors:
+            with np.load(OUT_DIR / f"{gas}_{sector}.npz") as npz:
+                a, m = npz["annual"].astype("float64"), npz["monthly"].astype("float64")
+            annual = a if annual is None else annual + a
+            monthly = m if monthly is None else monthly + m
+        annual, monthly = annual.astype("float32"), monthly.astype("float32")
+        np.savez_compressed(OUT_DIR / f"{gas}_{TOTAL_KEY}.npz", annual=annual, monthly=monthly)
+        key = f"{gas}|{TOTAL_KEY}"
+        meta["scales"][key] = {"annual": _scale(annual), "monthly": _scale(monthly)}
+        meta["national_totals"][key] = [round(float(v), 3) for v in annual.sum(axis=1, dtype="float64")]
+        print(f"{key}: {meta['years'][-1]} total {meta['national_totals'][key][-1]:,.0f} t")
+    meta["sectors"][TOTAL_KEY] = {**TOTAL_SECTOR, "order": len(sectors)}
+    path.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    add_totals() if "--totals" in sys.argv else main()

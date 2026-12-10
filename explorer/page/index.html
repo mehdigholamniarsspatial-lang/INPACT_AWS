@@ -5322,7 +5322,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               <p>In <b>Step 2 &middot; Select the layer</b>, fill the drop-downs from left to right; each one unlocks the next, and the layer appears on the map as soon as the selection is complete. Tap a dataset to see its layers:</p>
               <div class="ug-chips" role="group" aria-label="Layers of each dataset">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Year</b> (2015, 2016 or 2019) &rarr; <b>Sector</b> (15 GNFR source sectors) &rarr; <b>Pollutant</b> (33 substances in seven groups)."><i class="bi bi-grid-3x3"></i>MapEIre layers</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Pollutant</b>: a greenhouse gas (CO&#8322; fossil, CH&#8324;, N&#8322;O) or an air pollutant (NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon) &rarr; <b>Sector</b> (Power industry, Industrial combustion, Buildings, Transport, Fuel exploitation, Industrial processes, Agriculture, Waste; for air pollutants also &ldquo;All&rdquo; of a sector and its detailed IPCC sub-sectors) &rarr; <b>Year</b> (greenhouse gases 2000&ndash;2024; air pollutants 1970&ndash;2022, only years with emissions in Ireland) &rarr; <b>Period</b> (annual total or a single month; air pollutants annual)."><i class="bi bi-layers"></i>EDGAR layers</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Pollutant</b>: a greenhouse gas (CO&#8322; fossil, CH&#8324;, N&#8322;O) or an air pollutant (NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon) &rarr; <b>Sector</b> (<b>All sectors</b>, the total over every sector, first; then Power industry, Industrial combustion, Buildings, Transport, Fuel exploitation, Industrial processes, Agriculture, Waste; for air pollutants also &ldquo;All&rdquo; of a sector and its detailed IPCC sub-sectors) &rarr; <b>Year</b> (greenhouse gases 2000&ndash;2024; air pollutants 1970&ndash;2022, only years with emissions in Ireland) &rarr; <b>Period</b> (annual total or a single month; air pollutants annual)."><i class="bi bi-layers"></i>EDGAR layers</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Inverse model</b> (ELRIS, InTEM or RHIME) &rarr; <b>Transport model</b> (FLEXPART or NAME) &rarr; <b>Gas</b> (CH&#8324; or N&#8322;O) &rarr; <b>Year</b> &rarr; <b>Estimate</b>: the <em>prior</em> (the starting emission map), the <em>posterior</em> (corrected by atmospheric observations) or their <em>difference</em>."><i class="bi bi-broadcast"></i>Inverse model layers</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a dataset above.</div>
@@ -7945,14 +7945,18 @@ const EDGAR_UI = (() => {
       .map(k => [k, `${M.gases[k].formula} · ${M.gases[k].name}`, M.gases[k].note || ""])]);
   // Sector list for a gas: greenhouse gases A–Z (as before); air pollutants grouped by sector,
   // "All <group>" first, then the sub-sectors with their IPCC codes, only layers with emissions
+  // Both start with "All sectors" (the pollutant's total over every sector), when it has that layer.
   function sectorGroups(M, gas){
-    if (!isAP(M, gas)) return [["Sectors", Object.entries(M.sectors).filter(([, s]) => s.family !== "ap")
+    const all = Object.entries(M.sectors).filter(([k, s]) => s.all && (!isAP(M, gas) || M.layers[`${gas}|${k}`]))
+      .map(([k, s]) => [k, `${s.name} (total)`, s.contents]);
+    const head = all.length ? [["Total", all]] : [];
+    if (!isAP(M, gas)) return [...head, ["Sectors", Object.entries(M.sectors).filter(([, s]) => s.family === "ghg" && !s.all)
       .sort((a, b) => sectorAZ(a[1].name, b[1].name)).map(([k, s]) => [k, s.name, s.contents])]];
     const groups = M.families.ap.groups || {};
-    return Object.entries(groups).sort((a, b) => sectorAZ(a[1], b[1])).map(([gk, gname]) => [gname,
+    return [...head, ...Object.entries(groups).sort((a, b) => sectorAZ(a[1], b[1])).map(([gk, gname]) => [gname,
       Object.entries(M.sectors).filter(([k, s]) => s.family === "ap" && s.group === gk && M.layers[`${gas}|${k}`])
         .sort((a, b) => (b[1].total - a[1].total) || a[1].order - b[1].order)
-        .map(([k, s]) => [k, s.total ? s.name : `${s.name} · ${s.ipcc}`, s.contents])]);
+        .map(([k, s]) => [k, s.total ? s.name : `${s.name} · ${s.ipcc}`, s.contents])])];
   }
   const hasSector = (M, gas, sector) => sectorGroups(M, gas).some(([, items]) => items.some(i => i[0] === sector));
   // The same sector in the other family: greenhouse-gas sector <-> "All <group>" (or its only sub-sector)
