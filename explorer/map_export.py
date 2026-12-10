@@ -705,6 +705,8 @@ def build_layer(q: dict) -> Layer:
     dataset = q.get("dataset", "")
     if q.get("compare") == "1":
         return _compare_layer(q)
+    if change_on(q):
+        return _change_map(q)
     if dataset == "edgar":
         return _edgar_layer(q)
     if dataset == "inverse":
@@ -1386,6 +1388,17 @@ def _change_scale(layers: List[Layer], q: dict, region: bool) -> Legend:
     return Legend(title=first.title, unit=first.unit, kind="diverging", lo=-lim, hi=lim,
                   ticks=[(0, f"≤ −{fmt(lim)}"), (0.25, f"−{fmt(lim / 2)}"), (0.5, "0"), (0.75, f"+{fmt(lim / 2)}"), (1, f"≥ +{fmt(lim)}")],
                   swatches=first.swatches, note=note)
+
+
+def _change_map(q: dict) -> Layer:
+    """The map's own step as its change from the base (the page's Change map on the map, and its
+    download), on the colour scale the grid and the animation use: fitted over every step of the series."""
+    steps, _info = series_steps(q)
+    layers, legend = series_layers(q, [(q, "")] + [st for st in steps if st[0].get("year") != q.get("year")
+                                                   or st[0].get("month", "") != q.get("month", "")], False)
+    L = layers[0]
+    L.legend = legend
+    return L
 
 
 def series_layers(q: dict, steps: List[Tuple[dict, str]], region: bool) -> Tuple[List[Layer], Optional[Legend]]:

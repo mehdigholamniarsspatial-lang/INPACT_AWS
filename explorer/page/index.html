@@ -3815,7 +3815,7 @@ a.ug-go.alt:hover{color:var(--navy)}
                       <button type="button" role="radio" aria-checked="false" data-mode="diff" title="map − base, cell by cell, in the layer's unit: negative where the map is lower than the base">Difference</button>
                     </span>
                   </span>
-                  <span class="ts-srcrow-note" id="tsChgNote">for the graph, the Time Series Grid and the Animation</span>
+                  <span class="ts-srcrow-note" id="tsChgNote">for the graph, the map, the Time Series Grid and the Animation</span>
                 </div>
                 <!-- "Include map" options: the map shown now, or one map per time step in a grid -->
                 <div class="ts-mapopts" id="tsMapOpts" hidden>
@@ -5527,7 +5527,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               </ol>
               <p>The details box of the image names the map series and the grid layout. When a region or county is set as the area, every map shows only that region&rsquo;s cells with its boundary.</p>
               <div class="ug-note"><i class="bi bi-film"></i><span>To show the maps <b>one after another</b> instead of side by side, use the <b>Animation</b> box under <em>Include map</em>: it plays the series on the base map and downloads it as an animated GIF with the same map, graph and details (topic 11).</span></div>
-              <div class="ug-note"><i class="bi bi-arrow-left-right"></i><span><b>Change map</b> (the row above the graph, under Map series): tick it to show the <b>graph</b>, every map of the <b>Time Series Grid</b> and the <b>Animation</b> as the change from a <b>base year</b> (and <b>base month</b> for a monthly series) instead of its values. Choose <b>% change</b> ((map &minus; base) / base &times; 100; cells where the base is below 1% of its mean are left out) or <b>Difference</b> (map &minus; base in the layer&rsquo;s unit, negative where the map is lower than the base). All maps share one blue&ndash;white&ndash;red scale centred on 0 (&plusmn;98th percentile of the change over every step); the base itself is left out of the series. On the graph each line is its change from its own value at the base (a layer with no value there is left off, with a note in the layer list); the tooltip also gives the value, the statistics table shows the change, and the CSV adds change columns next to the values. Untick it to show the values again.</span></div>
+              <div class="ug-note"><i class="bi bi-arrow-left-right"></i><span><b>Change map</b> (the row above the graph, under Map series): tick it to show the <b>graph</b>, the <b>map</b>, every map of the <b>Time Series Grid</b> and the <b>Animation</b> as the change from a <b>base year</b> (and <b>base month</b> for a monthly series) instead of its values. Choose <b>% change</b> ((map &minus; base) / base &times; 100; cells where the base is below 1% of its mean are left out) or <b>Difference</b> (map &minus; base in the layer&rsquo;s unit, negative where the map is lower than the base). All maps share one blue&ndash;white&ndash;red scale centred on 0 (&plusmn;98th percentile of the change over every step); the base itself is left out of the series. On the graph each line is its change from its own value at the base (a layer with no value there is left off, with a note in the layer list); the tooltip also gives the value, the statistics table shows the change, and the CSV adds change columns next to the values. The map shows its year&rsquo;s change from the base with a change legend (and the map downloads give that change map); <b>Add to plot</b> is locked while Change map is on. Untick it to show the values again and add more layers.</span></div>
               <div class="ug-actions">
                 <button type="button" class="ug-go" data-go="mapping"><i class="bi bi-box-arrow-up-right"></i>Try it in Spatial Mapping</button>
                 <label class="ug-done"><input type="checkbox">I&rsquo;ve got this</label>
@@ -9427,7 +9427,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     dlGoTxt.textContent = "Preparing…";
     setDlStatus(`Preparing the ${F.name}…`);
     try {
-      const file = await fetchFile(fmt, exportQuery());
+      const file = await fetchFile(fmt, GRID_UI.changeParams ? GRID_UI.changeParams(exportQuery()) : exportQuery());
       saveFile(file);
       setDlStatus(`Downloaded ${file.name}`, "ok");
     } catch (err) {
@@ -9984,6 +9984,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       try { [la, lb] = await Promise.all([getLayer(name, a), getLayer(name, b)]); }
       catch (err) { if (tok === st.token) setMsg(`The layers could not be loaded (${err.message}).`, true); return; }
       if (tok !== st.token || !st.active || name !== ds()) return;
+      st.preview = false;                        // a real B − A replaces a time series change map
       st.result = compute(name, a, b, la, lb);
       draw(); renderResults();
       setMsg(st.result.identical ? "Layers A and B are the same: change a field in layer B." : "");
@@ -11106,13 +11107,57 @@ if (MAP_STANDALONE) (function mapWindow(){
         chgEl.month.value = chg.month;
         if (chg.on) chgChanged();
       }
-      chgEl.note.textContent = chg.on && chg.year ? `Graph, grid and animation: ${chgText()}` : "for the graph, the Time Series Grid and the Animation";
+      chgEl.note.textContent = chg.on && chg.year ? `Graph, map, grid and animation: ${chgText()}` : "for the graph, the map, the Time Series Grid and the Animation";
+      chgMapSync();
     }
+    // ---- The map shows the change from the base while Change map is on (time series open, the map's
+    // layer is the map series): the compare overlay with A = base, B = the map's year (or month), on the
+    // colour scale of the grid and animation (fitted over every step). Unticked: the map's own layer. ----
+    var chgMapKey = "", chgMapTok = 0, chgMapTimer = 0;
+    function chgMapSync(){ clearTimeout(chgMapTimer); chgMapTimer = setTimeout(chgMapDraw, 120); }
+    function chgMapClear(){
+      chgMapKey = ""; cmp.clearChange();                   // (no-op unless a change map is drawn)
+      GRID_UI.changeParams = null;
+    }
+    async function chgMapDraw(){
+      if (anim && (anim.running || anim.busy)) return;      // Run draws its own frames
+      const tok = ++chgMapTok, l = gridLayer();
+      if (!st.active || !chgOn() || cmp.result || !l || !mapCard() || !sameAsMap(l)) { chgMapClear(); return; }
+      const name = ds(), sel = Object.fromEntries(Object.entries(EXPORT_FIELDS[name]).map(([k, id]) => [k, $(id).value]));
+      if (Object.values(sel).some(v => !v)) { chgMapClear(); return; }
+      if (name === "inverse" && !["prior", "posterior"].includes(sel.estimate)) {
+        chgMapClear(); chgEl.note.textContent = "Change map: set the Estimate to Prior or Posterior"; return;
+      }
+      const monthly = name === "edgar" && sel.month !== "annual";
+      const base = { ...sel, year: chg.year, ...(name === "edgar" ? { month: monthly ? chg.month : "annual" } : {}) };
+      const key = JSON.stringify([sel, base, chg.mode]);
+      if (key === chgMapKey) return;
+      try {
+        const j = await animSteps().catch(() => ({ steps: [], labels: [] }));   // the series, for one scale
+        const at = s => ({ ...sel, year: s.year, ...(name === "edgar" ? { month: s.month || "annual" } : {}) });
+        const here = monthly ? `${MONTHS[+sel.month - 1]} ${sel.year}` : String(sel.year);
+        const results = await cmp.changeSeries(base, [sel, ...j.steps.map(at)], chg.mode === "pct" ? "pct" : "abs",
+                                               { base: chgBaseName(), labels: [here, ...j.labels] });
+        if (tok !== chgMapTok || !chgOn()) return;
+        chgMapKey = key;
+        cmp.showChange(results[0]);
+        GRID_UI.changeParams = q => chgParams(q);          // map downloads (step 4): the change map too
+      } catch (err) {
+        if (tok !== chgMapTok) return;
+        chgMapClear();
+        chgEl.note.textContent = `Change map not shown on the map: no value at the base ${chgBaseName()} for this layer`;
+      }
+    }
+    ["mapeire", "edgar", "inverse"].forEach(n => Object.values(EXPORT_FIELDS[n]).forEach(id =>
+      $(id).addEventListener("change", chgMapSync)));
+    document.addEventListener("mappalette:change", () => { if (chgMapKey) { chgMapKey = ""; chgMapSync(); } });
     function chgChanged(){
       chgSave();
-      chgEl.note.textContent = chg.on && chg.year ? `Graph, grid and animation: ${chgText()}` : "for the graph, the Time Series Grid and the Animation";
+      chgEl.note.textContent = chg.on && chg.year ? `Graph, map, grid and animation: ${chgText()}` : "for the graph, the map, the Time Series Grid and the Animation";
       mapMode.stepsKey = "";                                 // the grid's steps (and layouts) change with the base
       render();                                              // the graph shows the change too (render → syncMapBox)
+      syncAdd();                                             // Add to plot: locked while Change map is on
+      chgMapKey = ""; chgMapSync();                          // the map: its change from the base, or its values again
     }
     chgEl.cb.addEventListener("change", () => { chg.on = chgEl.cb.checked; chgEl.opts.hidden = !chg.on; chgChanged(); });
     chgEl.year.addEventListener("change", () => { if (chgEl.year.value) { chg.year = chgEl.year.value; chgChanged(); } });
@@ -11343,7 +11388,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       // A region (box, polygon or county): the map shows only its cells (the ones in the series), its own
       // colour range and its boundary
       const grid = gridOn();
-      const mq = grid ? gridQuery() : exportQuery(), L0 = st.loc;
+      const mq = grid ? gridQuery() : chgMapKey ? chgParams(exportQuery()) : exportQuery(), L0 = st.loc;
       if (st.where === "region" && L0) {
         mq.set("region", "1");
         if (L0.type === "county") mq.set("county", L0.name);
@@ -11538,7 +11583,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     function stopAnim(fromRun){
       if (!fromRun) anim.token++;
       const wasChg = anim.changing;
-      if (anim.changing) { anim.changing = false; anim.mt = null; cmp.clearChange(); redrawMapTime(); }
+      if (anim.changing) { anim.changing = false; anim.mt = null; cmp.clearChange(); chgMapKey = ""; redrawMapTime(); setTimeout(chgMapSync, 0); }
       const r = anim.restore; anim.restore = null;
       GRID_UI.range.unpin(r ? null : GRID_UI.range.current());   // kept on the last frame: its range stays
       if (r && r.ds === ds()) {                              // back to the year (or month) shown before Run
@@ -11548,7 +11593,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       } else document.dispatchEvent(new CustomEvent("mappalette:change", { detail: GRID_UI.palette.get() }));
       anim.badge?.remove(); anim.badge = null;
       anim.running = false; animEl.bar.style.width = "0%";
-      if (!animEl.msg.classList.contains("warn")) animMsg(fromRun && wasChg ? "Finished: the map is back to its own layer."
+      if (!animEl.msg.classList.contains("warn")) animMsg(fromRun && wasChg ? "Finished: the map shows the change of its own year again."
         : fromRun && !r ? "Finished: the map shows the last step." : "");
       syncAnim();
     }
@@ -11893,11 +11938,13 @@ if (MAP_STANDALONE) (function mapWindow(){
         gasWarn.querySelector('[data-act="clear"]').addEventListener("click", clearAll);
       }
       const dup = !def.missing && st.layers.some(l => l.key === keyOf(def));
-      addBtn.disabled = !!def.missing || wrongGas || dup || !locReady() || st.busy;
-      const needArea = !def.missing && !wrongGas && !dup && !locReady();
+      const chgLock = chgGraph();                // Change map on: the plot is fixed until it is unticked
+      addBtn.disabled = !!def.missing || wrongGas || dup || !locReady() || st.busy || chgLock;
+      addBtn.title = chgLock ? "Change map is on: untick it (above the graph) to add layers to the plot" : "";
+      const needArea = !def.missing && !wrongGas && !dup && !locReady() && !chgLock;
       dsWarn.hidden = true;                     // every dataset has a time series (MapEIre: three years)
-      addBtn.querySelector("span").textContent = st.busy ? "Adding…" : dup ? "Already in the plot" : needArea ? "Choose the area first (step 3)" : "Add to plot";
-      addBtn.querySelector("i").className = dup ? "bi bi-check2" : needArea ? "bi bi-arrow-up" : "bi bi-plus-lg";
+      addBtn.querySelector("span").textContent = st.busy ? "Adding…" : chgLock ? "Untick Change map to add layers" : dup ? "Already in the plot" : needArea ? "Choose the area first (step 3)" : "Add to plot";
+      addBtn.querySelector("i").className = chgLock ? "bi bi-lock" : dup ? "bi bi-check2" : needArea ? "bi bi-arrow-up" : "bi bi-plus-lg";
       if (!st.busy && !msgEl.classList.contains("warn"))
         setMsg(needArea ? `In step 3, ${st.where === "pixel" ? "click a pixel on the map" : st.shape === "county" ? "choose a county" : "draw a region on the map"}; Add to plot then becomes active.` : "");
       syncTsSteps();
@@ -11966,6 +12013,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       btn.setAttribute("aria-pressed", "false");
       panel.hidden = true; showSteps(false);
       marks.remove(); mapEl.classList.remove("ts-picking");
+      chgMapSync();                                            // a change map belongs to the time series
       syncButton(); refit();
     }
     // Every dataset has a time series (MapEIre: its three years, as three samples)
