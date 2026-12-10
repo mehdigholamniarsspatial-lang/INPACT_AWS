@@ -1546,10 +1546,10 @@ def _draw_stats_panel(d: ImageDraw.ImageDraw, font, P, box: Tuple[float, float, 
         return sum(len(_wrap(d, c, cf, P(bw))) for c in caption) * cap_size(fs) * 1.3
 
     best = None
-    for parts in range(1, 5):
+    for parts in range(1, 9):                                      # long series (50+ years): up to 8 parts
         per = math.ceil(len(body) / parts)
         sub_w = (bw - (parts - 1) * 18) / parts
-        for fs in [x / 2 for x in range(48, 13, -1)]:            # 24 … 7 design units
+        for fs in [x / 2 for x in range(48, 9, -1)]:             # 24 … 5 design units
             f, fb = font(fs), font(fs, True)
             widths = [max(d.textlength(r[j], font=fb if j == 0 else f) for r in body + [head]) / _GU
                       for j in range(len(head))]
@@ -1631,14 +1631,27 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
     ``stats``: one more panel, after the last map, with a table of each map's statistics."""
     steps, info = series_steps(q)
     n = len(steps)
-    need = n + (1 if stats else 0)
+    chg = change_on(q)
+    # Change map: the first panel is the base map itself, with its values and its own legend
+    # the statistics table needs about one panel per 14 rows to stay readable (52 years: 4 panels)
+    need = n + (1 if chg else 0) + (max(1, math.ceil(n / 14)) if stats else 0)
     if not grid_layout_ok(rows, cols, need):
-        raise SelectionError(f"{n} maps{' and the statistics table' if stats else ''}: choose rows × columns "
-                             f"with at least {need} cells, at least 2 rows and 2 columns, and no empty row or column.")
+        raise SelectionError(f"{n} maps{' and the base map' if chg else ''}{' and the statistics table' if stats else ''}: "
+                             f"choose rows × columns with at least {need} cells, at least 2 rows and 2 columns, "
+                             f"and no empty row or column.")
     labels = [label for _, label in steps]
     layers, legend = series_layers(q, steps, region)
     first = layers[0]
     table = [map_stats(L) for L in layers] if stats else None
+    base_layer = base_legend = None
+    if chg:
+        bq = {k: v for k, v in _base_query(q).items() if k not in ("chg", "chg_mode", "base_year", "base_month")}
+        base_layer = build_layer(bq)
+        if region:
+            base_layer = clip_to_region(base_layer, q)
+        bl = (_shared_scale([base_layer]) if region else None) or base_layer.legend
+        base_legend = Legend(title=f"Base map · {info['base']} (values)", unit=base_layer.legend.unit, kind=bl.kind,
+                             lo=bl.lo, hi=bl.hi, stops=bl.stops, ticks=bl.ticks, swatches=bl.swatches, note=bl.note)
     if legend is None:                     # Ireland: the dataset's fixed scale, already the same for every step
         legend = first.legend
         legend = Legend(title="", unit="", kind=legend.kind, lo=legend.lo, hi=legend.hi, stops=legend.stops,
@@ -1654,7 +1667,8 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
     P = lambda v: round(v * u)                                                 # noqa: E731
 
     # Title and subtitle
-    sub = f"{n} {info['what']}, {labels[0]} – {labels[-1]}   [{legend.unit}]" + (f"   ·   {region_label}" if region_label else "")
+    sub = (f"{n} {info['what']}, {labels[0]} – {labels[-1]}   [{legend.unit}]" + ("   ·   first: the base map" if chg else "")
+           + (f"   ·   {region_label}" if region_label else ""))
     for text, size, bold, colour, y in ((first.title, 44, True, NAVY, 46), (sub, 27, True, (44, 62, 80), 108)):
         f, sz = font(size, bold), size
         while d.textlength(text, font=f) > P(1880) and sz > 16:
@@ -1663,7 +1677,9 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
         d.text((P(1000), P(y)), text, font=f, fill=colour, anchor="mt")
 
     # Panels
-    view = _grid_view(layers)
+    panels = ([base_layer] if chg else []) + layers
+    panel_labels = ([f"Base: {info['base']}"] if chg else []) + labels
+    view = _grid_view(panels)
     west, south, east, north = view
     (mx0, my0), (mx1, my1) = _merc(west, south), _merc(east, north)
     # Panels keep the map's own shape: as large as the area allows, the block centred in it
@@ -1687,7 +1703,7 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
     lab_f = font(min(26, max(15, label_h * 0.62)), True)
     coast = [] if region else _outline()   # with a region, only its own boundary is drawn
     coast_col = (34, 40, 49)
-    for i, (L, label) in enumerate(zip(layers, labels)):
+    for i, (L, label) in enumerate(zip(panels, panel_labels)):
         r, c = divmod(i, cols)
         bx, by = ox + c * (cell_w + gap), oy + r * (label_h + cell_h + gap) + label_h
         bw, bh = cell_w, cell_h
@@ -1714,62 +1730,84 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
                 pts = [pxy(lon, lat) for lon, lat in ring]
                 pd.line(pts + [pts[0]], fill=colour, width=width, joint="curve")
         img.paste(panel, (P(fl), P(ft)))
-        d.rectangle([P(fl), P(ft), P(fl) + pw, P(ft) + ph], outline=(120, 128, 138), width=max(1, round(u)))
-        d.text((P(fl), P(ft - 6)), label, font=lab_f, fill=TEXT, anchor="ls")
+        is_base = chg and i == 0                        # the base map: a dark frame, its label in navy
+        d.rectangle([P(fl), P(ft), P(fl) + pw, P(ft) + ph], outline=NAVY if is_base else (120, 128, 138),
+                    width=max(1, round(u * (2.5 if is_base else 1))))
+        d.text((P(fl), P(ft - 6)), label, font=lab_f, fill=NAVY if is_base else TEXT, anchor="ls")
 
     if table is not None:
-        r_last, c0 = rows - 1, n % cols
+        # the table: the whole rows below the last map when there are any, else the rest of the last row
+        m_last = (len(panels) - 1) // cols
+        if m_last < rows - 1:
+            r0, c0 = m_last + 1, 0
+        else:
+            r0, c0 = rows - 1, len(panels) % cols
         tx0 = ox + c0 * (cell_w + gap)
-        ty0 = oy + r_last * (label_h + cell_h + gap)
-        _draw_stats_panel(d, font, P, (tx0, ty0, ox + cols * (cell_w + gap) - gap, ty0 + label_h + cell_h),
+        ty0 = oy + r0 * (label_h + cell_h + gap)
+        ty1 = oy + rows * (label_h + cell_h + gap) - gap
+        _draw_stats_panel(d, font, P, (tx0, ty0, ox + cols * (cell_w + gap) - gap, ty1),
                           labels, table, first.legend.unit, info["what"].startswith("monthly"), region)
 
-    # Shared legend (right)
-    lg = legend
-    px0, py0, pwid, pad = 1600, 200, 360, 22
+    # Legends (right): the shared one; with a change map the base map's own legend above it
+    px0, pwid, pad = 1600, 360, 22
     title_f, unit_f, tick_f, small_f = font(26, True), font(21), font(20), font(17)
-    t_lines = _wrap(d, lg.title, title_f, P(pwid - 2 * pad))
-    u_lines = _wrap(d, lg.unit, unit_f, P(pwid - 2 * pad))
-    n_lines = _wrap(d, lg.note, small_f, P(pwid - 2 * pad)) if lg.note else []
-    bar_h, bar_w = 560, 40
-    panel_h = pad + len(t_lines) * 34 + len(u_lines) * 28 + 16 + bar_h + 20 + len(lg.swatches) * 36 + len(n_lines) * 23 + pad
-    d.rounded_rectangle([P(px0), P(py0), P(px0 + pwid), P(py0 + panel_h)], radius=P(10),
-                        fill=(248, 250, 252), outline=(85, 95, 108), width=max(1, round(u)))
-    y = py0 + pad
-    for ln in t_lines:
-        d.text((P(px0 + pad), P(y)), ln, font=title_f, fill=TEXT)
-        y += 34
-    for ln in u_lines:
-        d.text((P(px0 + pad), P(y)), ln, font=unit_f, fill=MUTED)
-        y += 28
-    y += 16
-    bx0, by0 = px0 + pad, y
-    for j in range(P(bar_h)):
-        t = 1 - j / (P(bar_h) - 1)
-        if lg.kind == "diverging":
-            col = diverging(2 * t - 1)
-        elif lg.kind == "stops":
-            pos = t * (len(lg.stops) - 1)
-            a = int(min(pos, len(lg.stops) - 2))
-            f_ = pos - a
-            col = tuple(round(lg.stops[a][m] + (lg.stops[a + 1][m] - lg.stops[a][m]) * f_) for m in range(3))
-        else:
-            col = rainbow(t)
-        d.line([P(bx0), P(by0) + j, P(bx0 + bar_w), P(by0) + j], fill=col)
-    d.rectangle([P(bx0), P(by0), P(bx0 + bar_w), P(by0 + bar_h)], outline=(120, 128, 138), width=max(1, round(u / 2)))
-    for t, label in lg.ticks:
-        ty = by0 + (1 - t) * bar_h
-        d.line([P(bx0 + bar_w), P(ty), P(bx0 + bar_w + 9), P(ty)], fill=TEXT, width=max(1, round(u / 2)))
-        d.text((P(bx0 + bar_w + 15), P(ty)), label, font=tick_f, fill=TEXT, anchor="lm")
-    y = by0 + bar_h + 20
-    for colour, label in lg.swatches:
-        d.rectangle([P(bx0), P(y), P(bx0 + bar_w), P(y + 22)], fill=colour, outline=(120, 128, 138), width=max(1, round(u / 2)))
-        for k_, ln in enumerate(_wrap(d, label, small_f, P(pwid - 2 * pad - bar_w - 15))[:2]):
-            d.text((P(bx0 + bar_w + 15), P(y + 11 + k_ * 20)), ln, font=small_f, fill=TEXT, anchor="lm")
-        y += 36
-    for ln in n_lines:
-        d.text((P(px0 + pad), P(y)), ln, font=small_f, fill=MUTED)
-        y += 23
+
+    def legend_box(lg: Legend, py0: float, bar_h: float, dry: bool = False) -> float:
+        """Draw ``lg`` from ``py0`` with a colour bar ``bar_h`` high; returns its height (dry: only measure)."""
+        t_lines = _wrap(d, lg.title, title_f, P(pwid - 2 * pad))
+        u_lines = _wrap(d, lg.unit, unit_f, P(pwid - 2 * pad))
+        n_lines = _wrap(d, lg.note, small_f, P(pwid - 2 * pad)) if lg.note else []
+        bar_w = 40
+        panel_h = pad + len(t_lines) * 34 + len(u_lines) * 28 + 16 + bar_h + 20 + len(lg.swatches) * 36 + len(n_lines) * 23 + pad
+        if dry:
+            return panel_h
+        d.rounded_rectangle([P(px0), P(py0), P(px0 + pwid), P(py0 + panel_h)], radius=P(10),
+                            fill=(248, 250, 252), outline=(85, 95, 108), width=max(1, round(u)))
+        y = py0 + pad
+        for ln in t_lines:
+            d.text((P(px0 + pad), P(y)), ln, font=title_f, fill=TEXT)
+            y += 34
+        for ln in u_lines:
+            d.text((P(px0 + pad), P(y)), ln, font=unit_f, fill=MUTED)
+            y += 28
+        y += 16
+        bx0, by0 = px0 + pad, y
+        for j in range(P(bar_h)):
+            t = 1 - j / (P(bar_h) - 1)
+            if lg.kind == "diverging":
+                col = diverging(2 * t - 1)
+            elif lg.kind == "stops":
+                pos = t * (len(lg.stops) - 1)
+                a = int(min(pos, len(lg.stops) - 2))
+                f_ = pos - a
+                col = tuple(round(lg.stops[a][m] + (lg.stops[a + 1][m] - lg.stops[a][m]) * f_) for m in range(3))
+            else:
+                col = rainbow(t)
+            d.line([P(bx0), P(by0) + j, P(bx0 + bar_w), P(by0) + j], fill=col)
+        d.rectangle([P(bx0), P(by0), P(bx0 + bar_w), P(by0 + bar_h)], outline=(120, 128, 138), width=max(1, round(u / 2)))
+        for t, label in lg.ticks:
+            ty = by0 + (1 - t) * bar_h
+            d.line([P(bx0 + bar_w), P(ty), P(bx0 + bar_w + 9), P(ty)], fill=TEXT, width=max(1, round(u / 2)))
+            d.text((P(bx0 + bar_w + 15), P(ty)), label, font=tick_f, fill=TEXT, anchor="lm")
+        y = by0 + bar_h + 20
+        for colour, label in lg.swatches:
+            d.rectangle([P(bx0), P(y), P(bx0 + bar_w), P(y + 22)], fill=colour, outline=(120, 128, 138), width=max(1, round(u / 2)))
+            for k_, ln in enumerate(_wrap(d, label, small_f, P(pwid - 2 * pad - bar_w - 15))[:2]):
+                d.text((P(bx0 + bar_w + 15), P(y + 11 + k_ * 20)), ln, font=small_f, fill=TEXT, anchor="lm")
+            y += 36
+        for ln in n_lines:
+            d.text((P(px0 + pad), P(y)), ln, font=small_f, fill=MUTED)
+            y += 23
+        return panel_h
+
+    if base_legend is None:
+        legend_box(legend, 200, 560)
+    else:                                   # two legends in 175 – 1385: the colour bars share the free height
+        gap_l = 18
+        fixed = legend_box(base_legend, 0, 0, True) + legend_box(legend, 0, 0, True)
+        bar = max(140.0, min(440.0, (1385 - 175 - gap_l - fixed) / 2))
+        h1 = legend_box(base_legend, 175, bar)
+        legend_box(legend, 175 + h1 + gap_l, bar)
 
     # Footer
     foot = [" ".join(([first.about] if first.about else []) + [f"Source: {first.source}"]),
@@ -1777,6 +1815,7 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
                        + ([first.clip_credit] if first.clip_credit else [])
                        + (["Black line: the time series region"] if region else []))
             + f" · {rows} × {cols} grid, one colour scale for all maps"
+            + (f" (the first panel, the base map {info['base']}, shows its values with its own legend)" if chg else "")
             + (" · last panel: statistics of each map" if table is not None else "")
             + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer (inpact-epa.ie) · generated {date.today():%d %b %Y}"]
     size, step = (17, 23) if _footer_lines(d, foot, P(1880), {False: font(17), True: font(17, True)}) <= 3 else (15, 20)

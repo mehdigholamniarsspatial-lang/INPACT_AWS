@@ -11194,7 +11194,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     const gridOn = () => withMap() && mapMode.value === "grid" && !gridModeBtn.disabled && /^\d+x\d+$/.test(layoutSel.value);
     function gridInfo(){
       const j = mapMode.steps, [r, c] = layoutSel.value.split("x");
-      return (j?.ok ? `${j.n} ${j.what}, ${j.labels[0]} – ${j.labels[j.labels.length - 1]} · ${r} × ${c} panels · one colour scale for all maps`
+      return (j?.ok ? `${j.base ? `base map ${j.base} (values, own legend) + ` : ""}${j.n} ${j.what}, ${j.labels[0]} – ${j.labels[j.labels.length - 1]} · ${r} × ${c} panels · one colour scale for all maps`
                     : `${r} × ${c} panels, one map per time step`) + (statsOn() ? " · last panel: statistics of each map" : "");
     }
     function setMapMode(mode, focus){
@@ -11210,7 +11210,10 @@ if (MAP_STANDALONE) (function mapWindow(){
     function renderLayouts(){
       const j = mapMode.steps;
       if (!j) { layoutMsg.textContent = "Finding the time steps of this layer…"; layoutMsg.classList.remove("warn"); return; }
-      const n = j.ok ? j.n : 0, panels = n + (statsOn() ? 1 : 0), opts = j.ok && n > 1 ? gridLayouts(panels) : [];
+      // Change map: the first panel is the base map (its values), so one more map panel
+      // (the statistics table: about one panel per 14 rows, as on the server, so it stays readable)
+      const n = j.ok ? j.n + (j.base ? 1 : 0) : 0, tableNeed = j.ok ? Math.max(1, Math.ceil(j.n / 14)) : 1;
+      const panels = n + (statsOn() ? tableNeed : 0), opts = j.ok && n > 1 ? gridLayouts(panels) : [];
       gridModeBtn.disabled = !opts.length;
       gridModeBtn.title = opts.length ? "One map per time step, in a grid with one shared legend"
         : j.ok ? "This layer has a single time step: use Current Map" : (j.detail || "Not available for this map");
@@ -11227,7 +11230,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       const [r, c] = layoutSel.value.split("x").map(Number);
       const range = `${j.labels[0]} – ${j.labels[j.labels.length - 1]}`;
       const tableCells = r * c - n;
-      layoutMsg.textContent = `${gridLayer() ? `${gridLayer().short}: ` : ""}${n} ${j.what} (${range}) → ${r} × ${c} grid, ${r * c} panels` +
+      layoutMsg.textContent = `${gridLayer() ? `${gridLayer().short}: ` : ""}${j.base ? `base map ${j.base} (values) + ` : ""}${j.n} ${j.what} (${range}) → ${r} × ${c} grid, ${r * c} panels` +
         (statsOn() ? ` · statistics table in the last ${tableCells > 1 ? `${tableCells} panels` : "panel"}`
                    : r * c > n ? `, ${r * c - n} left empty` : "") + " · one shared colour scale";
       layoutMsg.classList.remove("warn");
