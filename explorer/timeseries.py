@@ -188,8 +188,9 @@ def _edgar(q: dict) -> Optional[dict]:
     meta = edgar.meta_for(gas)              # greenhouse gas or air pollutant family
     if not edgar.has_layer(gas, sector) or step not in ("annual", "monthly"):
         return None
-    if step == "monthly" and edgar.family_of(gas) != "ghg":
-        return None                         # air pollutants are annual only
+    m_years = edgar.monthly_years(gas, sector) if step == "monthly" else []
+    if step == "monthly" and not m_years:
+        return None                         # this layer has no months (air-pollutant sub-sectors)
     g = meta["grid"]
     cells = np.asarray(g["cells"])
     rows, cols = cells // g["cols"], cells % g["cols"]
@@ -213,7 +214,11 @@ def _edgar(q: dict) -> Optional[dict]:
         labels = [str(y) for y in years]
         unit = f"t {formula} per 0.1° cell per year"
     else:
-        block = grid["monthly"][:, :, sel].reshape(len(years) * 12, sel.size)
+        # the monthly array is indexed by the family's monthly years (air pollutants: from 2000);
+        # only complete years are plotted
+        all_m = meta.get("monthly_years", years)
+        years = m_years
+        block = grid["monthly"][[all_m.index(y) for y in years]][:, :, sel].reshape(len(years) * 12, sel.size)
         t = [round(y + m / 12, 4) for y in years for m in range(12)]   # Jan at the year tick, like annual points
         labels = [f"{edgar.MONTHS[m]} {y}" for y in years for m in range(12)]
         unit = f"t {formula} per 0.1° cell per month"

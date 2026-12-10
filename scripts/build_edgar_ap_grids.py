@@ -8,7 +8,8 @@ Ireland with SHP/AdminLevel6.shp).
 
 Writes, for the Spatial Mapping EDGAR selector (explorer/edgar.py):
 
-    data/EDGAR_AP/<POLLUTANT>_<SECTOR>.npz    annual (years, cells) float32
+    data/EDGAR_AP/<POLLUTANT>_<SECTOR>.npz    annual (years, cells) float32, and for the
+                                              sector totals also monthly (2000-2022, 12, cells)
     data/EDGAR_AP/edgar_ap_metadata.json      grid, years, pollutants, sectors,
                                               available years per layer,
                                               colour scales, national totals, credits
@@ -19,6 +20,13 @@ supersonic aviation (Concorde, 1976-2003, negligible over Ireland). For every
 sector group with more than one sub-sector, an "All <group>" layer (the sum of
 its sub-sectors) is added. Each layer lists the years in which its Ireland
 total is above zero; the page offers only those years.
+
+Monthly (2000-2022): EDGAR publishes months only for its 8 aggregated sectors
+(``EDGAR_v81_AP/monthly/Geotiff``, ``*_bkl_<GROUP>.tif``). Each is stored with the
+annual layer it equals: "All <group>", or the group's only sub-sector for the
+pollutant (12-month sums match the annual totals), and their sum with "All
+sectors". Months missing in the JRC source (NOx agriculture, 2000) are NaN and
+that year is not offered as monthly.
 
 Usage (from the InpactAWS folder, in an environment with rasterio, e.g. fluxie):
 
@@ -204,6 +212,66 @@ def main():
         kept = sum(1 for k in layers if k.startswith(pkey + "|"))
         print(f"{pkey:6s} {kept:3d} layers")
 
+    # ---- Monthly, 2000-2022: the 8 aggregated sectors (bkl_<GROUP>) and their sum ----
+    msrc = src.parent.parent / "monthly" / "Geotiff"
+    mfiles = {}
+    for p in sorted(msrc.glob("EDGAR_v81_AP_IE_monthly_*_bkl_*.tif")):
+        code, grp = p.stem[len("EDGAR_v81_AP_IE_monthly_"):].split("_bkl_")
+        mfiles[(code, grp)] = p
+    myears, monthly, flat = [], {}, []
+    if mfiles:
+        with rasterio.open(next(iter(mfiles.values()))) as ds:
+            myears = sorted({int(ds.tags(b)["year"]) for b in range(1, ds.count + 1)})
+
+    def read_monthly(path):
+        """(monthly years, 12, cells) float32; months missing in the JRC source stay NaN."""
+        out = np.full((len(myears), 12, cells.size), np.nan, dtype="float32")
+        with rasterio.open(path) as ds:
+            if (ds.transform, ds.height, ds.width) != (t, rows, cols):
+                raise ValueError(f"{path.name}: grid differs from {first.name}")
+            for b in range(1, ds.count + 1):
+                tg = ds.tags(b)
+                if tg.get("missing_in_source") == "yes":
+                    continue
+                out[myears.index(int(tg["year"])), int(tg["month"]) - 1] = np.nan_to_num(ds.read(b).ravel()[cells])
+        return out
+
+    def save_monthly(pkey, skey, m):
+        """Add the monthly array to an existing annual layer; record its complete years."""
+        key = f"{pkey}|{skey}"
+        ok = [y for i, y in enumerate(myears) if np.isfinite(m[i]).all() and m[i].sum() > 0]
+        if key not in layers or not ok:
+            return
+        # 4 significant figures keeps the files small (the map shows 3)
+        mag = np.where(m > 0, 10.0 ** (3 - np.floor(np.log10(np.where(m > 0, m, 1.0)))), 1.0)
+        stored = (np.round(m * mag) / mag).astype("float32")
+        with np.load(OUT_DIR / f"{pkey}_{skey}.npz") as npz:
+            annual = npz["annual"]
+        np.savez_compressed(OUT_DIR / f"{pkey}_{skey}.npz", annual=annual, monthly=stored)
+        monthly[key] = ok
+        scales[key]["monthly"] = _scale(m)
+        nat = np.nansum(m, axis=2, dtype="float64")[[myears.index(y) for y in ok]]
+        if np.all(np.abs(nat - nat.mean(axis=1, keepdims=True)) <= 1e-4 * nat.mean(axis=1, keepdims=True)):
+            flat.append(key)                                 # monthly = annual / 12
+
+    for pkey, (code, *_rest) in POLLUTANTS.items():
+        parts, have = [], set()
+        for grp in GROUPS:
+            path = mfiles.get((code, grp))
+            if path is None:
+                continue
+            m = read_monthly(path)
+            parts.append(m)
+            have.add(grp)
+            subs = [s for s, v in SECTORS.items() if v[0] == grp and f"{pkey}|{s}" in layers]
+            key = f"ALL_{grp}" if f"{pkey}|ALL_{grp}" in layers else (subs[0] if len(subs) == 1 else None)
+            if key:
+                save_monthly(pkey, key, m)
+        # All sectors: only if every sector group with annual emissions has months
+        if parts and {SECTORS[s][0] for s in SECTORS if f"{pkey}|{s}" in layers} <= have:
+            save_monthly(pkey, TOTAL_KEY, np.sum(parts, axis=0))
+        print(f"{pkey:6s} monthly: {sum(1 for k in monthly if k.startswith(pkey + '|')):2d} layers")
+
     for skey, (group, sname, ipcc, contents) in SECTORS.items():
         sector_meta[skey] = {"name": sname, "ipcc": ipcc, "contents": contents, "group": group, "total": False}
     for group, gname in GROUPS.items():
@@ -226,9 +294,12 @@ def main():
         "groups": GROUPS,
         "sectors": {k: {**v, "order": i} for i, (k, v) in enumerate(sector_meta.items())},
         "layers": layers,
+        "monthly_years": myears,
+        "monthly": monthly,
+        "flat_monthly": sorted(flat),
         "scales": scales,
         "national_totals": totals,
-        "units": {"annual": "t {gas} per 0.1° cell per year"},
+        "units": {"annual": "t {gas} per 0.1° cell per year", "monthly": "t {gas} per 0.1° cell, {month}"},
         "dropped": {"all_zero_in_ireland": dropped, "excluded_sectors": EXCLUDED_SECTORS},
         "source": {
             "dataset": "EDGAR v8.1 Global Air Pollutant Emissions",
@@ -242,7 +313,8 @@ def main():
             "notes": [
                 "Values are tonnes of each pollutant per 0.1° cell per year.",
                 "Spatial pattern is modelled from proxies; do not read single cells as facility data.",
-                "Detailed sectors are annual only; recent years are EDGAR fast-track estimates.",
+                "Monthly values (2000–2022) exist for the sector totals and all sectors; detailed "
+                "sub-sectors are annual only. Recent years are EDGAR fast-track estimates.",
                 "Offshore shipping and Northern Ireland lie outside the boundary and are not shown.",
             ],
         },

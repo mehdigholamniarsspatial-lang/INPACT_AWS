@@ -238,7 +238,9 @@ They share the EDGAR dataset in Spatial Mapping with the greenhouse gases: the
 with **All sectors** (its total over every sector). For an air pollutant the list is
 grouped under the 8 EDGAR sector names, each with an "All …" total (where the
 sector has several sub-sectors) and its sub-sectors with IPCC codes; **Year**
-lists only years with emissions in Ireland; **Period** is annual only.
+lists only years with emissions in Ireland; **Period** offers months (2000–2022)
+for the sector totals and All sectors, which EDGAR publishes monthly for its 8
+aggregated sectors; detailed sub-sectors are annual.
 
 **Source.** `EDGAR_v81_AP/edgar_ireland_pipeline.py` clips each downloaded NetCDF
 ZIP to the 26 counties (`SHP/AdminLevel6.shp`, cell-centre rule, 962 cells) and
@@ -251,7 +253,8 @@ writes one multi-band GeoTIFF per pollutant and sector to
 python scripts/build_edgar_ap_grids.py
 ```
 
-It writes `data/EDGAR_AP/<POLLUTANT>_<SECTOR>.npz` (key `annual`, years × cells)
+It writes `data/EDGAR_AP/<POLLUTANT>_<SECTOR>.npz` (key `annual`, years × cells; the sector
+totals and All sectors also `monthly`, 2000–2022 × 12 × cells, from `EDGAR_v81_AP/monthly/Geotiff`)
 and `edgar_ap_metadata.json` (grid, pollutants, sectors and groups, years with
 emissions per layer, colour scales, national totals, source). Layers that are zero
 everywhere in Ireland in every year are dropped (7), as is supersonic aviation.
