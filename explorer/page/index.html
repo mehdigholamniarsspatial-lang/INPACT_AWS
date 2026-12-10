@@ -7738,30 +7738,32 @@ const MAPEIRE = (() => {
     fill(paramSel, [], "Select pollutant");
     yearSel.disabled = false; sectorSel.disabled = paramSel.disabled = true;
   }
+  // Only layers with emissions are offered: a pollutant with no emission in the year and sector is
+  // left out of the list, and a sector with no such pollutant in the year is left out too
+  const withData = (year, sector) => Object.keys((META.layers[year] || {})[sector] || {})
+    .filter(c => META.layers[year][sector][c].nonzero);
   function fillSectors(){
-    const keep = sectorSel.value, avail = META.layers[yearSel.value] || {};
+    const keep = sectorSel.value, avail = Object.fromEntries(Object.keys(META.layers[yearSel.value] || {})
+      .filter(s => withData(yearSel.value, s).length).map(s => [s, true]));
     fill(sectorSel, Object.keys(avail).sort((a, b) => sectorAZ(sec(a).name, sec(b).name))
       .map(s => [s, `${sec(s).name}${sec(s).code ? " · " + sec(s).code : ""}`]), "Select sector");
     sectorSel.disabled = false;
     if (avail[keep]) sectorSel.value = keep;
   }
-  // Pollutants grouped by pollutant group; layers with no emission are listed but disabled
+  // Pollutants with emissions in the chosen year and sector, grouped by pollutant group
   function fillPollutants(){
-    const keep = paramSel.value, avail = (META.layers[yearSel.value] || {})[sectorSel.value] || {};
+    const keep = paramSel.value, codes = withData(yearSel.value, sectorSel.value);
     paramSel.innerHTML = "";
     const ph = new Option("Select pollutant", ""); ph.disabled = true; ph.selected = true; paramSel.appendChild(ph);
     const order = META.groups, groups = {};
-    Object.keys(avail).forEach(c => { const g = pol(c).group; (groups[g] = groups[g] || []).push(c); });
+    codes.forEach(c => { const g = pol(c).group; (groups[g] = groups[g] || []).push(c); });
     Object.keys(groups).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99)).forEach(g => {
       const og = document.createElement("optgroup"); og.label = g;
-      groups[g].sort((a, b) => pol(a).label.localeCompare(pol(b).label)).forEach(c => {
-        const empty = !avail[c].nonzero, o = new Option(pol(c).label + (empty ? " — no emission" : ""), c);
-        o.disabled = empty; og.appendChild(o);
-      });
+      groups[g].sort((a, b) => pol(a).label.localeCompare(pol(b).label)).forEach(c => og.appendChild(new Option(pol(c).label, c)));
       paramSel.appendChild(og);
     });
     paramSel.disabled = false;
-    if (avail[keep]?.nonzero) paramSel.value = keep;
+    if (codes.includes(keep)) paramSel.value = keep;
   }
   yearSel.addEventListener("change", () => { fillSectors(); if (sectorSel.value) fillPollutants(); maybeLoad(); });
   sectorSel.addEventListener("change", () => { fillPollutants(); maybeLoad(); });
