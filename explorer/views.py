@@ -365,6 +365,16 @@ def inverse_layer(request):
     return resp
 
 
+def inverse_national(request):
+    """Ireland's national CH4 / N2O totals per inversion run with their uncertainty, plus the EPA inventory."""
+    data = inverse.national()
+    if not data:
+        return JsonResponse({"ok": False, "detail": "Inverse model national totals are not available."}, status=503)
+    resp = JsonResponse({"ok": True, **data}, json_dumps_params={"ensure_ascii": False})
+    resp["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
 _LAYER_KEYS = ("year", "sector", "parameter", "gas", "month", "model", "transport", "estimate")
 # Plus a second layer (b_*) and the difference mode when comparing two layers
 _EXPORT_KEYS = ("dataset", "compare", "mode", *_LAYER_KEYS, *(f"b_{k}" for k in _LAYER_KEYS),

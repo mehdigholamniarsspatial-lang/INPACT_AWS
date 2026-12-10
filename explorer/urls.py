@@ -17,6 +17,8 @@ urlpatterns = [
     path("api/edgar/totals/", views.edgar_totals, name="edgar_totals"),
     path("api/inverse/", views.inverse_catalog, name="inverse_catalog"),
     path("api/inverse/layer/", views.inverse_layer, name="inverse_layer"),
+    # Ireland national totals with their 15.9th–84.1st range, per run, and the EPA inventory
+    path("api/inverse/national/", views.inverse_national, name="inverse_national"),
     # Download of the selected map layer: GeoTIFF data or a JPEG map with legend
     path("api/map/export/<str:fmt>/", views.map_export, name="map_export"),
     # Time series of a pixel, region or the whole grid (map window's Time series panel)

@@ -358,7 +358,10 @@ def _edgar_layer(q: dict) -> Layer:
     )
 
 
-_ESTIMATES = {"posterior": "Posterior", "prior": "Prior", "difference": "Difference (posterior − prior)"}
+_ESTIMATES = {k: v["name"] for k, v in inverse.ESTIMATES.items()}
+_EST_KIND = {k: v["kind"] for k, v in inverse.ESTIMATES.items()}
+_EST_RANGE = {k: v.get("range") for k, v in inverse.ESTIMATES.items()}
+NOT_SIG = (207, 213, 219)       # significant difference: Ireland cell within the posterior 1σ range (page: #cfd5db)
 
 
 def _inverse_layer(q: dict) -> Layer:
@@ -371,19 +374,35 @@ def _inverse_layer(q: dict) -> Layer:
     grid = meta["grid"]
     west, north, dlon, dlat = grid["west"], grid["north"], grid["dlon"], grid["dlat"]
     rows, cols = grid["rows"], grid["cols"]
-    prior = np.array([np.nan if v is None else v for v in data["prior"]], dtype=np.float64)
-    post = np.array([np.nan if v is None else v for v in data["posterior"]], dtype=np.float64)
-    values = post - prior if est == "difference" else (post if est == "posterior" else prior)
+    num = lambda k: np.array([np.nan if v is None else v for v in data[k]], dtype=np.float64)  # noqa: E731
+    arrays = {k: num(k) for k in ("prior", "posterior", "prior_lo", "prior_hi", "posterior_lo", "posterior_hi")}
+    values = inverse.estimate_values(arrays, est)
+    kind = _EST_KIND[est]
+    unit = "%" if kind in ("pct", "pctdiv") else data["unit"]
+    p_lo, p_hi = _EST_RANGE[est] or (0, 100)
     frac = data["country_fraction"]
     s = data["scale"]
+    log_rg = s["sigma"] if kind == "sigma" else s["flux"]
+    lim = s["difference"]["limit"]
     cells, cell_vals = [], []
+    sig = est == "significant_difference"
     for i, v in enumerate(values):
+        if sig and not np.isfinite(v) and np.isfinite(arrays["posterior"][i]) and frac[i] > 0:
+            r, c = divmod(i, cols)          # Ireland cell whose change is within the posterior 1σ range
+            w, n = west + c * dlon, north - r * dlat
+            cells.append((w, n - dlat, w + dlon, n, NOT_SIG))
+            cell_vals.append((float("nan"), False))
+            continue
         if not np.isfinite(v) or hidden(v):
             continue                        # no value, background value, or outside the slider: not drawn
-        if est == "difference":
-            colour = diverging(v / s["difference"]["limit"])
+        if kind == "div":
+            colour = diverging(v / lim)
+        elif kind == "pct":
+            colour = rainbow((v - p_lo) / (p_hi - p_lo))
+        elif kind == "pctdiv":
+            colour = diverging(v / p_hi)
         else:
-            flo, fhi = s["flux"]["lo"], s["flux"]["hi"]
+            flo, fhi = log_rg["lo"], log_rg["hi"]
             colour = rainbow((math.log10(min(max(v, flo), fhi)) - math.log10(flo)) / (math.log10(fhi) - math.log10(flo)))
         if not frac[i] > 0:
             colour = _fade(colour, FADE)
@@ -393,30 +412,52 @@ def _inverse_layer(q: dict) -> Layer:
         cell_vals.append((float(v), not frac[i] > 0))
 
     arr = np.where(np.isfinite(values), values, NODATA).astype(np.float32).reshape(rows, cols)
-    if est == "difference":
-        lim = s["difference"]["limit"]
+    title = f"{gas['formula']} — {q['year']} — {_ESTIMATES[est]}"
+    if kind == "div":
+        swatches = [(_fade(diverging(0.5), 0.45), "Outside the Ireland attribution area")]
+        if est == "significant_difference":
+            swatches.append((NOT_SIG, "Not significant: prior within the posterior 1σ range"))
         legend = Legend(
-            title=f"{gas['formula']} — {q['year']} — Difference", unit=data["unit"], kind="diverging",
-            lo=-lim, hi=lim,
+            title=title, unit=data["unit"], kind="diverging", lo=-lim, hi=lim,
             ticks=[(0, f"≤ −{fmt(lim)}"), (0.25, f"−{fmt(lim / 2)}"), (0.5, "0"),
                    (0.75, f"+{fmt(lim / 2)}"), (1, f"≥ +{fmt(lim)}")],
-            swatches=[(_fade(diverging(0.5), 0.45), "Outside the Ireland attribution area")],
+            swatches=swatches,
             note="Linear, symmetric · fixed for all models and years" + _filter_note(signed=True),
+        )
+    elif kind == "pct":
+        mid = lambda f: f"{p_lo + f * (p_hi - p_lo):g}%"   # noqa: E731
+        legend = Legend(
+            title=title, unit="%", kind="stops", lo=p_lo, hi=p_hi, stops=[rainbow(i / 10) for i in range(11)],
+            ticks=[(0, f"≤ {p_lo:g}%"), (0.25, mid(0.25)), (0.5, mid(0.5)), (0.75, mid(0.75)), (1, f"≥ {p_hi:g}%")],
+            swatches=[(_fade(rainbow(0.6), 0.45), "Outside the Ireland attribution area")],
+            note=f"Linear, {p_lo:g}–{p_hi:g} % · posterior 1σ / posterior · fixed for all models and years"
+                 + _filter_note(),
+        )
+    elif kind == "pctdiv":
+        legend = Legend(
+            title=title, unit="%", kind="diverging", lo=-p_hi, hi=p_hi,
+            ticks=[(0, f"≤ −{p_hi:g}% (range widened)"), (0.25, f"−{p_hi / 2:g}%"), (0.5, "0"),
+                   (0.75, f"+{p_hi / 2:g}%"), (1, f"+{p_hi:g}% (range narrowed)")],
+            swatches=[(_fade(diverging(0.5), 0.45), "Outside the Ireland attribution area")],
+            note="1 − posterior 1σ / prior 1σ · linear, symmetric" + _filter_note(signed=True),
         )
     else:
         legend = Legend(
-            title=f"{gas['formula']} — {q['year']} — {_ESTIMATES[est]}", unit=data["unit"], kind="log",
-            lo=s["flux"]["lo"], hi=s["flux"]["hi"], ticks=_log_ticks(s["flux"]["lo"], s["flux"]["hi"]),
+            title=title, unit=data["unit"], kind="log",
+            lo=log_rg["lo"], hi=log_rg["hi"], ticks=_log_ticks(log_rg["lo"], log_rg["hi"]),
             swatches=[(_fade(rainbow(0.6), 0.45), "Outside the Ireland attribution area")],
-            note="Log scale · fixed for all models and years" + _filter_note(),
+            note="Log scale · fixed for all models and years"
+                 + (" · 1σ = half the 15.9th–84.1st percentile range" if kind == "sigma" else "") + _filter_note(),
         )
     src = meta["source"]
     diff = data["total_posterior"] - data["total_prior"]
-    what = "total flux difference" if est == "difference" else f"total flux — {_ESTIMATES[est]}"
+    what = ("total flux difference" if est == "difference"
+            else _ESTIMATES[est][0].lower() + _ESTIMATES[est][1:] if est in inverse.UNCERTAINTY_ESTIMATES
+            else f"total flux — {_ESTIMATES[est]}")
     return Layer(
         stem=_slug("PARIS", q["model"], q["transport"], q["gas"], q["year"], est),
         title=f"{q['model']} {q['transport']} · Ireland · PARIS inverse model",
-        subtitle=f"{gas['formula']} {what} — {q['year']}   [{data['unit']}]",
+        subtitle=f"{gas['formula']} {what} — {q['year']}   [{unit}]",
         legend=legend,
         source=f"{src['dataset']} · {src['credit']}" + _access(src),
         about=_about("inverse", src),
@@ -424,14 +465,19 @@ def _inverse_layer(q: dict) -> Layer:
             ("Ireland posterior", f"{data['total_posterior']:,.2f} Gg {gas['formula']} yr⁻¹"),
             ("Ireland prior", f"{data['total_prior']:,.2f} Gg ({gas['prior']})"),
             ("Difference", f"{diff:+,.2f} Gg ({diff / data['total_prior'] * 100:+.1f}%)"),
-            ("Constraint", f"{data['urr']:.2f} (σ posterior / σ prior)"),
+            *([("Ireland total 1σ range", f"{nat['posterior_lo']:,.1f} – {nat['posterior_hi']:,.1f} Gg"),
+               ("National constraint", f"{nat['urr']:.2f} (posterior / prior range, modellers' totals)")]
+              if (nat := data.get("national")) and nat.get("urr") is not None else []),
+            ("Cell constraint", f"{data['urr']:.2f} (σ posterior / σ prior, Ireland cell average)"),
             ("Resolution", src["resolution"]),
         ],
-        cells=cells, cell_vals=cell_vals, cell_kind="diverging" if est == "difference" else "log",
+        cells=cells, cell_vals=cell_vals,
+        cell_kind=("linear" if sig else "diverging") if kind in ("div", "pctdiv")
+        else ("log" if kind in ("log", "sigma") else "linear"),
         tif_values=arr, tif_geo=(west, north, dlon, dlat),
         tif_meta={"DATASET": src["dataset"], "MODEL": q["model"], "TRANSPORT": q["transport"],
                   "GAS": gas["formula"], "YEAR": q["year"], "ESTIMATE": _ESTIMATES[est],
-                  "UNITS": data["unit"], "SOURCE": src["url"]},
+                  "UNITS": unit, "SOURCE": src["url"]},
     )
 
 
