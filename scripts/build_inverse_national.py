@@ -24,6 +24,9 @@ Ireland_TopDown_BottomUp_GHG V1.ipynb, Cell 10. The distances from the central v
 Posterior errors are correlated through transport and boundary-condition biases, so the truth
 lies between the two (notebook, Cell 21). The dashboard shows "correlated" by default.
 
+Each run also keeps its monthly values (``monthly``: the monthly rate in Gg yr-1 and its
+15.9th / 84.1st percentiles, as published), for the monthly view and the seasonal cycle.
+
 Output: data/InverseModel/inverse_national.json (Gg yr-1). Years follow the map layers
 (2013-2024); a year with fewer than 12 months is kept and flagged.
 
@@ -92,6 +95,14 @@ def _run(path: Path) -> dict:
                 out[f"{e}_hi"].append(round(mean + corr[1], 3))
                 out[f"{e}_lo_indep"].append(round(mean - indep[0], 3))
                 out[f"{e}_hi_indep"].append(round(mean + indep[1], 3))
+        # The monthly values themselves (rates in Gg yr-1), every month of the map years
+        keep = np.asarray((time.year >= YEARS.start) & (time.year < YEARS.stop)) & np.isfinite(central["posterior"])
+        r2 = lambda a: [round(float(v), 2) for v in a[keep]]
+        out["monthly"] = {"t": [f"{t.year}-{t.month:02d}" for t in time[keep]]}
+        for e in ("prior", "posterior"):
+            out["monthly"][e] = r2(central[e])
+            out["monthly"][f"{e}_lo"] = r2(bounds[e][lo_i])
+            out["monthly"][f"{e}_hi"] = r2(bounds[e][hi_i])
         out["percentiles"] = [pct[lo_i], pct[hi_i]]
     return out
 
@@ -122,7 +133,7 @@ def main(src: Path) -> None:
         },
         "runs": runs,
     }
-    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Wrote {OUT}")
 
 
