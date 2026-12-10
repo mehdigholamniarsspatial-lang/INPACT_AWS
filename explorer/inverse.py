@@ -13,12 +13,19 @@ range) without another round trip.
 
 ``national()`` serves Ireland's national totals with their uncertainty, built by
 ``scripts/build_inverse_national.py`` from the modellers' own country totals.
+
+The **Ensemble** "model" combines the runs as fluxie does (``flux_combine``): over the years all
+members share, the mean of their fluxes, and the envelope of their ranges (lowest 15.9th, highest
+84.1st percentile). Its transport is FLEXPART, NAME (three systems each) or All (six runs). It adds
+the spread between the runs (``model_spread``, ``model_agreement``): how far the systems disagree,
+often the most honest measure of the uncertainty of a top-down estimate.
 """
 from __future__ import annotations
 
 import csv
 import json
 import threading
+import warnings
 from pathlib import Path
 from typing import Dict, Optional
 
@@ -44,7 +51,14 @@ ESTIMATES = {
     "relative_uncertainty": {"name": "Relative posterior uncertainty", "kind": "pct", "range": [0, 200]},
     "uncertainty_reduction": {"name": "Uncertainty reduction", "kind": "pctdiv", "range": [-100, 100]},
     "significant_difference": {"name": "Significant difference (posterior − prior)", "kind": "div"},
+    # Ensemble only: how much the member runs disagree (posterior)
+    "model_spread": {"name": "Model spread (1 SD of the runs)", "kind": "sigma", "ensemble": True},
+    "model_agreement": {"name": "Model spread relative to the mean", "kind": "pct", "range": [0, 100],
+                        "ensemble": True},
 }
+ENSEMBLE = "Ensemble"
+# Ensemble transports and the member transports they combine
+ENSEMBLE_TRANSPORTS = {"All": ("FLEXPART", "NAME"), "FLEXPART": ("FLEXPART",), "NAME": ("NAME",)}
 UNCERTAINTY_ESTIMATES = ("posterior_sigma", "prior_sigma", "relative_uncertainty",
                          "uncertainty_reduction", "significant_difference")
 
@@ -66,13 +80,80 @@ def load_metadata() -> dict:
             data = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
         except ValueError:
             data = {}
-        _META_CACHE.update(mtime=mtime, data=data)
+        with _LOCK:
+            for k in [k for k in _GRID_CACHE if k.startswith(ENSEMBLE + "_")]:
+                del _GRID_CACHE[k]
+        _META_CACHE.update(mtime=mtime, data=_with_ensemble(data) if data else data)
     return _META_CACHE["data"]  # type: ignore[return-value]
+
+
+def _members(runs: dict, transport: str, gas: str) -> list:
+    """The member runs (``model|transport|gas``) of one ensemble, in a fixed order."""
+    return [k for k in sorted(runs) if not k.startswith(ENSEMBLE + "|")
+            and k.split("|")[1] in ENSEMBLE_TRANSPORTS.get(transport, ()) and k.split("|")[2] == gas]
+
+
+def _ensemble_grid(meta: dict, transport: str, gas: str) -> dict:
+    """Mean of the members' fluxes and the envelope of their ranges over the shared years, plus the
+    spread (sample standard deviation) of the members' posteriors."""
+    runs = meta["runs"]
+    keys = _members(runs, transport, gas)
+    years = sorted(set.intersection(*(set(runs[k]["years"]) for k in keys)))
+    stack = {name: [] for name in _LAYERS}
+    for k in keys:
+        model, tr, g = k.split("|")
+        grid = _load_grid(model, tr, g)
+        idx = [runs[k]["years"].index(y) for y in years]
+        for name in _LAYERS:
+            stack[name].append(np.asarray(grid[name], dtype="float64")[idx])
+    with np.errstate(invalid="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)          # all-NaN cells stay NaN
+        a = {name: np.stack(v) for name, v in stack.items()}
+        out = {"prior": np.nanmean(a["prior"], axis=0), "posterior": np.nanmean(a["posterior"], axis=0),
+               "prior_lo": np.nanmin(a["prior_lo"], axis=0), "prior_hi": np.nanmax(a["prior_hi"], axis=0),
+               "posterior_lo": np.nanmin(a["posterior_lo"], axis=0), "posterior_hi": np.nanmax(a["posterior_hi"], axis=0),
+               "spread": np.nanstd(a["posterior"], axis=0, ddof=1)}
+    return {"years": years, "members": keys, **{k: v.astype("float32") for k, v in out.items()}}
+
+
+def _with_ensemble(meta: dict) -> dict:
+    """The metadata plus the ensemble runs (``Ensemble|All|CH4`` …) and their grids."""
+    meta = {**meta, "runs": dict(meta["runs"]), "models": dict(meta["models"]),
+            "transports": dict(meta["transports"]), "country_fraction": dict(meta["country_fraction"])}
+    models = [m for m in meta["models"]]
+    meta["models"][ENSEMBLE] = ("Mean of the inversion systems (" + ", ".join(models) + "), with the envelope of "
+                                "their 15.9th–84.1st percentile ranges, as fluxie combines models")
+    meta["transports"]["All"] = "Both transport models: FLEXPART and NAME (ensemble only)"
+    # The Ireland area of the ensemble: a cell is in it if it is in any member's area
+    meta["country_fraction"][ENSEMBLE] = np.max(
+        [np.asarray(meta["country_fraction"][m], dtype="float64") for m in models], axis=0).round(4).tolist()
+    frac = np.asarray(meta["country_fraction"][ENSEMBLE], dtype="float64")
+    for gas in meta["gases"]:
+        for transport in ENSEMBLE_TRANSPORTS:
+            keys = _members(meta["runs"], transport, gas)
+            if len(keys) < 2:
+                continue
+            g = _ensemble_grid(meta, transport, gas)
+            with _LOCK:
+                _GRID_CACHE[f"{ENSEMBLE}_{transport}_{gas}"] = g
+            mean_total = lambda name: [round(float(np.mean([meta["runs"][k][name][meta["runs"][k]["years"].index(y)]
+                                                             for k in keys])), 3) for y in g["years"]]
+            spread = lambda lo, hi: ((g[hi] - g[lo]) * frac).sum(axis=1) / frac.sum()
+            with np.errstate(invalid="ignore", divide="ignore"):
+                urr = np.nan_to_num(spread("posterior_lo", "posterior_hi") / spread("prior_lo", "prior_hi"))
+            meta["runs"][f"{ENSEMBLE}|{transport}|{gas}"] = {
+                "years": g["years"], "members": keys,
+                "total_prior": mean_total("total_prior"), "total_posterior": mean_total("total_posterior"),
+                "urr": [round(float(v), 3) for v in urr],
+            }
+    return meta
 
 
 def _load_grid(model: str, transport: str, gas: str) -> dict:
     """Load (and cache) the prior / posterior arrays for one run."""
     key = f"{model}_{transport}_{gas}"
+    if model == ENSEMBLE:
+        load_metadata()                        # builds (or rebuilds) the ensemble grids
     with _LOCK:
         cached = _GRID_CACHE.get(key)
     if cached is None:
@@ -94,9 +175,16 @@ def estimate_values(arrays: dict, estimate: str) -> np.ndarray:
       narrowed the prior range in the cell (negative: the range widened);
     * ``significant_difference``: posterior − prior where the prior lies outside the posterior
       15.9th–84.1st range, NaN where the change is within the posterior uncertainty.
+
+    Ensemble only (``spread`` array): ``model_spread``, the standard deviation of the member runs'
+    posteriors; ``model_agreement``, that spread as a % of the ensemble mean.
     """
     a = {k: np.asarray(v, dtype="float64") for k, v in arrays.items()}
     post, prior = a["posterior"], a["prior"]
+    if estimate in ("model_spread", "model_agreement"):        # ensemble only
+        spread = a.get("spread", np.full_like(post, np.nan))
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return spread if estimate == "model_spread" else np.where(post > 0, spread / post * 100, np.nan)
     s_post = (a["posterior_hi"] - a["posterior_lo"]) / 2
     s_prior = (a["prior_hi"] - a["prior_lo"]) / 2
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -130,7 +218,7 @@ def sigma_scale(gas: str) -> dict:
     vals = []
     for key in meta.get("runs", {}):
         model, transport, g = key.split("|")
-        if g != gas:
+        if g != gas or model == ENSEMBLE:
             continue
         grid = _load_grid(model, transport, gas)
         irl = np.asarray(meta["country_fraction"][model], dtype="float64") > 0
@@ -162,14 +250,28 @@ def _national_data() -> dict:
 
 
 def national_run(model: str, transport: str, gas: str) -> Optional[dict]:
-    """Every year of one run's Ireland total (Gg yr-1) with its range, or ``None``."""
-    return _national_data().get("runs", {}).get(f"{model}|{transport}|{gas}")
+    """Every year of one run's Ireland total (Gg yr-1) with its range, or ``None``. The ensemble:
+    the mean of its members' totals and the envelope of their ranges, over the years they share."""
+    runs = _national_data().get("runs", {})
+    if model != ENSEMBLE:
+        return runs.get(f"{model}|{transport}|{gas}")
+    keys = [k for k in _members(runs, transport, gas)]
+    if len(keys) < 2:
+        return None
+    years = sorted(set.intersection(*(set(runs[k]["years"]) for k in keys)))
+    at = lambda k, name, y: runs[k][name][runs[k]["years"].index(y)]
+    out = {"years": years, "months": [min(at(k, "months", y) for k in keys) for y in years]}
+    for est in ("prior", "posterior"):
+        out[est] = [round(sum(at(k, est, y) for k in keys) / len(keys), 3) for y in years]
+        for sfx, pick in (("_lo", min), ("_hi", max), ("_lo_indep", min), ("_hi_indep", max)):
+            out[est + sfx] = [round(pick(at(k, est + sfx, y) for k in keys), 3) for y in years]
+    return out
 
 
 def national_year(model: str, transport: str, gas: str, year: int) -> Optional[dict]:
     """The modellers' Ireland total of one run and year with its range and the national constraint
     (posterior 15.9th–84.1st range / prior range), or ``None``."""
-    run = _national_data().get("runs", {}).get(f"{model}|{transport}|{gas}")
+    run = national_run(model, transport, gas)
     if not run or year not in run["years"]:
         return None
     i = run["years"].index(year)
@@ -210,6 +312,7 @@ def layer(model: str, transport: str, gas: str, year: str) -> Optional[dict]:
         "urr": run["urr"][idx],
         # the modellers' own Ireland total with its uncertainty (None if the national file is missing)
         "national": national_year(model, transport, gas, int(year)),
+        **({"spread": _round(grid["spread"][idx]), "members": run["members"]} if model == ENSEMBLE else {}),
     }
 
 
@@ -218,7 +321,8 @@ def catalog() -> dict:
     meta = load_metadata()
     if not meta:
         return {}
-    runs = {key: {"years": run["years"]} for key, run in meta["runs"].items()}
+    runs = {key: {"years": run["years"], **({"members": run["members"]} if "members" in run else {})}
+            for key, run in meta["runs"].items()}
     return {k: meta[k] for k in
             ("grid", "cell_area_km2", "models", "transports", "gases", "source")
             if k in meta} | {"runs": runs, "estimates": ESTIMATES,

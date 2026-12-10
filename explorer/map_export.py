@@ -369,13 +369,16 @@ def _inverse_layer(q: dict) -> Layer:
     est = q.get("estimate", "")
     if data is None or est not in _ESTIMATES:
         raise SelectionError("Unknown inverse model selection.")
+    if inverse.ESTIMATES[est].get("ensemble") and "spread" not in data:
+        raise SelectionError("This estimate needs the Ensemble (choose Inverse model: Ensemble).")
     meta = inverse.load_metadata()
     gas = meta["gases"][q["gas"]]
     grid = meta["grid"]
     west, north, dlon, dlat = grid["west"], grid["north"], grid["dlon"], grid["dlat"]
     rows, cols = grid["rows"], grid["cols"]
     num = lambda k: np.array([np.nan if v is None else v for v in data[k]], dtype=np.float64)  # noqa: E731
-    arrays = {k: num(k) for k in ("prior", "posterior", "prior_lo", "prior_hi", "posterior_lo", "posterior_hi")}
+    arrays = {k: num(k) for k in ("prior", "posterior", "prior_lo", "prior_hi", "posterior_lo", "posterior_hi", "spread")
+              if k in data}
     values = inverse.estimate_values(arrays, est)
     kind = _EST_KIND[est]
     unit = "%" if kind in ("pct", "pctdiv") else data["unit"]
@@ -430,7 +433,9 @@ def _inverse_layer(q: dict) -> Layer:
             title=title, unit="%", kind="stops", lo=p_lo, hi=p_hi, stops=[rainbow(i / 10) for i in range(11)],
             ticks=[(0, f"≤ {p_lo:g}%"), (0.25, mid(0.25)), (0.5, mid(0.5)), (0.75, mid(0.75)), (1, f"≥ {p_hi:g}%")],
             swatches=[(_fade(rainbow(0.6), 0.45), "Outside the Ireland attribution area")],
-            note=f"Linear, {p_lo:g}–{p_hi:g} % · posterior 1σ / posterior · fixed for all models and years"
+            note=f"Linear, {p_lo:g}–{p_hi:g} % · "
+                 + ("SD of the runs / ensemble mean" if est == "model_agreement" else "posterior 1σ / posterior")
+                 + " · fixed for all models and years"
                  + _filter_note(),
         )
     elif kind == "pctdiv":
@@ -447,7 +452,8 @@ def _inverse_layer(q: dict) -> Layer:
             lo=log_rg["lo"], hi=log_rg["hi"], ticks=_log_ticks(log_rg["lo"], log_rg["hi"]),
             swatches=[(_fade(rainbow(0.6), 0.45), "Outside the Ireland attribution area")],
             note="Log scale · fixed for all models and years"
-                 + (" · 1σ = half the 15.9th–84.1st percentile range" if kind == "sigma" else "") + _filter_note(),
+                 + (" · standard deviation of the runs' posteriors" if est == "model_spread"
+                    else " · 1σ = half the 15.9th–84.1st percentile range" if kind == "sigma" else "") + _filter_note(),
         )
     src = meta["source"]
     # The modellers' own Ireland totals (as the title card and the ranges); the sum of the cells otherwise
@@ -455,11 +461,15 @@ def _inverse_layer(q: dict) -> Layer:
     tot_post = nat.get("posterior", data["total_posterior"])
     tot_prior = nat.get("prior", data["total_prior"])
     diff = tot_post - tot_prior
-    what = (_ESTIMATES[est][0].lower() + _ESTIMATES[est][1:] if est in inverse.UNCERTAINTY_ESTIMATES
+    what = (_ESTIMATES[est][0].lower() + _ESTIMATES[est][1:]
+            if est in inverse.UNCERTAINTY_ESTIMATES or inverse.ESTIMATES[est].get("ensemble")
             else f"total flux — {_ESTIMATES[est]}")
+    members = data.get("members") or []
+    who = (f"Ensemble of {len(members)} runs ({'FLEXPART + NAME' if q['transport'] == 'All' else q['transport']})"
+           if members else f"{q['model']} {q['transport']}")
     return Layer(
         stem=_slug("PARIS", q["model"], q["transport"], q["gas"], q["year"], est),
-        title=f"{q['model']} {q['transport']} · Ireland · PARIS inverse model",
+        title=f"{who} · Ireland · PARIS inverse model",
         subtitle=f"{gas['formula']} {what} — {q['year']}   [{unit}]",
         legend=legend,
         source=f"{src['dataset']} · {src['credit']}" + _access(src),
@@ -472,6 +482,7 @@ def _inverse_layer(q: dict) -> Layer:
                ("National constraint", f"{nat['urr']:.2f} (posterior / prior range, modellers' totals)")]
               if nat.get("urr") is not None else []),
             ("Cell constraint", f"{data['urr']:.2f} (σ posterior / σ prior, Ireland cell average)"),
+            *([("Runs (mean)", ", ".join(m.split("|")[0] + " " + m.split("|")[1] for m in members))] if members else []),
             ("Resolution", src["resolution"]),
         ],
         cells=cells, cell_vals=cell_vals,
