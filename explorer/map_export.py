@@ -1645,11 +1645,15 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
     table = [map_stats(L) for L in layers] if stats else None
     base_layer = base_legend = None
     if chg:
-        bq = {k: v for k, v in _base_query(q).items() if k not in ("chg", "chg_mode", "base_year", "base_month")}
-        base_layer = build_layer(bq)
-        if region:
-            base_layer = clip_to_region(base_layer, q)
-        bl = (_shared_scale([base_layer]) if region else None) or base_layer.legend
+        bq = {k: v for k, v in _base_query(q).items()
+              if k not in ("chg", "chg_mode", "base_year", "base_month", "base_rlo", "base_rhi", "rinv", "conf")}
+        # the map's own style: its colours and the value range of its slider (the map shows the base)
+        bq["rlo"], bq["rhi"] = q.get("base_rlo", ""), q.get("base_rhi", "")
+        with use_palette(Palette.from_query(bq)):          # its own value range (the change panels have none)
+            base_layer = build_layer(bq)
+            if region:
+                base_layer = clip_to_region(base_layer, q)
+            bl = (_shared_scale([base_layer]) if region else None) or base_layer.legend
         base_legend = Legend(title=f"Base map · {info['base']} (values)", unit=base_layer.legend.unit, kind=bl.kind,
                              lo=bl.lo, hi=bl.hi, stops=bl.stops, ticks=bl.ticks, swatches=bl.swatches, note=bl.note)
     if legend is None:                     # Ireland: the dataset's fixed scale, already the same for every step
