@@ -330,7 +330,7 @@ def _edgar_layer(q: dict) -> Layer:
         cell_vals.append((float(v), False))
 
     src = meta["source"]
-    years = meta["years"]
+    years = meta["years"] if annual else meta.get("monthly_years", meta["years"])   # the scale's years
     legend = Legend(
         title=f"{gas['formula']} · {period}", unit=data["unit"], kind="log", lo=lo, hi=hi,
         ticks=_log_ticks(lo, hi), swatches=[] if hidden(0.0) else [(zero, "0 (no emission assigned)")],

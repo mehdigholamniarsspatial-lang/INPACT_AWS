@@ -6,7 +6,8 @@ EDGAR gridded emissions for the Spatial Environmental Mapping panel, in two fami
   into ``data/EDGAR/<GAS>_<SECTOR>.npz`` + ``edgar_metadata.json``.
 * air pollutants (``ap``): NOx, SO2, NH3, CO, NMVOC, PM2.5, PM10, BC, OC,
   EDGAR v8.1, detailed IPCC sectors grouped under the same 8 sector names,
-  annual 1970-2022. ``scripts/build_edgar_ap_grids.py`` packs them into
+  annual 1970-2022; monthly 2000-2022 for the sector totals and "All sectors"
+  (EDGAR publishes months only for its 8 aggregated sectors). ``scripts/build_edgar_ap_grids.py`` packs them into
   ``data/EDGAR_AP/<POLLUTANT>_<SECTOR>.npz`` + ``edgar_ap_metadata.json``.
 
 Each family has its own grid (the boundaries differ slightly), years, sectors
@@ -94,6 +95,15 @@ def has_layer(gas: str, sector: str) -> bool:
     return "layers" not in meta or f"{gas}|{sector}" in meta["layers"]
 
 
+def monthly_years(gas: str, sector: str) -> list:
+    """The years with monthly values for a layer (greenhouse gases: every year; air pollutants:
+    the sector totals and All sectors, 2000-2022, where the JRC source is complete)."""
+    meta = meta_for(gas)
+    if family_of(gas) == "ghg":
+        return meta.get("years", []) if has_layer(gas, sector) else []
+    return meta.get("monthly", {}).get(f"{gas}|{sector}", [])
+
+
 def _load_grid(gas: str, sector: str) -> dict:
     """Load (and cache) the annual (and, for greenhouse gases, monthly) arrays of one layer."""
     key = f"{gas}_{sector}"
@@ -113,7 +123,7 @@ def layer(gas: str, sector: str, year: str, month: str) -> Optional[dict]:
     Cell values and labels for one selection, or ``None`` if it is not valid.
 
     ``month`` is ``"annual"`` or ``"1"``..``"12"``; month *n* is band *n* of
-    the monthly GeoTIFF (greenhouse gases only). Inputs are checked against the
+    the monthly GeoTIFF (air pollutants: sector totals and All sectors, 2000-2022). Inputs are checked against the
     metadata, never used to build a path directly.
     """
     meta = meta_for(gas)
@@ -128,9 +138,12 @@ def layer(gas: str, sector: str, year: str, month: str) -> Optional[dict]:
         return None
 
     grid = _load_grid(gas, sector)
-    if not annual and grid["monthly"] is None:
-        return None                         # air pollutants: annual only
-    values = grid["annual"][year_idx] if annual else grid["monthly"][year_idx, int(month) - 1]
+    if not annual:
+        if int(year) not in monthly_years(gas, sector) or grid["monthly"] is None:
+            return None                     # no months for this layer / year
+        # air pollutants: the monthly array starts at meta["monthly_years"][0] (2000), not 1970
+        m_idx = meta["monthly_years"].index(int(year)) if "monthly_years" in meta else year_idx
+    values = grid["annual"][year_idx] if annual else grid["monthly"][m_idx, int(month) - 1]
     period = "annual" if annual else "monthly"
     formula = meta["gases"][gas]["formula"]
     month_label = "" if annual else f"{MONTHS[int(month) - 1]} {year}"
@@ -179,8 +192,9 @@ def catalog() -> dict:
         totals |= ap.get("national_totals", {})
         layers = ap.get("layers", {})
         families["ap"] = {"release": ap.get("release", ""), "grid": ap.get("grid"), "years": ap.get("years", []),
-                          "source": ap.get("source", {}), "monthly": False, "label": "Air pollutants",
-                          "groups": ap.get("groups", {})}
+                          "source": ap.get("source", {}), "monthly": True, "label": "Air pollutants",
+                          "groups": ap.get("groups", {}), "monthly_years": ap.get("monthly_years", []),
+                          "monthly_layers": ap.get("monthly", {})}
         for k, v in ap["gases"].items():
             names = [g[0] for g in groups]
             if v["group"] not in names:

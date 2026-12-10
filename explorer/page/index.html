@@ -3668,7 +3668,7 @@ a.ug-go.alt:hover{color:var(--navy)}
                       <dt>Provider</dt><dd>European Commission JRC</dd>
                       <dt>Contents</dt><dd>Gases: NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC. Particulate matter: PM&#8322;.&#8325;, PM&#8321;&#8320;, black carbon (BC), organic carbon (OC)</dd>
                       <dt>Sectors</dt><dd>Detailed IPCC sub-sectors under the same 8 sector names, with an &ldquo;All&rdquo; total for each sector that has several</dd>
-                      <dt>Years</dt><dd>1970&ndash;2022, annual totals; only years with emissions in Ireland are listed</dd>
+                      <dt>Years</dt><dd>1970&ndash;2022, annual totals; monthly 2000&ndash;2022 for the sector totals and All sectors; only years with emissions in Ireland are listed</dd>
                       <dt>Coverage</dt><dd>Republic of Ireland: 962 cells whose centre lies inside the county boundaries</dd>
                     </dl>
                     <dl class="ms-facts">
@@ -5268,7 +5268,7 @@ a.ug-go.alt:hover{color:var(--navy)}
           <h3 class="ug-card-title"><i class="bi bi-stack"></i>Three datasets, three views of Ireland&rsquo;s emissions</h3>
           <div class="ug-ideas">
             <div class="ug-idea"><b><i class="bi bi-grid-3x3"></i> MapEIre</b><span>The EPA&rsquo;s national inventory mapped on a 1&nbsp;km grid (Aarhus University). <em>Years: 2015, 2016 and 2019.</em> Layers: <b>Year &rarr; Sector &rarr; Pollutant</b>, with 33 pollutants (greenhouse gases, air pollutants, heavy metals and persistent organic pollutants) for 15 GNFR source sectors.</span></div>
-            <div class="ug-idea"><b><i class="bi bi-layers"></i> EDGAR</b><span>The European Commission JRC&rsquo;s bottom-up inventory on a 0.1&deg; grid. Layers: <b>Pollutant &rarr; Sector &rarr; Year &rarr; Period</b>. <b>Greenhouse gases</b> (EDGAR 2025 GHG): CO&#8322; (fossil), CH&#8324; and N&#8322;O across eight sectors, <em>2000&ndash;2024, annual or monthly</em>. <b>Air pollutants</b> (EDGAR v8.1): NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon by detailed IPCC sector, <em>1970&ndash;2022, annual</em>.</span></div>
+            <div class="ug-idea"><b><i class="bi bi-layers"></i> EDGAR</b><span>The European Commission JRC&rsquo;s bottom-up inventory on a 0.1&deg; grid. Layers: <b>Pollutant &rarr; Sector &rarr; Year &rarr; Period</b>. <b>Greenhouse gases</b> (EDGAR 2025 GHG): CO&#8322; (fossil), CH&#8324; and N&#8322;O across eight sectors, <em>2000&ndash;2024, annual or monthly</em>. <b>Air pollutants</b> (EDGAR v8.1): NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon by detailed IPCC sector, <em>1970&ndash;2022, annual; monthly 2000&ndash;2022 for sector totals</em>.</span></div>
             <div class="ug-idea"><b><i class="bi bi-broadcast"></i> Inverse model</b><span>Top-down CH&#8324; and N&#8322;O fluxes from the Horizon Europe PARIS project, estimated from atmospheric measurements. <em>Years: 2013&ndash;2024 (NAME runs) or 2016&ndash;2024 (FLEXPART runs).</em> Layers: <b>Inverse model &rarr; Transport model &rarr; Gas &rarr; Year &rarr; Estimate</b>.</span></div>
           </div>
           <div class="ug-note"><i class="bi bi-info-circle"></i><span>MapEIre has three years (2015, 2016 and 2019), so its time series shows <b>three samples</b>: the points are the data, and the dashed line between 2016 and 2019 only links them (no values exist in between).</span></div>
@@ -5300,7 +5300,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               <div class="ug-note"><i class="bi bi-exclamation-triangle"></i><span>The analysis tabs work as switches. Clicking <b>Time series</b> while it shows ON closes it: the graph panel and steps 3 and 4 disappear. Click it once more to bring them back.</span></div>
               <div class="ug-chips" role="group" aria-label="Datasets">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="1 km grid, 2015, 2016 and 2019. Every cell has its value: hover, restyle, compare and plot three-sample time series."><i class="bi bi-grid-3x3"></i>MapEIre</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="0.1&deg; grid (about 11 &times; 7 km). Greenhouse gases: every year from 2000 to 2024 as annual totals or monthly values. Air pollutants: annual totals, 1970 to 2022. Values are tonnes of each gas or pollutant, not CO&#8322;-equivalent."><i class="bi bi-layers"></i>EDGAR</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="0.1&deg; grid (about 11 &times; 7 km). Greenhouse gases: every year from 2000 to 2024 as annual totals or monthly values. Air pollutants: annual totals, 1970 to 2022, and monthly values from 2000 for the sector totals and All sectors. Values are tonnes of each gas or pollutant, not CO&#8322;-equivalent."><i class="bi bi-layers"></i>EDGAR</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="About 23 &times; 26 km cells covering Ireland plus a 20 km buffer, 2013&ndash;2024 depending on the transport model. Each cell carries an uncertainty range (15.9th&ndash;84.1st percentiles)."><i class="bi bi-broadcast"></i>Inverse model</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a dataset above.</div>
@@ -5322,7 +5322,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               <p>In <b>Step 2 &middot; Select the layer</b>, fill the drop-downs from left to right; each one unlocks the next, and the layer appears on the map as soon as the selection is complete. Tap a dataset to see its layers:</p>
               <div class="ug-chips" role="group" aria-label="Layers of each dataset">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Year</b> (2015, 2016 or 2019) &rarr; <b>Sector</b> (15 GNFR source sectors) &rarr; <b>Pollutant</b> (33 substances in seven groups)."><i class="bi bi-grid-3x3"></i>MapEIre layers</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Pollutant</b>: a greenhouse gas (CO&#8322; fossil, CH&#8324;, N&#8322;O) or an air pollutant (NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon) &rarr; <b>Sector</b> (<b>All sectors</b>, the total over every sector, first; then Power industry, Industrial combustion, Buildings, Transport, Fuel exploitation, Industrial processes, Agriculture, Waste; for air pollutants also &ldquo;All&rdquo; of a sector and its detailed IPCC sub-sectors) &rarr; <b>Year</b> (greenhouse gases 2000&ndash;2024; air pollutants 1970&ndash;2022, only years with emissions in Ireland) &rarr; <b>Period</b> (annual total or a single month; air pollutants annual)."><i class="bi bi-layers"></i>EDGAR layers</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Pollutant</b>: a greenhouse gas (CO&#8322; fossil, CH&#8324;, N&#8322;O) or an air pollutant (NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon) &rarr; <b>Sector</b> (<b>All sectors</b>, the total over every sector, first; then Power industry, Industrial combustion, Buildings, Transport, Fuel exploitation, Industrial processes, Agriculture, Waste; for air pollutants also &ldquo;All&rdquo; of a sector and its detailed IPCC sub-sectors) &rarr; <b>Year</b> (greenhouse gases 2000&ndash;2024; air pollutants 1970&ndash;2022, only years with emissions in Ireland) &rarr; <b>Period</b> (annual total or a single month; for air pollutants, months 2000&ndash;2022 for the sector totals and All sectors, detailed sub-sectors annual)."><i class="bi bi-layers"></i>EDGAR layers</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Inverse model</b> (ELRIS, InTEM or RHIME) &rarr; <b>Transport model</b> (FLEXPART or NAME) &rarr; <b>Gas</b> (CH&#8324; or N&#8322;O) &rarr; <b>Year</b> &rarr; <b>Estimate</b>: the <em>prior</em> (the starting emission map), the <em>posterior</em> (corrected by atmospheric observations) or their <em>difference</em>."><i class="bi bi-broadcast"></i>Inverse model layers</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a dataset above.</div>
@@ -5361,13 +5361,13 @@ a.ug-go.alt:hover{color:var(--navy)}
           <div class="ug-step" data-step="sm-ts-add">
             <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugM4">
               <span class="ug-step-num">4</span><i class="bi bi-plus-circle ug-step-ic" aria-hidden="true"></i>
-              <span class="ug-step-txt"><b>Add the layer to the time series plot</b><span>The graph appears on the right; EDGAR greenhouse gases can be annual or monthly, air pollutants annual.</span></span>
+              <span class="ug-step-txt"><b>Add the layer to the time series plot</b><span>The graph appears on the right; EDGAR can be annual or monthly (air pollutants: monthly for the sector totals and All sectors, from 2000).</span></span>
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugM4">
               <p>In <b>Step 4 &middot; Add to the time series plot</b>, check the summary of the layer and press <b>Add to plot</b>. The graph opens in the panel on the right of the map.</p>
               <ul class="ug-list">
-                <li><b>EDGAR</b>: for a greenhouse gas, choose the <b>Time step</b> first: <b>Annual</b> (one value per year, 2000&ndash;2024) or <b>Monthly</b> (one value per month, showing the seasonal cycle). Air pollutants are annual, 1970&ndash;2022.</li>
+                <li><b>EDGAR</b>: for a greenhouse gas, choose the <b>Time step</b> first: <b>Annual</b> (one value per year, 2000&ndash;2024) or <b>Monthly</b> (one value per month, showing the seasonal cycle). Air pollutants: annual 1970&ndash;2022, or monthly 2000&ndash;2022 for the sector totals and All sectors.</li>
                 <li><b>Inverse model</b>: the plot shows the selected estimate (prior, posterior or difference) for every year of the run.</li>
                 <li><b>MapEIre</b>: choose a sector and a pollutant; the plot uses its three years (2015, 2016, 2019) as three samples.</li>
               </ul>
@@ -5669,7 +5669,7 @@ a.ug-go.alt:hover{color:var(--navy)}
             <div class="ug-step-body" id="ugC1">
               <p>Open <b>Spatial Mapping</b> and, under <b>Choose an analysis</b> at the top of the left panel, select <b>Compare</b>. The <b>Comparison results</b> panel opens on the right of the map. Then, in <b>Step 1 &middot; Choose a dataset</b>, pick the source of both layers:</p>
               <div class="ug-chips" role="group" aria-label="Datasets for comparison">
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Compare two years, two months or two sectors of the same gas or air pollutant; for example, CH&#8324; from Agriculture in 2005 and in 2024, or NH&#8323; from manure management in 1990 and in 2022. Greenhouse gases cover 2000&ndash;2024 (also monthly), air pollutants 1970&ndash;2022."><i class="bi bi-layers"></i>EDGAR</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Compare two years, two months or two sectors of the same gas or air pollutant; for example, CH&#8324; from Agriculture in 2005 and in 2024, or NH&#8323; from manure management in 1990 and in 2022. Greenhouse gases cover 2000&ndash;2024 (also monthly), air pollutants 1970&ndash;2022 (monthly from 2000 for the sector totals and All sectors)."><i class="bi bi-layers"></i>EDGAR</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Compare two years, two inversion systems (ELRIS, InTEM, RHIME), two transport models (FLEXPART, NAME), or the prior against the posterior, for the same gas. The results also report how many cells differ by more than the models&rsquo; uncertainty."><i class="bi bi-broadcast"></i>Inverse model</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Two MapEIre layers of the same pollutant: another year and / or sector, on the same 1 km grid."><i class="bi bi-grid-3x3"></i>MapEIre</button>
               </div>
@@ -7924,7 +7924,8 @@ document.getElementById("mapDataset")?.addEventListener("change", e => {
 /* ------------- 4c. EDGAR gridded emissions (Pollutant/Sector/Year/Period) -------------
    Two families share the selector (/api/edgar/ tags every gas and sector with its family):
    greenhouse gases (EDGAR_2025_GHG: 8 sectors, annual + monthly 2000–2024) and air pollutants
-   (EDGAR v8.1: detailed IPCC sectors grouped under the same 8 sector names, annual 1970–2022,
+   (EDGAR v8.1: detailed IPCC sectors grouped under the same 8 sector names, annual 1970–2022, monthly 2000–2022
+   for the sector totals and All sectors,
    only layers and years with emissions in Ireland). Each family has its own 0.1° grid. */
 const EDGAR_UI = (() => {
   const famOf = (M, gas) => M?.gases?.[gas]?.family || "ghg";
@@ -7973,13 +7974,17 @@ const EDGAR_UI = (() => {
   }
   // Years with data: greenhouse gases every year; air pollutants only years with emissions in Ireland
   const years = (M, gas, sector) => isAP(M, gas) ? (M.layers[`${gas}|${sector}`] || []) : family(M, gas).years;
+  // Years with monthly values: greenhouse gases every year; air pollutants only the sector totals and
+  // All sectors, 2000–2022 (EDGAR publishes months for its 8 aggregated sectors only)
+  const monthYears = (M, gas, sector) => !sector ? [] : isAP(M, gas)
+    ? (M.families?.ap?.monthly_layers?.[`${gas}|${sector}`] || []) : family(M, gas).years;
   // Keep the year if the layer has it, else the nearest one it has
   function nearestYear(list, keep){
     if (!list.length || !keep) return "";
     if (list.includes(+keep)) return String(keep);
     return String(list.reduce((b, y) => Math.abs(y - keep) < Math.abs(b - keep) ? y : b, list[0]));
   }
-  return { famOf, isAP, family, fillGrouped, gasGroups, sectorGroups, hasSector, mapSector, years, nearestYear, cat: null };
+  return { famOf, isAP, family, fillGrouped, gasGroups, sectorGroups, hasSector, mapSector, years, monthYears, nearestYear, cat: null };
 })();
 
 (function edgarOverlay(){
@@ -8036,14 +8041,18 @@ const EDGAR_UI = (() => {
     if (y) yearSel.value = y;
     yearSel.disabled = !sector;
   }
+  // Months where the layer has them for the chosen year; otherwise Annual only, saying why
   function fillMonths(){
-    const ap = U.isAP(META, gasSel.value), keep = monthSel.value || "annual";
-    fill(monthSel, ap ? [["annual", "Annual"]] : [["annual", "Annual"], ...META.months.map((m, i) => [String(i + 1), m])]);
-    monthSel.value = ap ? "annual" : keep;
-    const why = ap && yearSel.value ? "Air pollutants: annual totals only" : "";
+    const gas = gasSel.value, sector = sectorSel.value, keep = monthSel.value || "annual";
+    const mYears = U.monthYears(META, gas, sector), ok = !!yearSel.value && mYears.includes(+yearSel.value);
+    fill(monthSel, ok ? [["annual", "Annual"], ...META.months.map((m, i) => [String(i + 1), m])] : [["annual", "Annual"]]);
+    monthSel.value = ok ? keep : "annual";
+    const why = !yearSel.value || ok ? ""
+      : !mYears.length ? "Monthly: sector totals and All sectors only"
+      : `Monthly: ${mYears[0]}–${mYears.at(-1)}`;
     if (why) monthSel.dataset.lockReason = why; else delete monthSel.dataset.lockReason;
-    monthSel.disabled = !yearSel.value || ap;
-    monthSel.title = ap ? "EDGAR v8.1 air pollutants are mapped as annual totals by detailed sector" : "";
+    monthSel.disabled = !ok;
+    monthSel.title = why ? "EDGAR v8.1 publishes air-pollutant months (2000–2022) for its 8 aggregated sectors only, so detailed sub-sectors are annual" : "";
   }
   gasSel.addEventListener("change", () => { fillSectors(); fillYears(); fillMonths(); maybeLoad(); });
   sectorSel.addEventListener("change", () => { fillYears(); fillMonths(); maybeLoad(); });
@@ -8203,7 +8212,7 @@ const EDGAR_UI = (() => {
           </div>
         </div>
         ${zeroOn ? '<div class="cb-zero"><i></i>0 (no emission assigned)</div>' : ""}
-        <div class="cb-note">Log scale, fixed over ${f.years[0]}–${f.years.at(-1)} · ${ap ? "tonnes of pollutant" : "mass of gas, not CO₂-eq"}${
+        <div class="cb-note">Log scale, fixed over ${(ap && current.sel.month !== "annual" ? f.monthly_years : f.years)[0]}–${(ap && current.sel.month !== "annual" ? f.monthly_years : f.years).at(-1)} · ${ap ? "tonnes of pollutant" : "mass of gas, not CO₂-eq"}${
           shown ? `<br>${esc(shown)}` : ""}</div>
         <div class="cb-source">Source: <a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.dataset)}</a>,
           ${esc(src.credit)} · ${esc(src.resolution)} · Boundary: ${esc(src.boundary)}</div>`;
@@ -9429,7 +9438,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       const lockText = prev ? `Select ${article(prev)} ${prev} first` : "Loading options&hellip;";
       f.appendChild(help);
       sel.setAttribute("aria-describedby", help.id);
-      // A field locked for another reason says so (data-lock-reason, e.g. EDGAR air pollutants: annual only)
+      // A field locked for another reason says so (data-lock-reason, e.g. EDGAR air-pollutant sub-sectors: no months)
       const sync = () => {
         f.classList.toggle("is-locked", sel.disabled);
         help.innerHTML = '<i class="bi bi-lock" aria-hidden="true"></i>' + (sel.dataset.lockReason ? GRID_UI.esc(sel.dataset.lockReason) : lockText);
@@ -9870,7 +9879,9 @@ if (MAP_STANDALONE) (function mapWindow(){
     function refreshEdgarYearsB(){
       const M = st.meta.edgar, a = selA();
       if (!M || !B.year) return;
-      const list = B.sector.value ? EDGAR_UI.years(M, a.gas, B.sector.value) : [], keep = B.year.value;
+      const monthly = a.month && a.month !== "annual";
+      const list = !B.sector.value ? [] : monthly ? EDGAR_UI.monthYears(M, a.gas, B.sector.value) : EDGAR_UI.years(M, a.gas, B.sector.value);
+      const keep = B.year.value;
       fill(B.year, list.slice().reverse().map(y => [String(y), String(y)]), "Select year");
       const y = EDGAR_UI.nearestYear(list, keep);
       if (y) B.year.value = y;
@@ -9897,12 +9908,16 @@ if (MAP_STANDALONE) (function mapWindow(){
       B.gas.textContent = a.gas ? `${M.gases[a.gas].formula} · ${M.gases[a.gas].name}` : "Choose layer A's gas first";
       if (name === "edgar") {
         // Sectors of A's pollutant family (greenhouse gases or air pollutants), then their years
-        if (a.gas && B.sector.dataset.gas !== a.gas) {
+        // (a monthly A: only the sectors with months, so B is a month of the same kind)
+        const aMonthly = !!a.month && a.month !== "annual", tag = `${a.gas}|${aMonthly}`;
+        if (a.gas && B.sector.dataset.gas !== tag) {
           const keepS = B.sector.value;
-          EDGAR_UI.fillGrouped(B.sector, EDGAR_UI.sectorGroups(M, a.gas), "Select sector");
+          const groups = EDGAR_UI.sectorGroups(M, a.gas).map(([g, items]) =>
+            [g, aMonthly ? items.filter(i => EDGAR_UI.monthYears(M, a.gas, i[0]).length) : items]);
+          EDGAR_UI.fillGrouped(B.sector, groups, "Select sector");
           const s = EDGAR_UI.mapSector(M, a.gas, keepS);
-          if (s) B.sector.value = s;
-          B.sector.dataset.gas = a.gas;
+          if (s && [...B.sector.options].some(o => o.value === s)) B.sector.value = s;
+          B.sector.dataset.gas = tag;
           refreshEdgarYearsB();
         }
         const annual = !a.month || a.month === "annual", keep = B.month.value;
@@ -10403,7 +10418,8 @@ if (MAP_STANDALONE) (function mapWindow(){
     const COLOURS = ["#0E8C8A", "#E8A33D", "#16324F", "#B2182B", "#6A4C93", "#2166AC", "#7A8B2E", "#C2185B"];
     const GASES = { CH4: ["CH₄", "Methane"], N2O: ["N₂O", "Nitrous oxide"], CO2: ["CO₂", "Carbon dioxide"] };
     const F = g => GASES[g]?.[0] || EDGAR_UI.cat?.gases?.[g]?.formula || MAPEIRE.meta?.pollutants?.[g]?.formula || g;
-    const edgarAP = () => ds() === "edgar" && EDGAR_UI.isAP(EDGAR_UI.cat, val("edgarGas"));   // annual only
+    // EDGAR layers without months (air-pollutant sub-sectors): annual series only
+    const edgarAP = () => ds() === "edgar" && !!val("edgarSector") && !EDGAR_UI.monthYears(EDGAR_UI.cat, val("edgarGas"), val("edgarSector")).length;
     const DS_LABEL = { edgar: "EDGAR", inverse: "Inverse model", mapeire: "MapEIre" };
     const ESTIMATES = { prior: "Prior", posterior: "Posterior", difference: "Difference" };
     const GAS_SELECT = { edgar: "edgarGas", inverse: "invGas", mapeire: "rasterParam" };
@@ -13597,21 +13613,21 @@ const DATA = [
     id: "edgar-ap", cat: "raster", type: "Gridded raster", icon: "bi-cloud-haze2",
     title: "EDGAR gridded air pollutant emissions (EDGAR v8.1)",
     provider: "European Commission Joint Research Centre (JRC)",
-    summary: "Bottom-up emissions of 9 air pollutants by detailed IPCC sector on a 0.1° grid, annual 1970–2022, clipped to the Republic of Ireland.",
+    summary: "Bottom-up emissions of 9 air pollutants by detailed IPCC sector on a 0.1° grid, annual 1970–2022 and monthly 2000–2022 (sector totals), clipped to the Republic of Ireland.",
     about: [
       "EDGAR v8.1 extends the Emissions Database for Global Atmospheric Research to the air pollutants: ozone precursors (CO, NOₓ, NMVOC), acidifying gases (NH₃, NOₓ, SO₂) and primary particulates (PM₁₀, PM₂.₅, black carbon, organic carbon). National emissions by detailed IPCC sector are spread over a 0.1° grid with spatial proxies.",
-      "The annual sector-specific gridmaps (182 pollutant × sector files, 1970–2022) were clipped to the Republic of Ireland. Layers with no emission anywhere in Ireland (7) and supersonic aviation were removed, and an “All” layer was added for every sector with several sub-sectors. In Spatial Mapping they are listed under the EDGAR dataset, after the greenhouse gases."
+      "The annual sector-specific gridmaps (182 pollutant × sector files, 1970–2022) were clipped to the Republic of Ireland. Layers with no emission anywhere in Ireland (7) and supersonic aviation were removed, and an “All” layer was added for every sector with several sub-sectors. In Spatial Mapping they are listed under the EDGAR dataset, after the greenhouse gases.", "The monthly gridmaps (2000–2022) exist for EDGAR’s 8 aggregated sectors; each is attached to its sector total (their 12 months add up to the annual value), and their sum to All sectors. NOₓ from agriculture is missing for 2000 in the JRC source, so that year is annual only."
     ],
-    period: [1970, 2022], frequency: "Annual totals (one band per year)", spatial: "Republic of Ireland (962 cells whose centre lies inside the county boundaries)", resolution: "0.1° × 0.1° (≈ 11 × 7 km)",
-    crs: "EPSG:4326 (WGS 84)", units: "t of pollutant per 0.1° cell per year",
+    period: [1970, 2022], frequency: "Annual totals; monthly (12 bands per year, 2000–2022) for the sector totals and All sectors", spatial: "Republic of Ireland (962 cells whose centre lies inside the county boundaries)", resolution: "0.1° × 0.1° (≈ 11 × 7 km)",
+    crs: "EPSG:4326 (WGS 84)", units: "t of pollutant per 0.1° cell per year (annual) or per month (monthly)",
     gases: ["Air pollutants"],
     format: "Multi-band GeoTIFF (float32, DEFLATE) → NumPy .npz grids for the web map", licence: "CC BY 4.0 (European Commission JRC)",
     version: "EDGAR v8.1 Global Air Pollutant Emissions (v8.1_FT2022_AP, 2024; SO₂ shipping revised November 2024); downloaded 9–10 December 2026",
     meta: [["Grid", "49 columns × 43 rows; extent 10.8°W–5.9°W, 51.3°N–55.6°N"], ["NoData", "NaN outside the Republic of Ireland; 0 = no emission allocated"], ["Pollutants", "NOₓ, SO₂, NH₃, CO, NMVOC, PM₂.₅, PM₁₀, BC, OC"], ["Sectors", "25 detailed IPCC sectors grouped as Agriculture, Buildings, Fuel exploitation, Industrial combustion, Industrial processes, Power industry, Transport, Waste"], ["Layers", "174 pollutant × sub-sector layers + 23 sector totals; only years with emissions are offered"]],
-    files: [["data/EDGAR_AP/<POLLUTANT>_<SECTOR>.npz", "197 compact annual grids (sub-sectors and sector totals)"], ["data/EDGAR_AP/edgar_ap_metadata.json", "Grid, pollutants, sectors, years with emissions, colour scales and national totals"], ["EDGAR_v81_AP/annual/Geotiff/*.tif", "182 source multi-band GeoTIFFs and _GeoTIFF_metadata.csv"]],
-    vars: [["POLLUTANT", "NOx, SO2, NH3, CO, NMVOC, PM25, PM10, BC, OC (tonnes of pollutant)"], ["SECTOR", "Detailed IPCC sector code (e.g. MNM, AGS, TRO) or ALL_<group>"], ["YEAR", "1970–2022"]],
+    files: [["data/EDGAR_AP/<POLLUTANT>_<SECTOR>.npz", "206 compact grids: annual for every layer, monthly for the 80 sector totals and All sectors layers"], ["data/EDGAR_AP/edgar_ap_metadata.json", "Grid, pollutants, sectors, years with emissions and months, colour scales and national totals"], ["EDGAR_v81_AP/annual/Geotiff/*.tif", "182 source multi-band GeoTIFFs and _GeoTIFF_metadata.csv"], ["EDGAR_v81_AP/monthly/Geotiff/*.tif", "71 monthly source GeoTIFFs (8 aggregated sectors × 9 pollutants, 276 bands each)"]],
+    vars: [["POLLUTANT", "NOx, SO2, NH3, CO, NMVOC, PM25, PM10, BC, OC (tonnes of pollutant)"], ["SECTOR", "Detailed IPCC sector code (e.g. MNM, AGS, TRO) or ALL_<group>"], ["YEAR", "1970–2022"], ["MONTH", "1–12, 2000–2022 (sector totals and All sectors)"]],
     sectors: ["Agriculture", "Buildings", "Fuel exploitation", "Industrial combustion", "Industrial processes", "Power industry", "Transport", "Waste"],
-    notes: ["The spatial pattern is modelled from proxies; do not read single cells as facility data.", "Offshore shipping and Northern Ireland lie outside the boundary and are not shown.", "Aviation climb/descent and cruise are mapped to the cells aircraft fly over, at altitude.", "OC is the mass of carbon; NOₓ is expressed as NO₂. Recent years are EDGAR fast-track estimates."],
+    notes: ["The spatial pattern is modelled from proxies; do not read single cells as facility data.", "Monthly values come from EDGAR sector-specific monthly profiles, not monthly observations.", "Offshore shipping and Northern Ireland lie outside the boundary and are not shown.", "Aviation climb/descent and cruise are mapped to the cells aircraft fly over, at altitude.", "OC is the mass of carbon; NOₓ is expressed as NO₂. Recent years are EDGAR fast-track estimates."],
     usedIn: [["mapping", "Spatial Mapping — EDGAR layers (air pollutants) and time series"]],
     citation: "Crippa, M. et al. (2024). EDGAR v8.1 Global Air Pollutant Emissions. European Commission, Joint Research Centre (JRC). https://edgar.jrc.ec.europa.eu/dataset_ap81",
     links: [["EDGAR v8.1 air pollutants dataset", "https://edgar.jrc.ec.europa.eu/dataset_ap81"]],
