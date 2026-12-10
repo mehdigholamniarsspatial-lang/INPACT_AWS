@@ -2399,6 +2399,11 @@ html.map-standalone.ms-ts.ms-side-hidden #mapPanel{grid-template-columns:0 minma
   padding:.35rem .55rem;border:1px solid #CFE8E6;border-radius:8px;background:#F4FBFA}
 .ts-srcrow[hidden]{display:none}
 .ts-srcrow-note{font-size:.68rem;color:var(--text-muted)}
+/* Change map (time series grid and animation): each map as its change from a base step */
+.ts-chg{justify-content:flex-start}
+.ts-chg-opts{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.3rem .7rem}
+.ts-chg-opts[hidden]{display:none}
+.ts-chg .cmp-seg button{font-size:.7rem;padding:.12rem .5rem}
 /* Animation box (time series, under "Include map") */
 .ts-anim{margin:.45rem 0 .35rem;border:1px solid #CFE8E6;border-radius:9px;background:#F4FBFA}
 .ts-anim.off .ts-anim-head{color:#7A8896}
@@ -3794,6 +3799,23 @@ a.ug-go.alt:hover{color:var(--navy)}
                   <label class="ts-layout" title="The layer of the plot shown on the map: used by Include map (current map or grid) and by the Animation">Map series
                     <select id="tsMapSrc"></select></label>
                   <span class="ts-srcrow-note">used by the map image and the animation</span>
+                </div>
+                <!-- Change map (10 Dec 2026): the Time Series Grid and the Animation show each map's change from a
+                     base year (or month): % change or the signed difference, map − base -->
+                <div class="ts-srcrow ts-chg" id="tsChgBox" hidden>
+                  <label class="ts-layout ts-statsbox" title="Show every map of the Time Series Grid and the Animation as its change from a base year (or month) instead of its values">
+                    <input type="checkbox" id="tsChg">Change map</label>
+                  <span class="ts-chg-opts" id="tsChgOpts" hidden>
+                    <label class="ts-layout" title="The map every other time step is compared with">Base year
+                      <select id="tsChgYear"></select></label>
+                    <label class="ts-layout" id="tsChgMonthBox" hidden title="Monthly series: the month of the base">Base month
+                      <select id="tsChgMonth"></select></label>
+                    <span class="cmp-seg" role="radiogroup" aria-label="Change type" id="tsChgMode">
+                      <button type="button" role="radio" aria-checked="true" data-mode="pct" title="(map − base) / base × 100, cell by cell; cells where the base is below 1% of its mean are left out">% change</button>
+                      <button type="button" role="radio" aria-checked="false" data-mode="diff" title="map − base, cell by cell, in the layer's unit: negative where the map is lower than the base">Difference</button>
+                    </span>
+                  </span>
+                  <span class="ts-srcrow-note" id="tsChgNote">for the Time Series Grid and the Animation</span>
                 </div>
                 <!-- "Include map" options: the map shown now, or one map per time step in a grid -->
                 <div class="ts-mapopts" id="tsMapOpts" hidden>
@@ -5505,6 +5527,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               </ol>
               <p>The details box of the image names the map series and the grid layout. When a region or county is set as the area, every map shows only that region&rsquo;s cells with its boundary.</p>
               <div class="ug-note"><i class="bi bi-film"></i><span>To show the maps <b>one after another</b> instead of side by side, use the <b>Animation</b> box under <em>Include map</em>: it plays the series on the base map and downloads it as an animated GIF with the same map, graph and details (topic 11).</span></div>
+              <div class="ug-note"><i class="bi bi-arrow-left-right"></i><span><b>Change map</b> (the row above the graph, under Map series): tick it to show every map of the <b>Time Series Grid</b> and the <b>Animation</b> as its change from a <b>base year</b> (and <b>base month</b> for a monthly series) instead of its values. Choose <b>% change</b> ((map &minus; base) / base &times; 100; cells where the base is below 1% of its mean are left out) or <b>Difference</b> (map &minus; base in the layer&rsquo;s unit, negative where the map is lower than the base). All maps share one blue&ndash;white&ndash;red scale centred on 0 (&plusmn;98th percentile of the change over every step); the base itself is left out of the series. Untick it to show the values again.</span></div>
               <div class="ug-actions">
                 <button type="button" class="ug-go" data-go="mapping"><i class="bi bi-box-arrow-up-right"></i>Try it in Spatial Mapping</button>
                 <label class="ug-done"><input type="checkbox">I&rsquo;ve got this</label>
@@ -5570,6 +5593,7 @@ a.ug-go.alt:hover{color:var(--navy)}
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Downloads the animation as a GIF file. Each frame is the same image as the map + graph JPG of topic 9: the map of that time step (left), the graph with the red dot at that time (top right) and the details box (bottom right), shown for the time per frame you set. The GIF plays in a loop in browsers, PowerPoint and most image viewers."><i class="bi bi-download"></i>Animated GIF</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a control above.</div>
+              <p>With <b>Change map</b> ticked (topic 9), Run and the GIF show each time step as its change from the base year (or month), with one colour scale for every frame; when Run ends, the map shows its own layer again.</p>
               <p><b>To play and save an animation:</b></p>
               <ol class="ug-list">
                 <li>Add the layer to the plot (topic 4), then open <b>Animation</b> below <b>Include map</b>.</li>
@@ -9965,8 +9989,8 @@ if (MAP_STANDALONE) (function mapWindow(){
       setMsg(st.result.identical ? "Layers A and B are the same: change a field in layer B." : "");
     }
 
-    function compute(name, a, b, la, lb){
-      const M = st.meta[name], mode = st.mode;
+    function compute(name, a, b, la, lb, mode = st.mode){
+      const M = st.meta[name];
       const formula = name === "mapeire" ? M.pollutants[a.parameter].formula : M.gases[a.gas].formula;
       let av, bv, inc, geo, totA, totB, totUnit, loA, hiA, loB, hiB;
       if (name === "mapeire") {
@@ -10124,7 +10148,11 @@ if (MAP_STANDALONE) (function mapWindow(){
       st.card = L.control({ position: "topright" });
       st.card.onAdd = () => {
         const div = L.DomUtil.create("div", "raster-title cmp-card");
-        div.innerHTML = `<div class="rt-kicker">${DS_NAMES[R.dataset]} · compare</div>
+        div.innerHTML = R.change ? `<div class="rt-kicker">${DS_NAMES[R.dataset]} · change map · ${esc(R.change.step)}</div>
+          <div class="rt-name">${esc(R.formula)} ${pct ? "% change" : "difference"} from ${esc(R.change.base)}</div>
+          <div class="rt-sector"><span class="code">Map · </span>${esc(R.labelB)}</div>
+          <div class="rt-sector"><span class="code">Base · </span>${esc(R.labelA)}</div>
+          <span class="unit-badge">${esc(R.valueUnit)}</span>` : `<div class="rt-kicker">${DS_NAMES[R.dataset]} · compare</div>
           <div class="rt-name">${esc(R.formula)} ${pct ? "% change" : "difference"} B − A</div>
           <div class="rt-sector"><span class="code">B · </span>${esc(R.labelB)}</div>
           <div class="rt-sector"><span class="code">A · </span>${esc(R.labelA)}</div>
@@ -10139,7 +10167,12 @@ if (MAP_STANDALONE) (function mapWindow(){
         const stops = [-1, -0.5, 0, 0.5, 1].map(diverging).join(",");
         const RG = GRID_UI.range, sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtVal(Math.abs(v));
         const shown = RG.note(rangeInfo(), sg);
-        div.innerHTML = `<div class="cb-title">B − A${pct ? " (%)" : ""}</div>
+        div.innerHTML = R.change ? `<div class="cb-title">Change from ${esc(R.change.base)}${pct ? " (%)" : ""}</div>
+          <div class="cb-unit">${esc(R.valueUnit)}</div>
+          <div class="cb-row"><div class="cb-gradient" style="background:linear-gradient(to top, ${stops})"></div>
+            <div class="cb-ticks"><span>≥ +${fmtVal(R.lim)}</span><span>0</span><span>≤ −${fmtVal(R.lim)}</span></div></div>
+          <div class="cb-note">${(w => `${w.hi[0].toUpperCase() + w.hi.slice(1)}: higher than the base · ${w.lo}: lower`)(GRID_UI.palette.divWords())}<br>One scale for every time step: ±98th percentile of |change|${
+            pct ? " · cells where the base is below 1% of its mean are left out" : ""}</div>` : `<div class="cb-title">B − A${pct ? " (%)" : ""}</div>
           <div class="cb-unit">${esc(R.valueUnit)}</div>
           <div class="cb-row"><div class="cb-gradient" style="background:linear-gradient(to top, ${stops})"></div>
             <div class="cb-ticks"><span>≥ +${fmtVal(R.lim)}</span><span>0</span><span>≤ −${fmtVal(R.lim)}</span></div></div>
@@ -10154,7 +10187,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     // ---- results panel ----
     function destroyCharts(){ st.charts.forEach(c => c.destroy()); st.charts = []; }
     function clearResult(){
-      st.result = null; removeMapLayer(); destroyCharts();
+      st.result = null; st.preview = false; removeMapLayer(); destroyCharts();
       resTitle.textContent = "B − A";
       resBody.innerHTML = '<p class="cmp-empty">Choose layer A and layer B in the panel on the left. The statistics of B − A appear here.</p>';
     }
@@ -10388,7 +10421,26 @@ if (MAP_STANDALONE) (function mapWindow(){
     document.addEventListener("mappalette:change", () => { if (st.active && st.result) { draw(); renderResults(); } });
     syncButton();
 
-    return { get result(){ return st.result; } };
+    // Change map (time series animation): every step's change from the base, one shared colour scale
+    // (±98th percentile of |change| over all steps); shown like B − A but not a compare result
+    async function changeSeries(base, sels, mode, steps){
+      const name = ds();
+      await catalog(name);
+      const la = await getLayer(name, base), lbs = await Promise.all(sels.map(s => getLayer(name, s)));
+      const results = sels.map((s, i) => Object.assign(compute(name, base, s, la, lbs[i], mode),
+                                                       { change: { base: steps.base, step: steps.labels[i] } }));
+      const abs = [];
+      results.forEach(R => R.used.forEach(c => abs.push(Math.abs(c.v))));
+      abs.sort((x, y) => x - y);
+      const lim = quantile(abs, 0.98) || abs.at(-1) || 1;
+      results.forEach(R => { R.lim = lim; });
+      return results;
+    }
+    function showChange(R){ st.preview = true; st.result = R; draw(); }
+    function clearChange(){ if (st.preview) { st.preview = false; st.result = null; removeMapLayer(); } }
+    document.addEventListener("mappalette:change", () => { if (st.preview && st.result) draw(); });
+
+    return { get result(){ return st.preview ? null : st.result; }, changeSeries, showChange, clearChange };
   })();
 
   // ---- Time series of a pixel, a region or the whole grid (MapEIre, EDGAR and the inverse model) ----
@@ -10952,8 +11004,87 @@ if (MAP_STANDALONE) (function mapWindow(){
       const keep = ["palette", "div_palette", "reverse", "bg", ...(sameAsMap(l) ? ["rlo", "rhi", "rinv", "conf"] : [])];
       keep.forEach(k => { if (left.has(k)) q.set(k, left.get(k)); });
       if (sameAsMap(l) && left.get("dataset") === "edgar" && q.get("month") === left.get("month")) q.set("year", left.get("year"));
+      return chgParams(q);
+    }
+    // ---- Change map (grid and animation): each time step as its change from a base year (or month) ----
+    // (var: gridQuery can run before this part has; chgOn() is false until then)
+    var chgEl = { box: $("tsChgBox"), cb: $("tsChg"), opts: $("tsChgOpts"), year: $("tsChgYear"), month: $("tsChgMonth"),
+                    monthBox: $("tsChgMonthBox"), seg: $("tsChgMode"), note: $("tsChgNote") };
+    var chg = { on: false, mode: "pct", year: "", month: "1", key: "", raw: new Map() };
+    try { const c0 = JSON.parse(localStorage.getItem("inpact.tsChg") || "{}");
+          chg.on = !!c0.on; if (c0.mode === "diff") chg.mode = "diff"; } catch (e) {}
+    const chgSave = () => { try { localStorage.setItem("inpact.tsChg", JSON.stringify({ on: chg.on, mode: chg.mode })); } catch (e) {} };
+    // The series' own query (no change parameters) and whether it is monthly (EDGAR)
+    function chgSeries(){
+      const l = gridLayer();
+      if (!l || cmp.result) return null;
+      // as gridQuery: the plot layer's own step (annual or monthly), at the map's year when it is the same layer
+      const q = layerQuery(l), left = exportQuery();
+      if (sameAsMap(l) && left.get("dataset") === "edgar" && q.get("month") === left.get("month")) q.set("year", left.get("year"));
+      return { q, monthly: q.get("dataset") === "edgar" && !!q.get("month") && q.get("month") !== "annual" };
+    }
+    // The years the base can be: the series' years (EDGAR monthly: the layer's years with months)
+    function chgYears(S){
+      const q = S.q;
+      if (S.monthly) return Promise.resolve(EDGAR_UI.monthYears(EDGAR_UI.cat, q.get("gas"), q.get("sector")).map(String));
+      const key = q.toString();
+      if (!chg.raw.has(key)) chg.raw.set(key, fetch(`/api/map/export/steps/?${q}`).then(r => r.json())
+        .then(j => j.ok ? j.steps.map(x => x.year) : []).catch(() => []));
+      return chg.raw.get(key);
+    }
+    const chgOn = () => !!chg && chg.on && !chgEl.box.hidden && !!chg.year;
+    function chgParams(q){
+      if (!chg || !chgOn() || cmp.result) return q;
+      const monthly = q.get("dataset") === "edgar" && q.get("month") && q.get("month") !== "annual";
+      q.set("chg", "1"); q.set("chg_mode", chg.mode); q.set("base_year", chg.year);
+      if (monthly) q.set("base_month", chg.month); else q.delete("base_month");
+      ["rlo", "rhi", "rinv", "conf"].forEach(k => q.delete(k));   // the map's value range is for its values, not changes
       return q;
     }
+    const chgText = () => {
+      const mon = chgEl.monthBox.hidden ? "" : `${MONTHS[+chg.month - 1]} `;
+      return `${chg.mode === "pct" ? "% change" : "difference (map − base)"} from ${mon}${chg.year}`;
+    };
+    async function syncChg(){
+      const S = chgSeries();
+      chgEl.box.hidden = !S;
+      if (!S) return;
+      chgEl.cb.checked = chg.on;
+      chgEl.opts.hidden = !chg.on;
+      chgEl.cb.disabled = !!(anim && (anim.running || anim.busy));
+      chgEl.monthBox.hidden = !S.monthly;
+      const key = S.q.toString() + "|" + S.monthly;
+      if (key !== chg.key) {
+        chg.key = key;
+        const years = await chgYears(S);
+        if (chg.key !== key) return;
+        GRID_UI.fill(chgEl.year, years.map(y => [y, y]));
+        if (!years.includes(chg.year)) chg.year = years[0] || "";
+        chgEl.year.value = chg.year;
+        if (!chgEl.month.options.length) GRID_UI.fill(chgEl.month, MONTHS.map((m, i) => [String(i + 1), m]));
+        if (!(+chg.month >= 1 && +chg.month <= 12)) chg.month = "1";
+        chgEl.month.value = chg.month;
+        if (chg.on) chgChanged();
+      }
+      chgEl.note.textContent = chg.on && chg.year ? `Grid and Animation: ${chgText()}` : "for the Time Series Grid and the Animation";
+    }
+    function chgChanged(){
+      chgSave();
+      chgEl.note.textContent = chg.on && chg.year ? `Grid and Animation: ${chgText()}` : "for the Time Series Grid and the Animation";
+      mapMode.stepsKey = "";                                 // the grid's steps (and layouts) change with the base
+      syncMapBox();
+    }
+    chgEl.cb.addEventListener("change", () => { chg.on = chgEl.cb.checked; chgEl.opts.hidden = !chg.on; chgChanged(); });
+    chgEl.year.addEventListener("change", () => { if (chgEl.year.value) { chg.year = chgEl.year.value; chgChanged(); } });
+    chgEl.month.addEventListener("change", () => { if (chgEl.month.value) { chg.month = chgEl.month.value; chgChanged(); } });
+    chgEl.seg.querySelectorAll("[data-mode]").forEach(b => {
+      b.setAttribute("aria-checked", String(b.dataset.mode === chg.mode));
+      b.addEventListener("click", () => {
+        chg.mode = b.dataset.mode;
+        chgEl.seg.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+        chgChanged();
+      });
+    });
     function renderSrc(){
       const ls = srcLayers(), cur = gridLayer();
       srcBox.hidden = ls.length < 2;                                   // one layer: nothing to choose
@@ -11238,6 +11369,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       if (!animEl) return;                                   // (called by syncMapBox before this part has run)
       const ls = srcLayers(), cur = animLayer();
       renderSrc();                                           // the shared Map series row (locked while playing)
+      syncChg();                                             // the Change map row
       const ok = !!cur && !cmp.result;
       animEl.run.disabled = !ok || anim.running || anim.busy;
       animEl.stop.disabled = !anim.running;
@@ -11268,7 +11400,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       if (!(mapCard() && sameAsMap(l))) throw new Error("the series could not be shown on the map");
     }
     async function animSteps(){
-      const q = exportQuery();
+      const q = chgParams(exportQuery());
       ["palette", "div_palette", "reverse", "rlo", "rhi", "rinv", "conf", "bg"].forEach(k => q.delete(k));
       const r = await fetch(`/api/map/export/steps/?${q}`), j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.detail || `HTTP ${r.status}`);
@@ -11314,6 +11446,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         await animOnMap(l, tok);
         const j = await animSteps();
         if (tok !== anim.token) return;
+        if (chgOn()) { await runChange(l, j, tok); return; }
         const ysel = $(YEAR_SEL[ds()]);
         anim.restore = { ds: ds(), year: ysel.value, month: ds() === "edgar" ? $("edgarMonth").value : "" };
         GRID_UI.range.pin(GRID_UI.range.current());          // the map's value range applies to every step
@@ -11336,8 +11469,35 @@ if (MAP_STANDALONE) (function mapWindow(){
         if (tok === anim.token) stopAnim(true);
       }
     }
+    // Run with Change map: every step's change from the base, drawn over the map (as B − A, A = the base)
+    // with one colour scale for all steps; the map's own year is not changed, the red dot follows the frame
+    async function runChange(l, j, tok){
+      const name = ds(), sel = Object.fromEntries(Object.entries(EXPORT_FIELDS[name]).map(([k, id]) => [k, $(id).value]));
+      if (name === "inverse" && !["prior", "posterior"].includes(sel.estimate))
+        throw new Error("set the Estimate to Prior or Posterior for a change map");
+      const at = s => ({ ...sel, year: s.year, ...(name === "edgar" ? { month: s.month || "annual" } : {}) });
+      const base = { ...sel, year: chg.year, ...(name === "edgar" ? { month: sel.month === "annual" ? "annual" : chg.month } : {}) };
+      animMsg(`Preparing ${j.n} change maps…`);
+      const results = await cmp.changeSeries(base, j.steps.map(at), chg.mode === "pct" ? "pct" : "abs", j);
+      if (tok !== anim.token) return;
+      anim.changing = true;
+      let i = 0;
+      while (tok === anim.token) {
+        const t0 = performance.now(), label = j.labels[i];
+        animBadge(label, j.n > 1 ? i / (j.n - 1) : 1);
+        animEl.bar.style.width = ((i + 1) / j.n * 100).toFixed(1) + "%";
+        animMsg(`${l.short}: ${label} (${i + 1} of ${j.n}) · ${chgText()} · ${animSec()} s per frame`);
+        anim.mt = stepTime(j.steps[i]); redrawMapTime();
+        cmp.showChange(results[i]);
+        await animSleep(Math.max(0, animSec() * 1000 - (performance.now() - t0)));
+        if (i === j.n - 1 && !animEl.loop.checked) break;
+        i = (i + 1) % j.n;
+      }
+    }
     function stopAnim(fromRun){
       if (!fromRun) anim.token++;
+      const wasChg = anim.changing;
+      if (anim.changing) { anim.changing = false; anim.mt = null; cmp.clearChange(); redrawMapTime(); }
       const r = anim.restore; anim.restore = null;
       GRID_UI.range.unpin(r ? null : GRID_UI.range.current());   // kept on the last frame: its range stays
       if (r && r.ds === ds()) {                              // back to the year (or month) shown before Run
@@ -11347,7 +11507,8 @@ if (MAP_STANDALONE) (function mapWindow(){
       } else document.dispatchEvent(new CustomEvent("mappalette:change", { detail: GRID_UI.palette.get() }));
       anim.badge?.remove(); anim.badge = null;
       anim.running = false; animEl.bar.style.width = "0%";
-      if (!animEl.msg.classList.contains("warn")) animMsg(fromRun && !r ? "Finished: the map shows the last step." : "");
+      if (!animEl.msg.classList.contains("warn")) animMsg(fromRun && wasChg ? "Finished: the map is back to its own layer."
+        : fromRun && !r ? "Finished: the map shows the last step." : "");
       syncAnim();
     }
     animEl.run.addEventListener("click", runAnim);
@@ -11383,9 +11544,9 @@ if (MAP_STANDALONE) (function mapWindow(){
       try {
         await animOnMap(l, tok);
         const j = await animSteps(), vis = visible();
-        const base = regionParams(exportQuery());
+        const base = chgParams(regionParams(exportQuery()));
         const frames = [];
-        anim.info = { map: `${l.short} — ${DS_LABEL[l.def.dataset]} (animated: one frame per time step)`,
+        anim.info = { map: `${l.short} — ${DS_LABEL[l.def.dataset]} (animated: one frame per time step${chgOn() ? `, ${chgText()}` : ""})`,
                       text: `${j.n} ${j.what}, ${j.labels[0]} – ${j.labels.at(-1)} · ${sec} s per frame · red dot on the graph: the frame's time` };
         for (let i = 0; i < j.n; i++) {
           animMsg(`Drawing frame ${i + 1} of ${j.n} (${j.labels[i]})…`);
