@@ -378,7 +378,10 @@ _EXPORT_KEYS = ("dataset", "compare", "mode", *_LAYER_KEYS, *(f"b_{k}" for k in 
                 # ... plus a last panel with each map's statistics (year, max, mean, min, median, std)
                 "stats",
                 # the time series animation (fmt="frame"): the map of time step number ``step``
-                "step")
+                "step",
+                # Change map (grid and animation): each step as its change from a base step,
+                # chg_mode pct | diff, base_year (and base_month for a monthly EDGAR series)
+                "chg", "chg_mode", "base_year", "base_month")
 
 
 def map_export(request, fmt):
@@ -395,10 +398,11 @@ def map_export(request, fmt):
     q = {k: (request.GET.get(k) or "").strip() for k in _EXPORT_KEYS}
     if fmt == "steps":
         try:
-            steps, info = map_export_mod.grid_steps(q)
+            steps, info = map_export_mod.series_steps(q)
         except map_export_mod.SelectionError as exc:
             return JsonResponse({"ok": False, "detail": str(exc)}, status=404)
         return JsonResponse({"ok": True, "n": len(steps), "labels": [label for _, label in steps], "what": info["what"],
+                             "base": info.get("base", ""),
                              "steps": [{"year": sq.get("year", ""), "month": sq.get("month", "")} for sq, _ in steps]},
                             json_dumps_params={"ensure_ascii": False})
     try:

@@ -1291,6 +1291,116 @@ def grid_steps(q: dict) -> Tuple[List[Tuple[dict, str]], dict]:
     raise SelectionError("Unknown dataset.")
 
 
+# ---- Change map (time series grid and animation): every step as its change from a base step ----
+# Query: chg=1, chg_mode = pct ((step − base) / base × 100) or diff (step − base, signed), base_year and,
+# for a monthly EDGAR series, base_month. Each map is the Compare difference with A = base, B = the step.
+_CHANGE_MODES = {"pct": "% change", "diff": "difference"}
+
+
+def change_on(q: dict) -> bool:
+    return q.get("chg") == "1"
+
+
+def _base_query(q: dict) -> dict:
+    """The base step's layer query: the series layer at base_year (and base_month)."""
+    if q.get("chg_mode") not in _CHANGE_MODES:
+        raise SelectionError("Choose the change type: % change or difference.")
+    if not q.get("base_year"):
+        raise SelectionError("Choose the base year of the change map.")
+    bq = {**q, "year": q["base_year"]}
+    if q.get("dataset") == "edgar":
+        bq["month"] = q.get("base_month") or "annual"
+        if (bq["month"] == "annual") != (q.get("month", "annual") in ("", "annual")):
+            raise SelectionError("The base must be annual for annual maps and a month for monthly maps.")
+    return bq
+
+
+def series_steps(q: dict) -> Tuple[List[Tuple[dict, str]], dict]:
+    """``grid_steps``, and with Change map on: without the base step (its change is always 0) and with
+    the series described as a change from the base."""
+    steps, info = grid_steps(q)
+    if not change_on(q):
+        return steps, info
+    bq = _base_query(q)
+    base = _base_label_of(bq)
+    same = lambda sq: sq.get("year") == bq["year"] and sq.get("month", "") == bq.get("month", sq.get("month", ""))  # noqa: E731
+    steps = [(sq, lab) for sq, lab in steps if not same(sq)]
+    if not steps:
+        raise SelectionError("The series has no time step other than the base.")
+    what = _CHANGE_MODES[q["chg_mode"]]
+    info = {**info, "what": f"{info['what']} as {what} from {base}", "base": base,
+            "legend": f"{info['legend']} · {what} from {base}" + (" (%)" if q["chg_mode"] == "pct" else "")}
+    return steps, info
+
+
+def _base_label_of(bq: dict) -> str:
+    """The base step's name in titles: its year, or month and year."""
+    m = bq.get("month", "")
+    return f"{_MONTHS[int(m) - 1]} {bq['year']}" if bq.get("dataset") == "edgar" and m not in ("", "annual") else str(bq["year"])
+
+
+def _change_layer(sq: dict, q: dict) -> Layer:
+    """The step ``sq`` as its change from the base: the Compare map B − A with A = base, B = the step."""
+    bq = _base_query(q)
+    keys = {"edgar": _EDGAR_KEYS, "inverse": _INVERSE_KEYS, "mapeire": _MAPEIRE_KEYS}[q.get("dataset", "")]
+    cq = {**sq, "compare": "1", "mode": "pct" if q["chg_mode"] == "pct" else "abs"}
+    for k in keys:
+        cq[k], cq[f"b_{k}"] = bq.get(k, ""), sq.get(k, "")
+    L = _compare_layer(cq)
+    if bq.get("dataset") == "edgar" and bq.get("month") not in ("", "annual"):
+        # the monthly unit names the month ("…, Jan 2000"): a change compares months, so "per month"
+        tag = f", {_base_label_of(bq)}"
+        L.legend.unit = L.legend.unit.replace(tag, " per month")
+        L.facts = [(k, v.replace(tag, " per month")) for k, v in L.facts]
+        L.tif_meta = {**L.tif_meta, "UNITS": L.legend.unit}
+    base, here = L.tif_meta["LAYER_A"], L.tif_meta["LAYER_B"]
+    gas, what, pct = L.tif_meta["GAS"], _CHANGE_MODES[q["chg_mode"]], q["chg_mode"] == "pct"
+    L.title = f"{L.title.split(' · ')[0]} · {gas} {what} from {_base_label_of(bq)}"
+    L.subtitle = f"{here}  vs  base {base}   [{L.legend.unit}]"
+    L.legend.title = f"{gas} · change from base" + (" (%)" if pct else "")
+    L.legend.note = f"Base: {base} · map: {here} · scale ±98th percentile of the change" + _filter_note(signed=True)
+    names = {"Total A": "Base total", "Total B": "Map total", "B − A": "Change", "Pearson r (A, B)": "Pearson r (base, map)"}
+    L.facts = [(names.get(k, k), v.replace("(A below 1% of its mean excluded)", "(base below 1% of its mean excluded)"))
+               for k, v in L.facts]
+    L.tif_meta = {**L.tif_meta, "VALUE": "(map − base) / base × 100" if pct else "map − base",
+                  "LAYER_A": f"base: {base}", "LAYER_B": here}
+    L.stem = L.stem.replace("_diff_", "_change_")
+    return L
+
+
+def _change_scale(layers: List[Layer], q: dict, region: bool) -> Legend:
+    """One symmetric diverging scale for every change map: ±98th percentile of |change| over all steps
+    (the cells drawn, so a region uses its own cells); the cells are recoloured with it."""
+    vals = np.array([v for L in layers for v, _ in L.cell_vals], dtype=float)
+    vals = np.abs(vals[np.isfinite(vals)])
+    lim = _quantile(np.sort(vals), 0.98) if vals.size else 1.0
+    lim = lim if lim > 0 else (float(vals.max()) if vals.size and vals.max() > 0 else 1.0)
+    shade = lambda c, f: _fade(c, FADE) if f else c          # noqa: E731
+    for L in layers:
+        L.cells = [c[:4] + (shade(diverging(v / lim), f),) for c, (v, f) in zip(L.cells, L.cell_vals)]
+    pct = q["chg_mode"] == "pct"
+    note = (f"Linear, symmetric · one scale for all {len(layers)} maps: ±98th percentile of |change| over every step"
+            + (" in the region" if region else "")
+            + (" · cells where the base is below 1% of its mean are left out" if pct else "") + _filter_note(signed=True))
+    first = layers[0].legend
+    return Legend(title=first.title, unit=first.unit, kind="diverging", lo=-lim, hi=lim,
+                  ticks=[(0, f"≤ −{fmt(lim)}"), (0.25, f"−{fmt(lim / 2)}"), (0.5, "0"), (0.75, f"+{fmt(lim / 2)}"), (1, f"≥ +{fmt(lim)}")],
+                  swatches=first.swatches, note=note)
+
+
+def series_layers(q: dict, steps: List[Tuple[dict, str]], region: bool) -> Tuple[List[Layer], Optional[Legend]]:
+    """The layer of every step (clipped to the region when asked) and, for a change map or a region,
+    the one legend they share (None: the dataset's own fixed scale is already the same for every step)."""
+    chg = change_on(q)
+    layers = []
+    for sq, _label in steps:
+        L = _change_layer(sq, q) if chg else build_layer(sq)
+        layers.append(clip_to_region(L, q) if region else L)
+    if chg:
+        return layers, _change_scale(layers, q, region)
+    return layers, (_shared_scale(layers) if region else None)
+
+
 def grid_layout_ok(rows: int, cols: int, n: int) -> bool:
     """Enough cells for every step, no single row or column (except for 2 steps), no empty row or column."""
     if n < 2 or rows < 1 or cols < 1:
@@ -1489,14 +1599,13 @@ def frame_jpeg(q: dict, index: int, region: bool) -> Tuple[bytes, str]:
     JPEG, with the map's palette and value range applied to every step. Ireland: the dataset's colour scale,
     already fixed over the years. A region: one scale fitted to its cells over every step (as the grid), so
     the colours of the frames compare directly."""
-    steps, _info = grid_steps(q)
+    steps, _info = series_steps(q)
     if not 0 <= index < len(steps):
         raise SelectionError("No such time step in this series.")
-    if not region:
+    if not region and not change_on(q):
         return jpeg(build_layer(steps[index][0]))
-    layers = [clip_to_region(build_layer(sq), q) for sq, _ in steps]
+    layers, shared = series_layers(q, steps, region)     # change map: one scale over every step
     layer = layers[index]
-    shared = _shared_scale(layers)
     if shared is not None:
         shared.title, shared.unit = layer.legend.title, layer.legend.unit
         layer.legend = shared
@@ -1507,22 +1616,16 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
     """A JPEG of one map per time step in a rows × cols grid, with one shared legend.
     No coordinate labels on the panels; each panel is titled with its time step.
     ``stats``: one more panel, after the last map, with a table of each map's statistics."""
-    steps, info = grid_steps(q)
+    steps, info = series_steps(q)
     n = len(steps)
     need = n + (1 if stats else 0)
     if not grid_layout_ok(rows, cols, need):
         raise SelectionError(f"{n} maps{' and the statistics table' if stats else ''}: choose rows × columns "
                              f"with at least {need} cells, at least 2 rows and 2 columns, and no empty row or column.")
-    layers, labels = [], []
-    for sq, label in steps:
-        L = build_layer(sq)
-        if region:
-            L = clip_to_region(L, q)
-        layers.append(L)
-        labels.append(label)
+    labels = [label for _, label in steps]
+    layers, legend = series_layers(q, steps, region)
     first = layers[0]
     table = [map_stats(L) for L in layers] if stats else None
-    legend = _shared_scale(layers) if region else None
     if legend is None:                     # Ireland: the dataset's fixed scale, already the same for every step
         legend = first.legend
         legend = Legend(title="", unit="", kind=legend.kind, lo=legend.lo, hi=legend.hi, stops=legend.stops,
@@ -1670,5 +1773,6 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
     img.resize((GRID_W, GRID_H), Image.LANCZOS).save(out, format="JPEG", quality=92, dpi=(300, 300), optimize=True)
     part = _region(q)[1] if region else ""
     stem = _slug(first.stem.split("_")[0], q.get("gas", ""), q.get("sector", "") or f"{q.get('model', '')}-{q.get('transport', '')}",
-                 q.get("estimate", ""), f"{labels[0]}-{labels[-1]}".replace(" ", ""), part, f"grid{rows}x{cols}")
+                 q.get("estimate", ""), f"{labels[0]}-{labels[-1]}".replace(" ", ""),
+                 f"{q['chg_mode']}-from-{info['base']}".replace(" ", "") if change_on(q) else "", part, f"grid{rows}x{cols}")
     return out.getvalue(), f"{stem}.jpg"
