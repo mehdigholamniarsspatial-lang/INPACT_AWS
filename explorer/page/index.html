@@ -3588,8 +3588,8 @@ a.ug-go.alt:hover{color:var(--navy)}
             </div>
             <div class="raster-group" id="edgarFields" data-dataset="edgar" hidden>
               <div class="raster-field">
-                <label for="edgarGas">Gas</label>
-                <select class="form-select form-select-sm" id="edgarGas" aria-label="Select greenhouse gas"></select>
+                <label for="edgarGas">Pollutant</label>
+                <select class="form-select form-select-sm" id="edgarGas" aria-label="Select greenhouse gas or air pollutant"></select>
               </div>
               <div class="raster-field">
                 <label for="edgarSector">Sector</label>
@@ -5305,7 +5305,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               <p>In <b>Step 2 &middot; Select the layer</b>, fill the drop-downs from left to right; each one unlocks the next, and the layer appears on the map as soon as the selection is complete. Tap a dataset to see its layers:</p>
               <div class="ug-chips" role="group" aria-label="Layers of each dataset">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Year</b> (2015, 2016 or 2019) &rarr; <b>Sector</b> (15 GNFR source sectors) &rarr; <b>Pollutant</b> (33 substances in seven groups)."><i class="bi bi-grid-3x3"></i>MapEIre layers</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Gas</b> (CO&#8322; fossil, CH&#8324;, N&#8322;O) &rarr; <b>Sector</b> (Power industry, Industrial combustion, Buildings, Transport, Fuel exploitation, Industrial processes, Agriculture, Waste) &rarr; <b>Year</b> (2000&ndash;2024) &rarr; <b>Period</b> (annual total or a single month)."><i class="bi bi-layers"></i>EDGAR layers</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Pollutant</b>: a greenhouse gas (CO&#8322; fossil, CH&#8324;, N&#8322;O) or an air pollutant (NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon) &rarr; <b>Sector</b> (Power industry, Industrial combustion, Buildings, Transport, Fuel exploitation, Industrial processes, Agriculture, Waste; for air pollutants also &ldquo;All&rdquo; of a sector and its detailed IPCC sub-sectors) &rarr; <b>Year</b> (greenhouse gases 2000&ndash;2024; air pollutants 1970&ndash;2022, only years with emissions in Ireland) &rarr; <b>Period</b> (annual total or a single month; air pollutants annual)."><i class="bi bi-layers"></i>EDGAR layers</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Inverse model</b> (ELRIS, InTEM or RHIME) &rarr; <b>Transport model</b> (FLEXPART or NAME) &rarr; <b>Gas</b> (CH&#8324; or N&#8322;O) &rarr; <b>Year</b> &rarr; <b>Estimate</b>: the <em>prior</em> (the starting emission map), the <em>posterior</em> (corrected by atmospheric observations) or their <em>difference</em>."><i class="bi bi-broadcast"></i>Inverse model layers</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a dataset above.</div>
@@ -7902,7 +7902,63 @@ document.getElementById("mapDataset")?.addEventListener("change", e => {
   document.dispatchEvent(new Event("maplayers:clear"));   // every dataset removes its layer
 });
 
-/* ------------- 4c. EDGAR gridded emissions (Gas/Sector/Year/Period) ------------- */
+/* ------------- 4c. EDGAR gridded emissions (Pollutant/Sector/Year/Period) -------------
+   Two families share the selector (/api/edgar/ tags every gas and sector with its family):
+   greenhouse gases (EDGAR_2025_GHG: 8 sectors, annual + monthly 2000–2024) and air pollutants
+   (EDGAR v8.1: detailed IPCC sectors grouped under the same 8 sector names, annual 1970–2022,
+   only layers and years with emissions in Ireland). Each family has its own 0.1° grid. */
+const EDGAR_UI = (() => {
+  const famOf = (M, gas) => M?.gases?.[gas]?.family || "ghg";
+  const isAP = (M, gas) => famOf(M, gas) === "ap";
+  const family = (M, gas) => M.families?.[famOf(M, gas)] || { grid: M.grid, years: M.years, source: M.source, monthly: true };
+  // <select> with <optgroup>s: groups = [[label, [[value, text, title?], ...]], ...]
+  function fillGrouped(select, groups, placeholder){
+    select.innerHTML = "";
+    if (placeholder){ const o = new Option(placeholder, ""); o.disabled = true; o.selected = true; select.appendChild(o); }
+    groups.forEach(([label, items]) => {
+      if (!items.length) return;
+      const og = document.createElement("optgroup"); og.label = label;
+      items.forEach(([v, t, title]) => { const o = new Option(t, v); if (title) o.title = title; og.appendChild(o); });
+      select.appendChild(og);
+    });
+  }
+  // Pollutant list: Greenhouse gases first, then the air-pollutant groups
+  const gasGroups = M => (M.gas_groups || [["Greenhouse gases", Object.keys(M.gases)]])
+    .map(([label, keys]) => [label, keys.filter(k => M.gases[k])
+      .map(k => [k, `${M.gases[k].formula} · ${M.gases[k].name}`, M.gases[k].note || ""])]);
+  // Sector list for a gas: greenhouse gases A–Z (as before); air pollutants grouped by sector,
+  // "All <group>" first, then the sub-sectors with their IPCC codes, only layers with emissions
+  function sectorGroups(M, gas){
+    if (!isAP(M, gas)) return [["Sectors", Object.entries(M.sectors).filter(([, s]) => s.family !== "ap")
+      .sort((a, b) => sectorAZ(a[1].name, b[1].name)).map(([k, s]) => [k, s.name, s.contents])]];
+    const groups = M.families.ap.groups || {};
+    return Object.entries(groups).sort((a, b) => sectorAZ(a[1], b[1])).map(([gk, gname]) => [gname,
+      Object.entries(M.sectors).filter(([k, s]) => s.family === "ap" && s.group === gk && M.layers[`${gas}|${k}`])
+        .sort((a, b) => (b[1].total - a[1].total) || a[1].order - b[1].order)
+        .map(([k, s]) => [k, s.total ? s.name : `${s.name} · ${s.ipcc}`, s.contents])]);
+  }
+  const hasSector = (M, gas, sector) => sectorGroups(M, gas).some(([, items]) => items.some(i => i[0] === sector));
+  // The same sector in the other family: greenhouse-gas sector <-> "All <group>" (or its only sub-sector)
+  function mapSector(M, gas, sector){
+    if (!sector || hasSector(M, gas, sector)) return sector;
+    const s = M.sectors[sector];
+    if (!s) return "";
+    const group = s.family === "ap" ? s.group : sector;
+    if (!isAP(M, gas)) return M.sectors[group] ? group : "";
+    const items = sectorGroups(M, gas).find(([, it]) => it.some(i => M.sectors[i[0]].group === group))?.[1] || [];
+    return items[0]?.[0] || "";
+  }
+  // Years with data: greenhouse gases every year; air pollutants only years with emissions in Ireland
+  const years = (M, gas, sector) => isAP(M, gas) ? (M.layers[`${gas}|${sector}`] || []) : family(M, gas).years;
+  // Keep the year if the layer has it, else the nearest one it has
+  function nearestYear(list, keep){
+    if (!list.length || !keep) return "";
+    if (list.includes(+keep)) return String(keep);
+    return String(list.reduce((b, y) => Math.abs(y - keep) < Math.abs(b - keep) ? y : b, list[0]));
+  }
+  return { famOf, isAP, family, fillGrouped, gasGroups, sectorGroups, hasSector, mapSector, years, nearestYear, cat: null };
+})();
+
 (function edgarOverlay(){
   const datasetSel = document.getElementById("mapDataset");
   const gasSel     = document.getElementById("edgarGas");
@@ -7914,19 +7970,23 @@ document.getElementById("mapDataset")?.addEventListener("change", e => {
   const opacityEl  = document.getElementById("rasterOpacity");
   if (!datasetSel || !gasSel) return;
 
-  let META = null;             // /api/edgar/ (data/EDGAR/edgar_metadata.json)
-  let cellLayer = null;        // L.featureGroup of 0.1° cell rectangles, built once
-  let rects = [];              // rectangle per valid cell, in META.grid.cells order
+  let META = null;             // /api/edgar/ (data/EDGAR/edgar_metadata.json + data/EDGAR_AP/edgar_ap_metadata.json)
+  const cellLayers = {}, rectsBy = {};   // per family: L.featureGroup of 0.1° cells and its rectangles, built once
+  let cellLayer = null;        // the family grid in use
+  let rects = [];              // rectangle per valid cell, in that family's grid.cells order
   let current = null;          // { sel, layer } currently drawn
   let colorbar = null, titleCard = null;
   let opacity = +opacityEl.value / 100;
   let reqToken = 0;
   const renderer = L.canvas({ padding: 0.3 });
   const { esc, fmtVal, rainbow, STOPS, fill } = GRID_UI;
+  const U = EDGAR_UI;
 
   const setStatus = (msg, warn) => { statusEl.textContent = msg || ""; statusEl.classList.toggle("warn", !!warn); };
   const gasInfo = g => META.gases[g];
   const sectorName = s => META.sectors[s].name;
+  const fam = sel => U.family(META, sel.gas);
+  const isAP = sel => U.isAP(META, sel.gas);
   const title = sel => `${gasInfo(sel.gas).formula} emissions from ${sectorName(sel.sector).toLowerCase()}`;
   const periodLabel = sel => sel.month === "annual" ? `${sel.year}, annual total` : `${META.months[sel.month - 1]} ${sel.year}`;
 
@@ -7936,10 +7996,35 @@ document.getElementById("mapDataset")?.addEventListener("change", e => {
     if (datasetSel.value === "edgar" && !META) loadCatalog();
   });
 
-  // ---- cascading selectors: Gas -> Sector -> Year -> Period ----
-  gasSel.addEventListener("change", () => { sectorSel.disabled = false; maybeLoad(); });
-  sectorSel.addEventListener("change", () => { yearSel.disabled = false; maybeLoad(); });
-  yearSel.addEventListener("change", () => { monthSel.disabled = false; maybeLoad(); });
+  // ---- cascading selectors: Pollutant -> Sector -> Year -> Period ----
+  // Each list follows the one before: the sectors of the pollutant's family, the years with data
+  // for that layer, and (air pollutants) the annual period only. Choices are kept where still valid.
+  function fillSectors(){
+    const gas = gasSel.value, keep = U.mapSector(META, gas, sectorSel.value);
+    U.fillGrouped(sectorSel, U.sectorGroups(META, gas), "Select sector");
+    if (keep) sectorSel.value = keep;
+    sectorSel.disabled = !gas;
+  }
+  function fillYears(){
+    const gas = gasSel.value, sector = sectorSel.value, keep = yearSel.value;
+    const list = sector ? U.years(META, gas, sector) : [];
+    fill(yearSel, list.slice().reverse().map(y => [String(y), String(y)]), "Select year");
+    const y = U.nearestYear(list, keep);
+    if (y) yearSel.value = y;
+    yearSel.disabled = !sector;
+  }
+  function fillMonths(){
+    const ap = U.isAP(META, gasSel.value), keep = monthSel.value || "annual";
+    fill(monthSel, ap ? [["annual", "Annual"]] : [["annual", "Annual"], ...META.months.map((m, i) => [String(i + 1), m])]);
+    monthSel.value = ap ? "annual" : keep;
+    const why = ap && yearSel.value ? "Air pollutants: annual totals only" : "";
+    if (why) monthSel.dataset.lockReason = why; else delete monthSel.dataset.lockReason;
+    monthSel.disabled = !yearSel.value || ap;
+    monthSel.title = ap ? "EDGAR v8.1 air pollutants are mapped as annual totals by detailed sector" : "";
+  }
+  gasSel.addEventListener("change", () => { fillSectors(); fillYears(); fillMonths(); maybeLoad(); });
+  sectorSel.addEventListener("change", () => { fillYears(); fillMonths(); maybeLoad(); });
+  yearSel.addEventListener("change", () => { fillMonths(); maybeLoad(); });
   monthSel.addEventListener("change", maybeLoad);
 
   function maybeLoad(){
@@ -7977,10 +8062,9 @@ document.getElementById("mapDataset")?.addEventListener("change", e => {
   }
 
   function resetSelectors(){
-    fill(gasSel, Object.entries(META.gases).map(([k, g]) => [k, `${g.formula} · ${g.name}`]), "Select gas");
-    fill(sectorSel, Object.entries(META.sectors)
-      .sort((a, b) => sectorAZ(a[1].name, b[1].name)).map(([k, s]) => [k, s.name]), "Select sector");
-    fill(yearSel, META.years.slice().reverse().map(y => [String(y), String(y)]), "Select year");
+    U.fillGrouped(gasSel, U.gasGroups(META), "Select pollutant");
+    fill(sectorSel, [], "Select sector");
+    fill(yearSel, [], "Select year");
     fill(monthSel, [["annual", "Annual"], ...META.months.map((m, i) => [String(i + 1), m])]);
     monthSel.value = "annual";
     gasSel.disabled = false;
@@ -7989,11 +8073,15 @@ document.getElementById("mapDataset")?.addEventListener("change", e => {
 
   // ---- grid ----
   // One rectangle per valid 0.1° cell (EPSG:4326 cell edges, drawn exactly
-  // on the Web-Mercator basemap). Built once and restyled per selection.
-  function buildCells(){
-    const g = META.grid;
-    cellLayer = L.featureGroup();
-    rects = g.cells.map((idx, i) => {
+  // on the Web-Mercator basemap). Built once per family and restyled per selection.
+  function useGrid(f){
+    if (!cellLayers[f]) buildCells(f);
+    cellLayer = cellLayers[f]; rects = rectsBy[f];
+  }
+  function buildCells(f){
+    const g = META.families?.[f]?.grid || META.grid;
+    const layerGroup = cellLayers[f] = L.featureGroup();
+    rectsBy[f] = g.cells.map((idx, i) => {
       const row = Math.floor(idx / g.cols), col = idx % g.cols;
       const north = g.north - row * g.res, west = g.west + col * g.res;
       const r = L.rectangle([[north - g.res, west], [north, west + g.res]],
@@ -8001,7 +8089,7 @@ document.getElementById("mapDataset")?.addEventListener("change", e => {
       r.cellIndex = i;
       r.centre = [north - g.res / 2, west + g.res / 2];
       r.bindTooltip(() => cellTooltip(r), { sticky: true, direction: "top", className: "edgar-tip" });
-      return r.addTo(cellLayer);
+      return r.addTo(layerGroup);
     });
   }
 
@@ -8053,12 +8141,12 @@ document.getElementById("mapDataset")?.addEventListener("change", e => {
     ctrl.onAdd = () => {
       const div = L.DomUtil.create("div", "raster-title");
       const gas = gasInfo(sel.gas), sec = META.sectors[sel.sector];
-      const annualTotal = META.national_totals[`${sel.gas}|${sel.sector}`][META.years.indexOf(+sel.year)];
+      const annualTotal = META.national_totals[`${sel.gas}|${sel.sector}`][fam(sel).years.indexOf(+sel.year)];
       const totalLine = sel.month === "annual"
         ? `National total: <b>${fmtVal(layer.total)}</b> t ${esc(gas.formula)}`
         : `${esc(META.months[sel.month - 1])} total: <b>${fmtVal(layer.total)}</b> t · year: <b>${fmtVal(annualTotal)}</b> t ${esc(gas.formula)}`;
       div.innerHTML = `
-        <div class="rt-kicker">EDGAR · ${esc(periodLabel(sel))}</div>
+        <div class="rt-kicker">EDGAR${isAP(sel) ? " air pollutants" : ""} · ${esc(periodLabel(sel))}</div>
         <div class="rt-name">${esc(title(sel))}</div>
         <div class="rt-sector"><span class="code">IPCC ${esc(sec.ipcc)} · </span>${esc(gas.name)}</div>
         <span class="unit-badge" title="Tonnes of gas per 0.1° × 0.1° grid cell">${esc(layer.unit)}</span>
@@ -8073,7 +8161,8 @@ document.getElementById("mapDataset")?.addEventListener("change", e => {
   }
 
   function buildColorbar(layer){
-    const src = META.source;
+    const f = current ? fam(current.sel) : U.family(META, ""), src = f.source || META.source;
+    const ap = current && isAP(current.sel);
     const s = layer.scale, R = GRID_UI.range, info = rangeInfo(), shown = R.note(info);
     const zeroOn = !R.isBg(0) && R.filter(info).lo === null;   // zero cells still drawn
     const ctrl = L.control({ position: "bottomleft" });
@@ -8091,7 +8180,7 @@ document.getElementById("mapDataset")?.addEventListener("change", e => {
           </div>
         </div>
         ${zeroOn ? '<div class="cb-zero"><i></i>0 (no emission assigned)</div>' : ""}
-        <div class="cb-note">Log scale, fixed over ${META.years[0]}–${META.years.at(-1)} · mass of gas, not CO₂-eq${
+        <div class="cb-note">Log scale, fixed over ${f.years[0]}–${f.years.at(-1)} · ${ap ? "tonnes of pollutant" : "mass of gas, not CO₂-eq"}${
           shown ? `<br>${esc(shown)}` : ""}</div>
         <div class="cb-source">Source: <a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.dataset)}</a>,
           ${esc(src.credit)} · ${esc(src.resolution)} · Boundary: ${esc(src.boundary)}</div>`;
@@ -8119,7 +8208,7 @@ document.getElementById("mapDataset")?.addEventListener("change", e => {
           setStatus(`${label}: EDGAR assigns no emission to any cell, so there is nothing to map.`, true);
           return;
         }
-        if (!cellLayer) buildCells();
+        useGrid(U.famOf(META, sel.gas));     // greenhouse gases and air pollutants have their own grids
         restyle();
         cellLayer.addTo(map);
         titleCard = buildTitleCard(sel, layer); titleCard.addTo(map);
@@ -8138,8 +8227,9 @@ document.getElementById("mapDataset")?.addEventListener("change", e => {
       .then(data => {
         if (!data.ok){ setStatus(data.detail || "EDGAR layers are not available.", true); return; }
         META = data;
+        U.cat = data;                        // for the time series and compare panels
         resetSelectors();
-        setStatus(`${META.source.dataset}: choose a gas, sector and year.`);
+        setStatus("EDGAR: choose a greenhouse gas or air pollutant, then a sector and year.");
       })
       .catch(() => setStatus("The list of EDGAR layers could not be loaded.", true));
   }
@@ -9313,11 +9403,16 @@ if (MAP_STANDALONE) (function mapWindow(){
       const prev = fields[i - 1]?.querySelector("label").textContent.trim().toLowerCase();
       const help = document.createElement("span");
       help.className = "ms-help"; help.id = sel.id + "Help";
-      help.innerHTML = '<i class="bi bi-lock" aria-hidden="true"></i>' + (prev ? `Select ${article(prev)} ${prev} first` : "Loading options&hellip;");
+      const lockText = prev ? `Select ${article(prev)} ${prev} first` : "Loading options&hellip;";
       f.appendChild(help);
       sel.setAttribute("aria-describedby", help.id);
-      const sync = () => { f.classList.toggle("is-locked", sel.disabled); syncSteps(); };
-      new MutationObserver(sync).observe(sel, { attributes: true, attributeFilter: ["disabled"], childList: true });
+      // A field locked for another reason says so (data-lock-reason, e.g. EDGAR air pollutants: annual only)
+      const sync = () => {
+        f.classList.toggle("is-locked", sel.disabled);
+        help.innerHTML = '<i class="bi bi-lock" aria-hidden="true"></i>' + (sel.dataset.lockReason ? GRID_UI.esc(sel.dataset.lockReason) : lockText);
+        syncSteps();
+      };
+      new MutationObserver(sync).observe(sel, { attributes: true, attributeFilter: ["disabled", "data-lock-reason"], childList: true });
       sel.addEventListener("change", syncSteps);
       sync();
     });
@@ -9701,7 +9796,12 @@ if (MAP_STANDALONE) (function mapWindow(){
       f.innerHTML = `<label for="cmpB_${key}">${text}</label><select class="form-select form-select-sm" id="cmpB_${key}"></select>`;
       fieldsB.appendChild(f);
       const s = f.querySelector("select");
-      s.addEventListener("change", () => { st.touched = true; if (ds() === "inverse") refreshYearsB(); schedule(); });
+      s.addEventListener("change", () => {
+        st.touched = true;
+        if (ds() === "inverse") refreshYearsB();
+        if (ds() === "edgar" && key === "sector") refreshEdgarYearsB();
+        schedule();
+      });
       return s;
     }
     function locked(text){
@@ -9723,11 +9823,12 @@ if (MAP_STANDALONE) (function mapWindow(){
         fill(B.sector, Object.entries(M.sectors).sort((a, b) => sectorAZ(a[1].name, b[1].name)).map(([k, s]) => [k, s.name]), "Select sector");
         B.parameter = locked("Pollutant");
       } else if (name === "edgar") {
-        B.gas = locked("Gas");
+        // Sector and year lists follow layer A's pollutant (filled in syncFromA)
+        B.gas = locked("Pollutant");
         B.sector = field("sector", "Sector");
-        fill(B.sector, Object.entries(M.sectors).sort((a, b) => sectorAZ(a[1].name, b[1].name)).map(([k, s]) => [k, s.name]), "Select sector");
+        fill(B.sector, [], "Select sector");
         B.year = field("year", "Year");
-        fill(B.year, M.years.slice().reverse().map(y => [String(y), String(y)]), "Select year");
+        fill(B.year, [], "Select year");
         B.month = field("month", "Period");
       } else {
         B.model = field("model", "Inverse model");
@@ -9741,6 +9842,15 @@ if (MAP_STANDALONE) (function mapWindow(){
         fill(B.estimate, [["posterior", "Posterior"], ["prior", "Prior"]]);
       }
       syncFromA();
+    }
+    // EDGAR layer B: the years with data for B's sector and A's pollutant (keep the year if it has it)
+    function refreshEdgarYearsB(){
+      const M = st.meta.edgar, a = selA();
+      if (!M || !B.year) return;
+      const list = B.sector.value ? EDGAR_UI.years(M, a.gas, B.sector.value) : [], keep = B.year.value;
+      fill(B.year, list.slice().reverse().map(y => [String(y), String(y)]), "Select year");
+      const y = EDGAR_UI.nearestYear(list, keep);
+      if (y) B.year.value = y;
     }
     function refreshYearsB(){
       const M = st.meta.inverse, a = selA();
@@ -9763,11 +9873,20 @@ if (MAP_STANDALONE) (function mapWindow(){
       }
       B.gas.textContent = a.gas ? `${M.gases[a.gas].formula} · ${M.gases[a.gas].name}` : "Choose layer A's gas first";
       if (name === "edgar") {
+        // Sectors of A's pollutant family (greenhouse gases or air pollutants), then their years
+        if (a.gas && B.sector.dataset.gas !== a.gas) {
+          const keepS = B.sector.value;
+          EDGAR_UI.fillGrouped(B.sector, EDGAR_UI.sectorGroups(M, a.gas), "Select sector");
+          const s = EDGAR_UI.mapSector(M, a.gas, keepS);
+          if (s) B.sector.value = s;
+          B.sector.dataset.gas = a.gas;
+          refreshEdgarYearsB();
+        }
         const annual = !a.month || a.month === "annual", keep = B.month.value;
         fill(B.month, annual ? [["annual", "Annual"]] : M.months.map((m, i) => [String(i + 1), m]));
         B.month.disabled = annual;
         if (!annual) B.month.value = keep && keep !== "annual" ? keep : a.month;
-        if (prefill) { B.sector.value = a.sector; B.year.value = a.year; if (!annual) B.month.value = a.month; }
+        if (prefill) { B.sector.value = a.sector; refreshEdgarYearsB(); B.year.value = a.year; if (!annual) B.month.value = a.month; }
       } else {
         if (prefill) { B.model.value = a.model; B.transport.value = a.transport; }
         refreshYearsB();
@@ -9822,7 +9941,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         geo = new Proxy({}, { get: (_, i) => MAPEIRE.cellBounds(+i) });
         totA = la.total; totB = lb.total; totUnit = p.unit_code ? `${p.unit_code} ${formula}` : formula;
       } else if (name === "edgar") {
-        const g = M.grid;
+        const g = EDGAR_UI.family(M, a.gas).grid;     // the pollutant family's grid
         av = la.values; bv = lb.values; inc = av.map(() => true);
         geo = g.cells.map(idx => {
           const n = g.north - Math.floor(idx / g.cols) * g.res, w = g.west + (idx % g.cols) * g.res;
@@ -10260,7 +10379,8 @@ if (MAP_STANDALONE) (function mapWindow(){
     const { esc, fmtVal } = GRID_UI;
     const COLOURS = ["#0E8C8A", "#E8A33D", "#16324F", "#B2182B", "#6A4C93", "#2166AC", "#7A8B2E", "#C2185B"];
     const GASES = { CH4: ["CH₄", "Methane"], N2O: ["N₂O", "Nitrous oxide"], CO2: ["CO₂", "Carbon dioxide"] };
-    const F = g => GASES[g]?.[0] || MAPEIRE.meta?.pollutants?.[g]?.formula || g;
+    const F = g => GASES[g]?.[0] || EDGAR_UI.cat?.gases?.[g]?.formula || MAPEIRE.meta?.pollutants?.[g]?.formula || g;
+    const edgarAP = () => ds() === "edgar" && EDGAR_UI.isAP(EDGAR_UI.cat, val("edgarGas"));   // annual only
     const DS_LABEL = { edgar: "EDGAR", inverse: "Inverse model", mapeire: "MapEIre" };
     const ESTIMATES = { prior: "Prior", posterior: "Posterior", difference: "Difference" };
     const GAS_SELECT = { edgar: "edgarGas", inverse: "invGas", mapeire: "rasterParam" };
@@ -10285,8 +10405,8 @@ if (MAP_STANDALONE) (function mapWindow(){
     function currentDef(){
       if (ds() === "edgar") {
         const gas = val("edgarGas"), sector = val("edgarSector");
-        if (!gas || !sector) return { missing: "Choose a gas and a sector above to add an EDGAR layer." };
-        return { dataset: "edgar", gas, sector, step: st.step };
+        if (!gas || !sector) return { missing: "Choose a pollutant and a sector above to add an EDGAR layer." };
+        return { dataset: "edgar", gas, sector, step: edgarAP() ? "annual" : st.step };
       }
       if (ds() === "inverse") {
         const model = val("invModel"), transport = val("invTransport"), gas = val("invGas"), e = val("invEstimate");
@@ -10662,7 +10782,9 @@ if (MAP_STANDALONE) (function mapWindow(){
     }
     function sourceText(vis){
       const s = [];
-      if (vis.some(l => l.def.dataset === "edgar")) s.push("EDGAR_2025_GHG (EC JRC / IEA)");
+      const edgarAPdef = l => l.def.dataset === "edgar" && EDGAR_UI.isAP(EDGAR_UI.cat, l.def.gas);
+      if (vis.some(l => l.def.dataset === "edgar" && !edgarAPdef(l))) s.push("EDGAR_2025_GHG (EC JRC / IEA)");
+      if (vis.some(edgarAPdef)) s.push("EDGAR v8.1 air pollutants (EC JRC)");
       if (vis.some(l => l.def.dataset === "inverse")) s.push("PARIS inverse models via ICOS Carbon Portal (doi:10.18160/GR1Q-6SK4)");
       if (vis.some(l => l.def.dataset === "mapeire")) s.push("MapEIre national gridded emissions (EPA Ireland / Aarhus University, EPA Research Report 317)");
       return `Source: ${s.join("; ")} · Ireland GHG Policy Impact Explorer`;
@@ -11514,7 +11636,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       const def = currentDef(), g = plotGas();
       defEl.innerHTML = def.missing ? esc(def.missing) : defHtml(def);
       defEl.classList.toggle("muted", !!def.missing);
-      stepBox.hidden = ds() !== "edgar";
+      stepBox.hidden = ds() !== "edgar" || edgarAP();
       const wrongGas = !def.missing && g && def.gas !== g;
       gasWarn.hidden = !wrongGas;
       if (wrongGas) {
@@ -13447,6 +13569,30 @@ const DATA = [
     citation: "European Commission, Joint Research Centre (JRC) & International Energy Agency (IEA) (2025). EDGAR Community GHG Database, release EDGAR_2025_GHG. https://edgar.jrc.ec.europa.eu/dataset_ghg2025",
     links: [["EDGAR GHG 2025 dataset", "https://edgar.jrc.ec.europa.eu/dataset_ghg2025"]],
     keywords: "edgar jrc iea emissions database global atmospheric research bottom-up gridmap 0.1 degree monthly annual fossil co2 methane nitrous oxide power industry buildings fuel exploitation npz geotiff wgs84 4326"
+  },
+  {
+    id: "edgar-ap", cat: "raster", type: "Gridded raster", icon: "bi-cloud-haze2",
+    title: "EDGAR gridded air pollutant emissions (EDGAR v8.1)",
+    provider: "European Commission Joint Research Centre (JRC)",
+    summary: "Bottom-up emissions of 9 air pollutants by detailed IPCC sector on a 0.1° grid, annual 1970–2022, clipped to the Republic of Ireland.",
+    about: [
+      "EDGAR v8.1 extends the Emissions Database for Global Atmospheric Research to the air pollutants: ozone precursors (CO, NOₓ, NMVOC), acidifying gases (NH₃, NOₓ, SO₂) and primary particulates (PM₁₀, PM₂.₅, black carbon, organic carbon). National emissions by detailed IPCC sector are spread over a 0.1° grid with spatial proxies.",
+      "The annual sector-specific gridmaps (182 pollutant × sector files, 1970–2022) were clipped to the Republic of Ireland. Layers with no emission anywhere in Ireland (7) and supersonic aviation were removed, and an “All” layer was added for every sector with several sub-sectors. In Spatial Mapping they are listed under the EDGAR dataset, after the greenhouse gases."
+    ],
+    period: [1970, 2022], frequency: "Annual totals (one band per year)", spatial: "Republic of Ireland (962 cells whose centre lies inside the county boundaries)", resolution: "0.1° × 0.1° (≈ 11 × 7 km)",
+    crs: "EPSG:4326 (WGS 84)", units: "t of pollutant per 0.1° cell per year",
+    gases: ["Air pollutants"],
+    format: "Multi-band GeoTIFF (float32, DEFLATE) → NumPy .npz grids for the web map", licence: "CC BY 4.0 (European Commission JRC)",
+    version: "EDGAR v8.1 Global Air Pollutant Emissions (v8.1_FT2022_AP, 2024; SO₂ shipping revised November 2024); downloaded 9–10 December 2026",
+    meta: [["Grid", "49 columns × 43 rows; extent 10.8°W–5.9°W, 51.3°N–55.6°N"], ["NoData", "NaN outside the Republic of Ireland; 0 = no emission allocated"], ["Pollutants", "NOₓ, SO₂, NH₃, CO, NMVOC, PM₂.₅, PM₁₀, BC, OC"], ["Sectors", "25 detailed IPCC sectors grouped as Agriculture, Buildings, Fuel exploitation, Industrial combustion, Industrial processes, Power industry, Transport, Waste"], ["Layers", "174 pollutant × sub-sector layers + 23 sector totals; only years with emissions are offered"]],
+    files: [["data/EDGAR_AP/<POLLUTANT>_<SECTOR>.npz", "197 compact annual grids (sub-sectors and sector totals)"], ["data/EDGAR_AP/edgar_ap_metadata.json", "Grid, pollutants, sectors, years with emissions, colour scales and national totals"], ["EDGAR_v81_AP/annual/Geotiff/*.tif", "182 source multi-band GeoTIFFs and _GeoTIFF_metadata.csv"]],
+    vars: [["POLLUTANT", "NOx, SO2, NH3, CO, NMVOC, PM25, PM10, BC, OC (tonnes of pollutant)"], ["SECTOR", "Detailed IPCC sector code (e.g. MNM, AGS, TRO) or ALL_<group>"], ["YEAR", "1970–2022"]],
+    sectors: ["Agriculture", "Buildings", "Fuel exploitation", "Industrial combustion", "Industrial processes", "Power industry", "Transport", "Waste"],
+    notes: ["The spatial pattern is modelled from proxies; do not read single cells as facility data.", "Offshore shipping and Northern Ireland lie outside the boundary and are not shown.", "Aviation climb/descent and cruise are mapped to the cells aircraft fly over, at altitude.", "OC is the mass of carbon; NOₓ is expressed as NO₂. Recent years are EDGAR fast-track estimates."],
+    usedIn: [["mapping", "Spatial Mapping — EDGAR layers (air pollutants) and time series"]],
+    citation: "Crippa, M. et al. (2024). EDGAR v8.1 Global Air Pollutant Emissions. European Commission, Joint Research Centre (JRC). https://edgar.jrc.ec.europa.eu/dataset_ap81",
+    links: [["EDGAR v8.1 air pollutants dataset", "https://edgar.jrc.ec.europa.eu/dataset_ap81"]],
+    keywords: "edgar jrc air pollutants v8.1 nox so2 nh3 ammonia co nmvoc pm2.5 pm10 black carbon organic carbon particulate matter ipcc sector manure soils road transport shipping aviation annual 1970 npz geotiff wgs84 4326"
   },
   {
     id: "paris-inverse", cat: "raster", type: "Gridded raster", icon: "bi-broadcast",

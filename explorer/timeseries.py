@@ -184,10 +184,12 @@ def _combine(block: np.ndarray, agg: str) -> list:
 
 
 def _edgar(q: dict) -> Optional[dict]:
-    meta = edgar.load_metadata()
-    gas, sector, step = q.get("gas"), q.get("sector"), q.get("step") or "annual"
-    if gas not in meta.get("gases", {}) or sector not in meta.get("sectors", {}) or step not in ("annual", "monthly"):
+    gas, sector, step = q.get("gas") or "", q.get("sector") or "", q.get("step") or "annual"
+    meta = edgar.meta_for(gas)              # greenhouse gas or air pollutant family
+    if not edgar.has_layer(gas, sector) or step not in ("annual", "monthly"):
         return None
+    if step == "monthly" and edgar.family_of(gas) != "ghg":
+        return None                         # air pollutants are annual only
     g = meta["grid"]
     cells = np.asarray(g["cells"])
     rows, cols = cells // g["cols"], cells % g["cols"]

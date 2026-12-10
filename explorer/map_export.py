@@ -274,7 +274,7 @@ def _edgar_layer(q: dict) -> Layer:
     data = edgar.layer(q.get("gas", ""), q.get("sector", ""), q.get("year", ""), q.get("month", ""))
     if data is None:
         raise SelectionError("Unknown EDGAR selection.")
-    meta = edgar.load_metadata()
+    meta = edgar.meta_for(q["gas"])          # greenhouse-gas or air-pollutant family
     gas, sector = meta["gases"][q["gas"]], meta["sectors"][q["sector"]]
     grid = meta["grid"]
     west, north, res, rows, cols = grid["west"], grid["north"], grid["res"], grid["rows"], grid["cols"]
@@ -304,7 +304,9 @@ def _edgar_layer(q: dict) -> Layer:
     legend = Legend(
         title=f"{gas['formula']} · {period}", unit=data["unit"], kind="log", lo=lo, hi=hi,
         ticks=_log_ticks(lo, hi), swatches=[] if hidden(0.0) else [(zero, "0 (no emission assigned)")],
-        note=f"Log scale, fixed over {years[0]}–{years[-1]} · mass of gas, not CO₂-eq" + _filter_note(),
+        note=f"Log scale, fixed over {years[0]}–{years[-1]} · "
+             + ("mass of gas, not CO₂-eq" if edgar.family_of(q["gas"]) == "ghg" else "tonnes of pollutant")
+             + _filter_note(),
     )
     return Layer(
         stem=_slug("EDGAR", q["gas"], q["sector"], q["year"], "annual" if annual else f"m{int(q['month']):02d}"),
@@ -556,7 +558,7 @@ def _compare_layer(q: dict) -> Layer:
         la, lb = edgar.layer(**sel_a), edgar.layer(**sel_b)
         if la is None or lb is None:
             raise SelectionError("Unknown EDGAR selection.")
-        meta = edgar.load_metadata()
+        meta = edgar.meta_for(sel_a["gas"])
         grid = meta["grid"]
         a, b = np.asarray(la["values"], float), np.asarray(lb["values"], float)
         include = np.ones(a.size, bool)
@@ -1174,12 +1176,14 @@ def grid_steps(q: dict) -> Tuple[List[Tuple[dict, str]], dict]:
         raise SelectionError("A difference (B − A) map has no time series grid; use Current Map.")
     ds = q.get("dataset", "")
     if ds == "edgar":
-        meta = edgar.load_metadata()
+        meta = edgar.meta_for(q.get("gas", ""))
         gas = meta.get("gases", {}).get(q.get("gas", ""))
-        if gas is None or q.get("sector", "") not in meta.get("sectors", {}):
+        if gas is None or not edgar.has_layer(q.get("gas", ""), q.get("sector", "")):
             raise SelectionError("Unknown EDGAR selection.")
         if q.get("month", "annual") in ("", "annual"):
-            steps = [({**q, "year": str(y), "month": "annual"}, str(y)) for y in meta["years"]]
+            # air pollutants: only the years with emissions in Ireland (as the page's Year list)
+            years = meta.get("layers", {}).get(f"{q['gas']}|{q['sector']}", meta["years"])
+            steps = [({**q, "year": str(y), "month": "annual"}, str(y)) for y in years]
             return steps, {"what": "annual maps", "legend": f"{gas['formula']} · annual totals"}
         year = q.get("year", "")
         steps = [({**q, "month": str(m)}, f"{_MONTHS[m - 1]} {year}") for m in range(1, 13)]
