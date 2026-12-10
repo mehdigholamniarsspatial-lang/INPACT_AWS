@@ -1179,7 +1179,7 @@ def jpeg(layer: Layer) -> Tuple[bytes, str]:
             " · ".join(([] if layer.clip_rings else ["Coastline: Natural Earth"])
                        + ([layer.clip_credit] if layer.clip_credit else [])
                        + (["Black line: the time series region"] if layer.clip_rings else []))
-            + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer · generated {date.today():%d %b %Y}"]
+            + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer (inpact-epa.ie) · generated {date.today():%d %b %Y}"]
     foot_lines = [ln for text in foot for ln in _wrap(d, text, foot_f, (W - 160) * s)]
     step = 25
     if len(foot_lines) > 3:
@@ -1615,7 +1615,7 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
                        + (["Black line: the time series region"] if region else []))
             + f" · {rows} × {cols} grid, one colour scale for all maps"
             + (" · last panel: statistics of each map" if table is not None else "")
-            + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer · generated {date.today():%d %b %Y}"]
+            + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer (inpact-epa.ie) · generated {date.today():%d %b %Y}"]
     foot_lines = [ln for text in foot for ln in _wrap(d, text, foot_f, P(1880))]
     step = 23
     if len(foot_lines) > 3:
