@@ -2305,6 +2305,8 @@ html.map-standalone.ms-compare .raster-bar > .cmp-col-head{display:flex}
 .cmp-card .k{font-size:.6rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
 .cmp-card .v{font-size:.92rem;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cmp-card .s{font-size:.64rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmp-card .s.cmp-rng{color:var(--navy,#16324F);font-weight:600}
+.cmp-card .s.cmp-rng.sig{color:#B2182B}
 .cmp-card.diff{border-color:rgba(14,140,138,.45);background:var(--teal-light)}
 .cmp-card .v.up{color:#B2182B}.cmp-card .v.down{color:#2166AC}
 .cmp-sec{margin-top:.85rem}
@@ -5389,7 +5391,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               <div class="ug-chips" role="group" aria-label="Layers of each dataset">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Year</b> (2015, 2016 or 2019) &rarr; <b>Sector</b> (15 GNFR source sectors) &rarr; <b>Pollutant</b> (33 substances in seven groups)."><i class="bi bi-grid-3x3"></i>MapEIre layers</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Pollutant</b>: a greenhouse gas (CO&#8322; fossil, CH&#8324;, N&#8322;O) or an air pollutant (NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon) &rarr; <b>Sector</b> (<b>All sectors</b>, the total over every sector, first; then Power industry, Industrial combustion, Buildings, Transport, Fuel exploitation, Industrial processes, Agriculture, Waste; for air pollutants also &ldquo;All&rdquo; of a sector and its detailed IPCC sub-sectors) &rarr; <b>Year</b> (greenhouse gases 2000&ndash;2024; air pollutants 1970&ndash;2022, only years with emissions in Ireland) &rarr; <b>Period</b> (annual total or a single month; for air pollutants, months 2000&ndash;2022 for the sector totals and All sectors, detailed sub-sectors annual)."><i class="bi bi-layers"></i>EDGAR layers</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Inverse model</b> (ELRIS, InTEM or RHIME) &rarr; <b>Transport model</b> (FLEXPART or NAME) &rarr; <b>Gas</b> (CH&#8324; or N&#8322;O) &rarr; <b>Year</b> &rarr; <b>Estimate</b>: under <em>Flux</em>, the <em>prior</em> (the starting emission map) or the <em>posterior</em> (corrected by atmospheric observations); under <em>Uncertainty</em>, one of the five uncertainty layers below."><i class="bi bi-broadcast"></i>Inverse model layers</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Inverse model</b> (ELRIS, InTEM or RHIME) &rarr; <b>Transport model</b> (FLEXPART or NAME) &rarr; <b>Gas</b> (CH&#8324; or N&#8322;O) &rarr; <b>Year</b> &rarr; <b>Estimate</b> (chosen last; nothing is drawn until it is): under <em>Flux</em>, the <em>prior</em> (the starting emission map) or the <em>posterior</em> (corrected by atmospheric observations); under <em>Uncertainty</em>, one of the five uncertainty layers below."><i class="bi bi-broadcast"></i>Inverse model layers</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a dataset above.</div>
               <div class="ug-note"><i class="bi bi-lightbulb"></i><span>The <b>Year</b> and <b>Period</b> chosen here only set the map. The time series always uses <b>every year</b> of the layer.</span></div>
@@ -5831,7 +5833,8 @@ a.ug-go.alt:hover{color:var(--navy)}
             <div class="ug-step-body" id="ugC5">
               <p>The <b>Comparison results</b> panel summarises the difference at a glance. Tap a block to see what it shows:</p>
               <div class="ug-chips" role="group" aria-label="Comparison results">
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Total A, Total B and their difference B &minus; A, in absolute terms and as a percentage of A. For the inverse model these are the modellers&rsquo; Ireland totals."><i class="bi bi-calculator"></i>Totals</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Total A, Total B and their difference B &minus; A, in absolute terms and as a percentage of A. For the inverse model these are the modellers&rsquo; Ireland totals, each with its 1&sigma; range (15.9th&ndash;84.1st percentiles), and B &minus; A says whether the two ranges overlap."><i class="bi bi-calculator"></i>Totals</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Inverse model only: the Ireland total of layer A&rsquo;s run and layer B&rsquo;s run over every year, with their 1&sigma; bands. The two years compared are large points with 1&sigma; error bars. Overlapping ranges mean the difference between the totals is within the uncertainty."><i class="bi bi-graph-up"></i>Ireland totals with 1&sigma; uncertainty</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Mean, median, standard deviation, minimum and maximum of the cell-by-cell difference (or % change)."><i class="bi bi-table"></i>Cell statistics</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="A histogram of the cell differences, coloured as on the map, with markers for zero, the mean and the median."><i class="bi bi-bar-chart"></i>Distribution</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="The share of cells that are lower in B, unchanged, or higher in B."><i class="bi bi-pie-chart"></i>Cells that changed</button>
@@ -8405,6 +8408,7 @@ const EDGAR_UI = (() => {
   const NOT_SIG = "#cfd5db";   // significant difference: Ireland cell whose prior is inside the posterior 1σ range
   function fillEstimates(){
     estimateSel.innerHTML = "";
+    estimateSel.appendChild(new Option("Select estimate", ""));
     EST_GROUPS.forEach(([label, items]) => {
       const g = document.createElement("optgroup"); g.label = label;
       items.forEach(([v, t]) => g.appendChild(new Option(t, v)));
@@ -8525,7 +8529,7 @@ const EDGAR_UI = (() => {
     fill(gasSel, Object.entries(META.gases).map(([k, g]) => [k, `${g.formula} · ${g.name}`]), "Select gas");
     fill(yearSel, [], "Select year");
     fillEstimates();
-    estimateSel.value = "posterior";
+    estimateSel.value = "";                    // chosen after the year: the last step of the layer
     modelSel.disabled = false;
     transportSel.disabled = gasSel.disabled = yearSel.disabled = estimateSel.disabled = true;
   }
@@ -10376,7 +10380,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     function compute(name, a, b, la, lb, mode = st.mode){
       const M = st.meta[name];
       const formula = name === "mapeire" ? M.pollutants[a.parameter].formula : M.gases[a.gas].formula;
-      let av, bv, inc, geo, totA, totB, totUnit, loA, hiA, loB, hiB;
+      let av, bv, inc, geo, totA, totB, totUnit, loA, hiA, loB, hiB, natRange = null;
       if (name === "mapeire") {
         // 1 km cells: both layers on one grid; a cell takes part where both have a value (inside both
         // clip buffers). Its box is computed only when asked for (tooltip, zoom), not for 200k cells.
@@ -10404,6 +10408,11 @@ if (MAP_STANDALONE) (function mapWindow(){
           return [[n - g.dlat, w], [n, w + g.dlon]];
         });
         totA = la[`total_${a.estimate}`]; totB = lb[`total_${b.estimate}`]; totUnit = `Gg ${formula} yr⁻¹`;
+        // The modellers' Ireland totals carry a 15.9th–84.1st percentile range (the cells' ranges cannot be summed)
+        const rng = (n, e) => n && Number.isFinite(n[`${e}_lo`]) ? [n[`${e}_lo`], n[`${e}_hi`]] : null;
+        natRange = { a: rng(la.national, a.estimate), b: rng(lb.national, b.estimate) };
+        // with the range, the total is the same national figure (it can differ by a few % from the sum of the cells)
+        if (natRange.a && natRange.b) { totA = la.national[a.estimate]; totB = lb.national[b.estimate]; }
       }
       const posA = av.filter((v, i) => inc[i] && v > 0);
       const thr = posA.length ? 0.01 * mean(posA) : Infinity;   // % change only where A is not ~0
@@ -10429,7 +10438,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       return {
         dataset: name, mode, selA: a, selB: b, labelA: label(a), labelB: label(b), formula,
         unit, valueUnit: mode === "pct" ? "%" : unit, cells, used, stats, lim,
-        totals: { a: totA, b: totB, unit: totUnit },
+        totals: { a: totA, b: totB, unit: totUnit, range: natRange?.a && natRange?.b ? natRange : null },
         share: { up, down, same: cells.length - up - down, n: cells.length },
         agree: cells.length > 2 ? {
           r: pearson(A, Bv), rho: pearson(ranks(A), ranks(Bv)),
@@ -10587,13 +10596,23 @@ if (MAP_STANDALONE) (function mapWindow(){
           `<li><button type="button" class="${cls}" data-cell="${c.i}" title="Zoom to this cell"><span>${where(c)}</span><b>${fs(c.v)}</b></button></li>`).join("")}</ul>`
         : '<p class="cmp-note">None</p>';
       resTitle.textContent = `${R.formula}: ${R.labelB} − ${R.labelA}`;
+      const tr = t.range, rTxt = r => `<div class="s cmp-rng" title="15.9th–84.1st percentiles (1σ equivalent) of the modellers' Ireland total">1σ ${fmtVal(r[0])} – ${fmtVal(r[1])}</div>`;
+      const overlap = tr && !(tr.b[0] > tr.a[1] || tr.b[1] < tr.a[0]);
       resBody.innerHTML = `
         <div class="cmp-cards">
-          <div class="cmp-card"><div class="k">Total A</div><div class="v">${fmtVal(t.a)}</div><div class="s" title="${esc(R.labelA)}">${esc(t.unit)}</div></div>
-          <div class="cmp-card"><div class="k">Total B</div><div class="v">${fmtVal(t.b)}</div><div class="s" title="${esc(R.labelB)}">${esc(t.unit)}</div></div>
+          <div class="cmp-card"><div class="k">Total A</div><div class="v">${fmtVal(t.a)}</div>${tr ? rTxt(tr.a) : ""}<div class="s" title="${esc(R.labelA)}">${esc(t.unit)}</div></div>
+          <div class="cmp-card"><div class="k">Total B</div><div class="v">${fmtVal(t.b)}</div>${tr ? rTxt(tr.b) : ""}<div class="s" title="${esc(R.labelB)}">${esc(t.unit)}</div></div>
           <div class="cmp-card diff"><div class="k">B − A</div><div class="v ${dt > 0 ? "up" : dt < 0 ? "down" : ""}">${signed(dt)}</div>
+            ${tr ? `<div class="s cmp-rng ${overlap ? "" : "sig"}" title="Do the 1σ ranges of the two Ireland totals overlap?">${overlap ? "Within the 1σ ranges" : "1σ ranges do not overlap"}</div>` : ""}
             <div class="s">${Number.isFinite(dtp) ? `${dtp > 0 ? "+" : ""}${dtp.toFixed(1)}%` : ""} ${esc(t.unit)}</div></div>
         </div>
+        ${tr ? `<section class="cmp-sec">
+          <h4 class="cmp-sec-h">Ireland totals with 1σ uncertainty</h4>
+          <div class="cmp-chart tall"><canvas id="cmpNat" role="img" aria-label="Ireland totals of layers A and B over the years, with their 1σ bands"></canvas></div>
+          <p class="cmp-note">Lines: the modellers' Ireland total of each run, every year; bands: its 15.9th–84.1st percentiles. The large points are the years compared. ${overlap
+            ? "The two ranges overlap: the difference between the totals is within the uncertainty."
+            : "The two ranges do not overlap: the difference between the totals is larger than the uncertainty."}</p>
+        </section>` : ""}
         <section class="cmp-sec">
           <h4 class="cmp-sec-h">Cell ${pct ? "% change" : "difference"} B − A <span style="text-transform:none;font-weight:600;color:var(--text-muted)">(${esc(vu)})</span></h4>
           <div class="cmp-kv">
@@ -10647,9 +10666,10 @@ if (MAP_STANDALONE) (function mapWindow(){
             <div><h4 class="cmp-sec-h">Largest decreases</h4>${topList(R.top.down, "down")}</div>
           </section>
           <button type="button" class="cmp-csv" id="cmpCsv"><i class="bi bi-filetype-csv"></i>Download statistics (CSV)</button>
-          <p class="cmp-note">Differences are B − A per grid cell${R.dataset === "inverse" ? ", inside both models' Ireland attribution areas" : ""}. Totals for the inverse model are the modellers' Ireland totals.</p>
+          <p class="cmp-note">Differences are B − A per grid cell${R.dataset === "inverse" ? ", inside both models' Ireland attribution areas" : ""}. Totals for the inverse model are the modellers' own Ireland totals, with their 15.9th–84.1st percentile ranges.</p>
         </div></div>`;
       histogram();
+      if (t.range) nationalChart();
       if (st.moreOpen) scatter();
       const moreBtn = document.getElementById("cmpMoreBtn"), more = document.getElementById("cmpMore");
       moreBtn.addEventListener("click", () => {
@@ -10715,6 +10735,69 @@ if (MAP_STANDALONE) (function mapWindow(){
         } }],
       }));
     }
+    // Ireland totals of A's and B's runs, every year, with their 15.9th–84.1st percentile bands
+    function nationalData(){
+      if (!st.natP) st.natP = fetch("/api/inverse/national/").then(r => r.json()).then(d => d.ok ? d : Promise.reject(new Error(d.detail)));
+      return st.natP;
+    }
+    function nationalChart(){
+      const R = st.result, canvas = document.getElementById("cmpNat");
+      const hexA = (h, a) => h + Math.round(a * 255).toString(16).padStart(2, "0");
+      nationalData().then(d => {
+        if (st.result !== R || !canvas.isConnected) return;
+        const sides = [["A", R.selA, "#2166AC"], ["B", R.selB, "#B2182B"]];
+        const same = R.selA.model === R.selB.model && R.selA.transport === R.selB.transport && R.selA.estimate === R.selB.estimate;
+        const datasets = [], years = [];
+        sides.forEach(([k, s, colour], j) => {
+          const run = d.runs[`${s.model}|${s.transport}|${s.gas}`];
+          if (!run || (same && j)) return;
+          const e = s.estimate, colr = same ? "#16324F" : colour;
+          years.push(...run.years);
+          const pts = key => run.years.map((x, i) => ({ x, y: run[key][i] }));
+          datasets.push({ data: pts(`${e}_lo`), borderWidth: 0, pointRadius: 0, fill: false, _band: true });
+          datasets.push({ data: pts(`${e}_hi`), borderWidth: 0, pointRadius: 0, fill: "-1", backgroundColor: hexA(colr, 0.16), _band: true });
+          datasets.push({ label: same ? `${s.model} ${s.transport} ${ESTIMATE_NAMES[e] || e}` : `${k}: ${s.model} ${s.transport} ${ESTIMATE_NAMES[e] || e}`,
+                          data: pts(e), borderColor: colr, backgroundColor: colr, borderWidth: 2, pointRadius: 2, tension: 0 });
+        });
+        // the compared years: large points with their 1σ error bar
+        const mark = sides.map(([k, s, colour]) => {
+          const run = d.runs[`${s.model}|${s.transport}|${s.gas}`], i = run ? run.years.indexOf(+s.year) : -1;
+          return i < 0 ? null : { k, x: +s.year, y: run[s.estimate][i], lo: run[`${s.estimate}_lo`][i], hi: run[`${s.estimate}_hi`][i], colour: same ? "#16324F" : colour };
+        }).filter(Boolean);
+        datasets.push({ label: "Years compared", data: mark, type: "scatter", pointRadius: 6, pointHoverRadius: 7,
+                        pointBackgroundColor: mark.map(m => m.colour), pointBorderColor: "#fff", pointBorderWidth: 1.5, order: -1 });
+        if (!years.length) return;
+        const xmin = Math.min(...years), xmax = Math.max(...years);
+        st.charts.push(new Chart(canvas, {
+          type: "line", data: { datasets },
+          options: {
+            animation: false, maintainAspectRatio: false, parsing: { xAxisKey: "x", yAxisKey: "y" },
+            plugins: {
+              legend: { labels: { filter: it => !datasets[it.datasetIndex]._band, boxWidth: 18, boxHeight: 3, font: { size: 9 } } },
+              tooltip: { filter: it => !datasets[it.datasetIndex]._band, callbacks: {
+                title: items => String(items[0].parsed.x),
+                label: it => { const r = it.raw; return r.k ? `${r.k} ${it.parsed.x}: ${fmtVal(r.y)} (1σ ${fmtVal(r.lo)} – ${fmtVal(r.hi)})` : `${it.dataset.label}: ${fmtVal(it.parsed.y)}`; } } },
+            },
+            scales: {
+              x: { type: "linear", min: xmin - 0.4, max: xmax + 0.4,
+                   afterBuildTicks: ax => { ax.ticks = Array.from({ length: xmax - xmin + 1 }, (_, i) => ({ value: xmin + i })); },
+                   ticks: { autoSkip: false, maxRotation: 0, callback: v => (xmax - xmin > 8 && v % 2) ? "" : String(v), font: { size: 9 } }, grid: { display: false } },
+              y: { title: { display: true, text: R.totals.unit, font: { size: 9 } }, ticks: { maxTicksLimit: 5, font: { size: 9 } } },
+            },
+          },
+          plugins: [{ id: "cmpErr", afterDatasetsDraw(chart){   // 1σ error bars of the compared years
+            const { ctx, scales: { x, y } } = chart;
+            mark.forEach(m => {
+              const px = x.getPixelForValue(m.x);
+              ctx.save(); ctx.strokeStyle = m.colour; ctx.lineWidth = 1.6;
+              ctx.beginPath(); ctx.moveTo(px, y.getPixelForValue(m.lo)); ctx.lineTo(px, y.getPixelForValue(m.hi));
+              [m.lo, m.hi].forEach(v => { const py = y.getPixelForValue(v); ctx.moveTo(px - 5, py); ctx.lineTo(px + 5, py); });
+              ctx.stroke(); ctx.restore();
+            });
+          } }],
+        }));
+      }).catch(() => { canvas.closest(".cmp-sec")?.remove(); });
+    }
     function scatter(){
       // At most ~6 000 points (MapEIre has ~136k cells): an even sample of the cells, plus the 50 largest |B − A|
       const R = st.result, step = Math.max(1, Math.ceil(R.cells.length / 6000));
@@ -10745,6 +10828,9 @@ if (MAP_STANDALONE) (function mapWindow(){
         ["Dataset", { edgar: "EDGAR", inverse: "PARIS inverse model", mapeire: "MapEIre (1 km)" }[R.dataset], ""], ["Layer A", R.labelA, ""], ["Layer B", R.labelB, ""],
         ["Gas", R.formula, ""], ["Difference", R.mode === "pct" ? "(B - A) / A x 100" : "B - A", R.valueUnit],
         ["Total A", R.totals.a, R.totals.unit], ["Total B", R.totals.b, R.totals.unit], ["Total B - A", R.totals.b - R.totals.a, R.totals.unit],
+        ...(R.totals.range ? [["Total A 15.9th percentile", R.totals.range.a[0], R.totals.unit], ["Total A 84.1st percentile", R.totals.range.a[1], R.totals.unit],
+                              ["Total B 15.9th percentile", R.totals.range.b[0], R.totals.unit], ["Total B 84.1st percentile", R.totals.range.b[1], R.totals.unit],
+                              ["Total 1-sigma ranges overlap", !(R.totals.range.b[0] > R.totals.range.a[1] || R.totals.range.b[1] < R.totals.range.a[0]) ? "yes" : "no", ""]] : []),
         ["Cells", s.n, ""], ["Cells left out", R.excluded, ""],
         ...["mean", "median", "sd", "min", "max", "q1", "q3", "iqr", "p5", "p95"].map(k => [k, s[k], R.valueUnit]),
         ["skewness", s.skew, ""],

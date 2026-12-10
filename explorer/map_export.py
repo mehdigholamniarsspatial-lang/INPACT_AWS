@@ -450,9 +450,12 @@ def _inverse_layer(q: dict) -> Layer:
                  + (" · 1σ = half the 15.9th–84.1st percentile range" if kind == "sigma" else "") + _filter_note(),
         )
     src = meta["source"]
-    diff = data["total_posterior"] - data["total_prior"]
-    what = ("total flux difference" if est == "difference"
-            else _ESTIMATES[est][0].lower() + _ESTIMATES[est][1:] if est in inverse.UNCERTAINTY_ESTIMATES
+    # The modellers' own Ireland totals (as the title card and the ranges); the sum of the cells otherwise
+    nat = data.get("national") or {}
+    tot_post = nat.get("posterior", data["total_posterior"])
+    tot_prior = nat.get("prior", data["total_prior"])
+    diff = tot_post - tot_prior
+    what = (_ESTIMATES[est][0].lower() + _ESTIMATES[est][1:] if est in inverse.UNCERTAINTY_ESTIMATES
             else f"total flux — {_ESTIMATES[est]}")
     return Layer(
         stem=_slug("PARIS", q["model"], q["transport"], q["gas"], q["year"], est),
@@ -462,12 +465,12 @@ def _inverse_layer(q: dict) -> Layer:
         source=f"{src['dataset']} · {src['credit']}" + _access(src),
         about=_about("inverse", src),
         facts=[
-            ("Ireland posterior", f"{data['total_posterior']:,.2f} Gg {gas['formula']} yr⁻¹"),
-            ("Ireland prior", f"{data['total_prior']:,.2f} Gg ({gas['prior']})"),
-            ("Difference", f"{diff:+,.2f} Gg ({diff / data['total_prior'] * 100:+.1f}%)"),
+            ("Ireland posterior", f"{tot_post:,.2f} Gg {gas['formula']} yr⁻¹"),
+            ("Ireland prior", f"{tot_prior:,.2f} Gg ({gas['prior']})"),
+            ("Difference", f"{diff:+,.2f} Gg ({diff / tot_prior * 100:+.1f}%)"),
             *([("Ireland total 1σ range", f"{nat['posterior_lo']:,.1f} – {nat['posterior_hi']:,.1f} Gg"),
                ("National constraint", f"{nat['urr']:.2f} (posterior / prior range, modellers' totals)")]
-              if (nat := data.get("national")) and nat.get("urr") is not None else []),
+              if nat.get("urr") is not None else []),
             ("Cell constraint", f"{data['urr']:.2f} (σ posterior / σ prior, Ireland cell average)"),
             ("Resolution", src["resolution"]),
         ],
