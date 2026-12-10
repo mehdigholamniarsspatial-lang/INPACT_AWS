@@ -3803,7 +3803,7 @@ a.ug-go.alt:hover{color:var(--navy)}
                 <!-- Change map (10 Dec 2026): the Time Series Grid and the Animation show each map's change from a
                      base year (or month): % change or the signed difference, map − base -->
                 <div class="ts-srcrow ts-chg" id="tsChgBox" hidden>
-                  <label class="ts-layout ts-statsbox" title="Show every map of the Time Series Grid and the Animation as its change from a base year (or month) instead of its values">
+                  <label class="ts-layout ts-statsbox" title="Show the graph, every map of the Time Series Grid and the Animation as the change from a base year (or month) instead of the values">
                     <input type="checkbox" id="tsChg">Change map</label>
                   <span class="ts-chg-opts" id="tsChgOpts" hidden>
                     <label class="ts-layout" title="The map every other time step is compared with">Base year
@@ -3815,7 +3815,7 @@ a.ug-go.alt:hover{color:var(--navy)}
                       <button type="button" role="radio" aria-checked="false" data-mode="diff" title="map − base, cell by cell, in the layer's unit: negative where the map is lower than the base">Difference</button>
                     </span>
                   </span>
-                  <span class="ts-srcrow-note" id="tsChgNote">for the Time Series Grid and the Animation</span>
+                  <span class="ts-srcrow-note" id="tsChgNote">for the graph, the Time Series Grid and the Animation</span>
                 </div>
                 <!-- "Include map" options: the map shown now, or one map per time step in a grid -->
                 <div class="ts-mapopts" id="tsMapOpts" hidden>
@@ -3874,7 +3874,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               </section>
 
               <section class="ts-card ts-x" id="tsStatsCard" aria-labelledby="tsStatsH" hidden>
-                <h4 class="ts-card-h" id="tsStatsH"><i class="bi bi-table"></i>Statistics <span class="ts-chip">original values</span></h4>
+                <h4 class="ts-card-h" id="tsStatsH"><i class="bi bi-table"></i>Statistics <span class="ts-chip" id="tsStatsChip">original values</span></h4>
                 <div class="ts-stats" id="tsStats"></div>
               </section>
             </div>
@@ -5527,7 +5527,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               </ol>
               <p>The details box of the image names the map series and the grid layout. When a region or county is set as the area, every map shows only that region&rsquo;s cells with its boundary.</p>
               <div class="ug-note"><i class="bi bi-film"></i><span>To show the maps <b>one after another</b> instead of side by side, use the <b>Animation</b> box under <em>Include map</em>: it plays the series on the base map and downloads it as an animated GIF with the same map, graph and details (topic 11).</span></div>
-              <div class="ug-note"><i class="bi bi-arrow-left-right"></i><span><b>Change map</b> (the row above the graph, under Map series): tick it to show every map of the <b>Time Series Grid</b> and the <b>Animation</b> as its change from a <b>base year</b> (and <b>base month</b> for a monthly series) instead of its values. Choose <b>% change</b> ((map &minus; base) / base &times; 100; cells where the base is below 1% of its mean are left out) or <b>Difference</b> (map &minus; base in the layer&rsquo;s unit, negative where the map is lower than the base). All maps share one blue&ndash;white&ndash;red scale centred on 0 (&plusmn;98th percentile of the change over every step); the base itself is left out of the series. Untick it to show the values again.</span></div>
+              <div class="ug-note"><i class="bi bi-arrow-left-right"></i><span><b>Change map</b> (the row above the graph, under Map series): tick it to show the <b>graph</b>, every map of the <b>Time Series Grid</b> and the <b>Animation</b> as the change from a <b>base year</b> (and <b>base month</b> for a monthly series) instead of its values. Choose <b>% change</b> ((map &minus; base) / base &times; 100; cells where the base is below 1% of its mean are left out) or <b>Difference</b> (map &minus; base in the layer&rsquo;s unit, negative where the map is lower than the base). All maps share one blue&ndash;white&ndash;red scale centred on 0 (&plusmn;98th percentile of the change over every step); the base itself is left out of the series. On the graph each line is its change from its own value at the base (a layer with no value there is left off, with a note in the layer list); the tooltip also gives the value, the statistics table shows the change, and the CSV adds change columns next to the values. Untick it to show the values again.</span></div>
               <div class="ug-actions">
                 <button type="button" class="ug-go" data-go="mapping"><i class="bi bi-box-arrow-up-right"></i>Try it in Spatial Mapping</button>
                 <label class="ug-done"><input type="checkbox">I&rsquo;ve got this</label>
@@ -10583,14 +10583,33 @@ if (MAP_STANDALONE) (function mapWindow(){
     }
 
     // ---- scaling: every ticked layer's min–max is mapped onto the first ticked layer ----
-    const visible = () => st.layers.filter(l => l.on && l.data);
+    // Change map on: every line is its change from its own value at the base time (% or map − base);
+    // a layer with no value at the base is left off the graph (it stays in the list, with a note)
+    const chgGraph = () => chgOn();
+    function chgBaseT(l){
+      const d = l.data, monthly = d.t.some(x => Math.abs(x % 1) > 1e-6);
+      return +chg.year + (monthly ? (+chg.month - 1) / 12 : 0);
+    }
+    function pd(l){
+      if (!l.data || !chgGraph()) return l.data;
+      const d = l.data, tb = chgBaseT(l), pct = chg.mode === "pct";
+      const j = d.t.findIndex(x => Math.abs(x - tb) < 0.01);
+      const base = j >= 0 ? d.values[j] : null;
+      if (base == null || !Number.isFinite(base) || (pct && Math.abs(base) < 1e-12)) return null;
+      const f = v => (v == null || !Number.isFinite(v)) ? null : pct ? (v - base) / Math.abs(base) * 100 : v - base;
+      return { ...d, values: d.values.map(f), lo: undefined, hi: undefined, base, baseLabel: d.labels[j] };
+    }
+    const pu = l => chgGraph() && chg.mode === "pct" ? "%" : l.unit;      // the unit of the plotted values
+    const chgNoBase = l => chgGraph() && l.on && l.data && !pd(l);
+    const chgGraphTxt = () => chgGraph() ? ` · ${chgText()}` : "";
+    const visible = () => st.layers.filter(l => l.on && l.data && pd(l));
     function computeScales(){
       const vis = visible(), ref = vis[0];
       st.layers.forEach(l => { l.tf = { a: 1, b: 0, ref: l === ref }; });
       if (!ref || !scaleEl.checked) return;
-      const r = finite(ref.data.values), rmin = Math.min(...r), rmax = Math.max(...r);
+      const r = finite(pd(ref).values), rmin = Math.min(...r), rmax = Math.max(...r);
       vis.slice(1).forEach(l => {
-        const v = finite(l.data.values);
+        const v = finite(pd(l).values);
         if (!v.length || !r.length) return;
         const vmin = Math.min(...v), vmax = Math.max(...v);
         if (vmax > vmin && rmax > rmin) { l.tf.a = (rmax - rmin) / (vmax - vmin); l.tf.b = rmin - l.tf.a * vmin; }
@@ -10672,9 +10691,9 @@ if (MAP_STANDALONE) (function mapWindow(){
     function chartConfig(exp){
       computeScales();
       const vis = visible(), datasets = [], xs = [], lineY = [];
-      const mixed = !scaling() && new Set(vis.map(l => l.unit)).size > 1;   // units go in the legend then
+      const mixed = !scaling() && new Set(vis.map(pu)).size > 1;   // units go in the legend then
       vis.forEach(l => {
-        const d = l.data, { a, b } = l.tf, tf = y => (y == null ? null : a * y + b), sc = isScaled(l);
+        const d = pd(l), { a, b } = l.tf, tf = y => (y == null ? null : a * y + b), sc = isScaled(l);
         xs.push(...d.t); lineY.push(...finite(d.values).map(tf));
         if (bandEl.checked && d.lo && d.hi && !sc) {          // 1σ range of a single inverse-model cell
           datasets.push({ data: d.t.map((x, j) => ({ x, y: tf(d.lo[j]) })), borderWidth: 0, pointRadius: 0, fill: false, _band: true, order: 2 });
@@ -10682,8 +10701,8 @@ if (MAP_STANDALONE) (function mapWindow(){
                           backgroundColor: hexA(l.colour, 0.15), _band: true, order: 2 });
         }
         datasets.push({
-          label: mixed ? `${l.short} [${l.unit}]` : legendLabel(l), _l: l, order: 1,
-          data: d.t.map((x, j) => ({ x, y: tf(d.values[j]), raw: d.values[j], label: d.labels[j] })),
+          label: mixed ? `${l.short} [${pu(l)}]` : legendLabel(l), _l: l, order: 1,
+          data: d.t.map((x, j) => ({ x, y: tf(d.values[j]), raw: d.values[j], orig: l.data.values[j], label: d.labels[j] })),
           borderColor: l.colour, backgroundColor: l.colour, borderWidth: exp ? 2.2 : 2, borderDash: sc ? [6, 3] : [],
           pointRadius: d.t.length > 60 ? 0 : (exp ? 2.8 : 2.4), pointHoverRadius: 4, tension: 0, clip: 6,
           // Only some years (MapEIre 2015, 2016, 2019): large sample markers; a gap of more than a year is
@@ -10701,7 +10720,9 @@ if (MAP_STANDALONE) (function mapWindow(){
         yr = { min: lo >= 0 ? Math.max(0, lo - pad) : lo - pad, max: hi + pad };
       }
       const ref = vis[0], fs = exp ? 11 : 9;
-      const yTitle = !ref ? "" : scaling() ? `${ref.unit} (scaled to ${ref.short})` : mixed ? "Value (units in the legend)" : ref.unit;
+      const chgT = !chgGraph() ? "" : chg.mode === "pct" ? `% change from ${chgBaseName()}` : `Difference from ${chgBaseName()}`;
+      const yTitle = !ref ? "" : scaling() ? `${chgT ? chgT + ", " : ""}${pu(ref)} (scaled to ${ref.short})` : mixed ? `${chgT || "Value"} (units in the legend)`
+        : chgT ? (chg.mode === "pct" ? chgT : `${chgT} (${ref.unit})`) : ref.unit;
       const grid = { color: "rgba(22,50,79,.07)" };
       return {
         type: "line",
@@ -10725,7 +10746,8 @@ if (MAP_STANDALONE) (function mapWindow(){
               callbacks: {
                 title: items => items[0]?.raw.label || "",
                 label: it => {
-                  const l = it.dataset._l, r = it.raw.raw;
+                  const l = it.dataset._l, r = it.raw.raw, sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtVal(Math.abs(v));
+                  if (chgGraph()) return `${l.short}: ${r == null ? "no data" : `${sg(r)} ${pu(l)} (value ${fmtVal(it.raw.orig)} ${l.unit})`}${isScaled(l) ? ` (plotted ${scaleTxt(l.tf)})` : ""}`;
                   return `${l.short}: ${r == null ? "no data" : `${fmtVal(r)} ${l.unit}`}${isScaled(l) ? ` (plotted ${scaleTxt(l.tf)})` : ""}`;
                 },
               },
@@ -10734,7 +10756,8 @@ if (MAP_STANDALONE) (function mapWindow(){
           scales: {
             x: { type: "linear", min: xmin, max: xmax, grid, title: { display: !!exp, text: "Year", font: { size: fs } },
                  ticks: { stepSize: step, callback: v => String(Math.round(v)), font: { size: fs }, color: "#4A5A6A" } },
-            y: { ...yr, grid, title: { display: true, text: yTitle, font: { size: fs } },
+            y: { ...yr, grid: chgGraph() ? { ...grid, color: c => c.tick.value === 0 ? "rgba(22,50,79,.45)" : grid.color } : grid,
+                 title: { display: true, text: yTitle, font: { size: fs } },
                  ticks: { font: { size: fs }, color: "#4A5A6A", callback: v => fmtVal(v), maxTicksLimit: 7 } },
           },
         },
@@ -10757,6 +10780,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       emptyEl.querySelector("b").textContent = !n ? "No layers in the plot yet"
         : !locReady() ? (st.where === "pixel" ? "Click a pixel on the map to update the plot"
                          : st.shape === "county" ? "Choose a county to update the plot" : "Draw a region on the map to update the plot")
+        : st.layers.some(chgNoBase) && !vis.length ? `No ticked layer has a value at the base ${chgBaseName()}: choose another base year`
         : st.layers.some(l => l.on) && !vis.length ? "Loading the time series…" : "No layer is ticked";
       if (vis.length) st.chart = new Chart($("tsChart"), chartConfig());
       else computeScales();
@@ -10790,6 +10814,7 @@ if (MAP_STANDALONE) (function mapWindow(){
           <span class="ts-sw" style="background:${sc ? `repeating-linear-gradient(90deg,${l.colour} 0 5px,transparent 5px 8px)` : l.colour}"></span>
           <span class="nm"><b>${esc(l.short)}</b><small>${esc(DS_LABEL[l.def.dataset])} · ${esc(aggText(l))} · ${esc(l.unit)}</small>
             ${l.error ? `<small class="warn"><i class="bi bi-exclamation-triangle"></i> ${esc(l.error)}</small>` : ""}
+            ${chgNoBase(l) ? `<small class="warn"><i class="bi bi-exclamation-triangle"></i> No value at the base ${esc(chgBaseName())}: not on the graph while Change map is on</small>` : ""}
             ${tags ? `<span class="ts-tags">${tags}</span>` : ""}</span>
           ${mapBtn}
           <button type="button" class="ts-rm" data-rm="${l.id}" title="Remove from the plot" aria-label="Remove ${esc(l.short)} from the plot"><i class="bi bi-trash3"></i></button>
@@ -10811,20 +10836,22 @@ if (MAP_STANDALONE) (function mapWindow(){
       const units = new Set(vis.map(l => l.unit));
       noteEl.textContent = !vis.length ? "" : [
         st.where === "pixel" ? "Values of the grid cell under the point; EDGAR (0.1°) and inverse-model (≈ 25 km) cells differ in size." : "",
-        scaling() ? "Dashed lines are scaled so their minimum–maximum matches the reference layer; the legend shows each scale, the tooltip, statistics and CSV give original values." : "",
+        scaling() ? `Dashed lines are scaled so their minimum–maximum matches the reference layer; the legend shows each scale, the tooltip, statistics and CSV give ${chgGraph() ? "unscaled" : "original"} values.` : "",
         !scaling() && units.size > 1 ? "The ticked layers have different units: switch on “Scale to first layer” to compare their shape." : "",
         vis.some(l => l.data.lo) && bandEl.checked ? "Shaded band: the inverse model's 1σ-equivalent range for the pixel." : "",
         mapTime() ? `Red dot: ${mapTime().label}, the time of the map shown.` : "",
+        chgGraph() ? `Change map: each line is its ${chg.mode === "pct" ? "% change" : "difference (value − base)"} from its own value at ${chgBaseName()}; the tooltip also gives the value.` : "",
       ].filter(Boolean).join(" ");
       drawMarks();
     }
 
     function renderStats(vis){
       statsCard.hidden = !vis.length;
+      $("tsStatsChip").textContent = chgGraph() ? (chg.mode === "pct" ? "% change from base" : "difference from base") : "original values";
       if (!vis.length) return;
       const pct = v => Number.isFinite(v) ? `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%` : "–";
       const rows = vis.map(l => {
-        const d = l.data, pts = d.t.map((x, j) => [x, d.values[j], d.labels[j]]).filter(p => p[1] != null && Number.isFinite(p[1]));
+        const d = pd(l), pts = d.t.map((x, j) => [x, d.values[j], d.labels[j]]).filter(p => p[1] != null && Number.isFinite(p[1]));
         if (pts.length < 2) return `<tr><td><b><span class="ts-sw" style="background:${l.colour}"></span>${esc(l.short)}</b></td><td colspan="3">Not enough values</td></tr>`;
         const ys = pts.map(p => p[1]), m = mean(ys), mx = mean(pts.map(p => p[0]));
         let sxy = 0, sxx = 0;
@@ -10832,6 +10859,15 @@ if (MAP_STANDALONE) (function mapWindow(){
         const slope = sxx ? sxy / sxx : 0, trend = m ? slope / m * 100 : NaN;
         const first = pts[0], last = pts.at(-1), change = first[1] ? (last[1] - first[1]) / Math.abs(first[1]) * 100 : NaN;
         const cls = v => v > 0 ? "up" : v < 0 ? "down" : "";
+        if (chgGraph()) {                       // changes: no % of a mean near zero; the slope and the last change
+          const u = pu(l), sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtVal(Math.abs(v));
+          return `<tr>
+          <td><b title="${esc(l.short)}"><span class="ts-sw" style="background:${l.colour}"></span>${esc(l.short)}</b></td>
+          <td>${sg(m)}<small>${sg(Math.min(...ys))} – ${sg(Math.max(...ys))}</small></td>
+          <td><span class="${cls(slope)}">${sg(slope)}</span><small>${chg.mode === "pct" ? "points" : "/yr"}</small></td>
+          <td><span class="${cls(last[1])}">${sg(last[1])}</span><small>${esc(last[2])}</small></td>
+        </tr>`;
+        }
         return `<tr>
           <td><b title="${esc(l.short)}"><span class="ts-sw" style="background:${l.colour}"></span>${esc(l.short)}</b></td>
           <td>${fmtVal(m)}<small>${fmtVal(Math.min(...ys))} – ${fmtVal(Math.max(...ys))}</small></td>
@@ -10839,7 +10875,10 @@ if (MAP_STANDALONE) (function mapWindow(){
           <td><span class="${cls(change)}">${pct(change)}</span><small>${esc(first[2])}–${esc(last[2])}</small></td>
         </tr>`;
       }).join("");
-      statsEl.innerHTML = `<table><thead><tr><th>Layer</th><th>Mean<br>(range)</th><th>Trend<br>per year</th><th>Change<br>first–last</th></tr></thead><tbody>${rows}</tbody></table>
+      statsEl.innerHTML = chgGraph()
+        ? `<table><thead><tr><th>Layer</th><th>Mean change<br>(range)</th><th>Trend<br>per year</th><th>Change at<br>last step</th></tr></thead><tbody>${rows}</tbody></table>
+        <p class="cmp-note">${chg.mode === "pct" ? "% change" : "Difference (value − base)"} from ${esc(chgBaseName())}; trend: least-squares slope of the change per year${chg.mode === "pct" ? " (percentage points)" : ", in the layer's unit"}.</p>`
+        : `<table><thead><tr><th>Layer</th><th>Mean<br>(range)</th><th>Trend<br>per year</th><th>Change<br>first–last</th></tr></thead><tbody>${rows}</tbody></table>
         <p class="cmp-note">Trend: least-squares slope as % of the mean per year. Units as in the layer list.</p>`;
     }
 
@@ -11032,7 +11071,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         .then(j => j.ok ? j.steps.map(x => x.year) : []).catch(() => []));
       return chg.raw.get(key);
     }
-    const chgOn = () => !!chg && chg.on && !chgEl.box.hidden && !!chg.year;
+    function chgOn(){ return !!chg && chg.on && !chgEl.box.hidden && !!chg.year; }   // (hoisted: the graph asks early)
     function chgParams(q){
       if (!chg || !chgOn() || cmp.result) return q;
       const monthly = q.get("dataset") === "edgar" && q.get("month") && q.get("month") !== "annual";
@@ -11041,6 +11080,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       ["rlo", "rhi", "rinv", "conf"].forEach(k => q.delete(k));   // the map's value range is for its values, not changes
       return q;
     }
+    const chgBaseName = () => `${chgEl.monthBox.hidden ? "" : `${MONTHS[+chg.month - 1]} `}${chg.year}`;
     const chgText = () => {
       const mon = chgEl.monthBox.hidden ? "" : `${MONTHS[+chg.month - 1]} `;
       return `${chg.mode === "pct" ? "% change" : "difference (map − base)"} from ${mon}${chg.year}`;
@@ -11066,13 +11106,13 @@ if (MAP_STANDALONE) (function mapWindow(){
         chgEl.month.value = chg.month;
         if (chg.on) chgChanged();
       }
-      chgEl.note.textContent = chg.on && chg.year ? `Grid and Animation: ${chgText()}` : "for the Time Series Grid and the Animation";
+      chgEl.note.textContent = chg.on && chg.year ? `Graph, grid and animation: ${chgText()}` : "for the graph, the Time Series Grid and the Animation";
     }
     function chgChanged(){
       chgSave();
-      chgEl.note.textContent = chg.on && chg.year ? `Grid and Animation: ${chgText()}` : "for the Time Series Grid and the Animation";
+      chgEl.note.textContent = chg.on && chg.year ? `Graph, grid and animation: ${chgText()}` : "for the graph, the Time Series Grid and the Animation";
       mapMode.stepsKey = "";                                 // the grid's steps (and layouts) change with the base
-      syncMapBox();
+      render();                                              // the graph shows the change too (render → syncMapBox)
     }
     chgEl.cb.addEventListener("change", () => { chg.on = chgEl.cb.checked; chgEl.opts.hidden = !chg.on; chgChanged(); });
     chgEl.year.addEventListener("change", () => { if (chgEl.year.value) { chg.year = chgEl.year.value; chgChanged(); } });
@@ -11235,8 +11275,9 @@ if (MAP_STANDALONE) (function mapWindow(){
       const card = mapCard();
       const mapTxt = card ? [".rt-kicker", ".rt-name", ".rt-sector"].map(s => card.querySelector(s)?.textContent.replace(/\s+/g, " ").trim())
                               .filter(Boolean).join(" · ") : "";
-      const units = [...new Set(vis.map(l => l.unit))].join("; ");
+      const units = [...new Set(vis.map(pu))].join("; ");
       const notes = [
+        chgGraph() ? `Change map: maps and lines show the ${chg.mode === "pct" ? "% change" : "difference (value − base)"} from ${chgBaseName()}.` : "",
         scaling() ? "Dashed lines are scaled to the reference layer (minimum–maximum)." : "",
         bandEl.checked && vis.some(l => l.data.lo && !isScaled(l)) ? "Shaded band: inverse-model 1σ-equivalent range of the pixel." : "",
         st.where === "pixel" ? "EDGAR (0.1°) and inverse-model (≈ 25 km) cells differ in size." : "",
@@ -11322,7 +11363,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         const chart = new Chart(cv, chartConfig({
           dpr, mapTime: !grid,                              // a grid shows every time: no single-time marker
           title: `${F(plotGas())} time series · ${titleEl.textContent.replace(" time series", "")}`,
-          subtitle: `${locationText()}${scaling() ? " · scaled to the reference layer" : ""}`,
+          subtitle: `${locationText()}${scaling() ? " · scaled to the reference layer" : ""}${chgGraphTxt()}`,
           source: "",
         }));
         const out = document.createElement("canvas");
@@ -11557,7 +11598,7 @@ if (MAP_STANDALONE) (function mapWindow(){
           const chart = new Chart(cv, chartConfig({
             dpr: 1, mapTime: true,
             title: `${F(plotGas())} time series · ${titleEl.textContent.replace(" time series", "")}`,
-            subtitle: `${locationText()}${scaling() ? " · scaled to the reference layer" : ""}`,
+            subtitle: `${locationText()}${scaling() ? " · scaled to the reference layer" : ""}${chgGraphTxt()}`,
             source: "",
           }));
           const out = document.createElement("canvas");
@@ -11616,7 +11657,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         const chart = new Chart(cv, chartConfig({
           dpr: dpi / 96,
           title: `${F(plotGas())} time series · ${titleEl.textContent.replace(" time series", "")}`,
-          subtitle: `${locationText()}${scaling() ? " · layers scaled to the reference layer (min–max)" : ""}`,
+          subtitle: `${locationText()}${scaling() ? " · layers scaled to the reference layer (min–max)" : ""}${chgGraphTxt()}`,
           source: sourceText(vis),
         }));
         const blob = await new Promise(r => cv.toBlob(r, "image/png"));
@@ -11634,11 +11675,15 @@ if (MAP_STANDALONE) (function mapWindow(){
       vis.forEach(l => l.data.t.forEach((x, j) => { if (!times.has(x)) times.set(x, l.data.labels[j]); }));
       const xs = [...times.keys()].sort((a, b) => a - b), q = v => `"${String(v).replace(/"/g, '""')}"`;
       const rows = [["Gas", F(plotGas())], ["Area", locationText()], [],
-        ["Time", ...vis.map(l => `${l.short} - ${aggText(l)} (${l.unit})`)],
+        ["Time", ...vis.map(l => `${l.short} - ${aggText(l)} (${l.unit})`),
+         ...(chgGraph() ? vis.filter(pd).map(l => `${l.short} - ${chg.mode === "pct" ? "% change" : "difference"} from ${pd(l).baseLabel} (${pu(l)})`) : [])],
         ...xs.map(x => [times.get(x), ...vis.map(l => {
           const j = l.data.t.indexOf(x);
           return j >= 0 && l.data.values[j] != null ? l.data.values[j] : "";
-        })])];
+        }), ...(chgGraph() ? vis.filter(pd).map(l => {
+          const j = l.data.t.indexOf(x), v = j >= 0 ? pd(l).values[j] : null;
+          return v != null ? v : "";
+        }) : [])])];
       const blob = new Blob(["﻿" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv" });
       const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `time_series_${plotGas()}_${fileArea()}.csv` });
       document.body.appendChild(a); a.click(); a.remove();
