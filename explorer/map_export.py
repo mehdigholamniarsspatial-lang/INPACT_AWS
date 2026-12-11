@@ -593,7 +593,8 @@ def _edgar_label(meta: dict, sel: dict) -> str:
 
 
 def _inverse_label(sel: dict) -> str:
-    return f"{sel['model']} {sel['transport']} {sel['estimate']} {sel['year']}"
+    est = _ESTIMATES.get(sel["estimate"], sel["estimate"])
+    return f"{sel['model']} {sel['transport']} {est} {sel['year']}"
 
 
 def _quantile(sorted_vals: np.ndarray, p: float) -> float:
@@ -669,23 +670,34 @@ def _compare_layer(q: dict) -> Layer:
         tif_rows, tif_cols, tif_geo = grid["rows"], grid["cols"], (grid["west"], grid["north"], grid["res"], grid["res"])
         flat_index = np.asarray(grid["cells"])
     elif ds == "inverse":
-        if sel_a["estimate"] not in ("prior", "posterior") or sel_b["estimate"] not in ("prior", "posterior"):
-            raise SelectionError("Compare prior or posterior estimates.")
+        ea, eb = sel_a["estimate"], sel_b["estimate"]
+        if ea not in _ESTIMATES or eb not in _ESTIMATES:
+            raise SelectionError("Unknown inverse model estimate.")
+        if (_EST_KIND[ea] in ("pct", "pctdiv")) != (_EST_KIND[eb] in ("pct", "pctdiv")):
+            raise SelectionError("Compare estimates in the same unit: two fluxes or 1σ layers, or two % layers.")
         la = inverse.layer(*(sel_a[k] for k in _INVERSE_KEYS[:4]))
         lb = inverse.layer(*(sel_b[k] for k in _INVERSE_KEYS[:4]))
         if la is None or lb is None:
             raise SelectionError("Unknown inverse model selection.")
+        for e, L in ((ea, la), (eb, lb)):
+            if inverse.ESTIMATES[e].get("ensemble") and "spread" not in L:
+                raise SelectionError("The model spread layers need the Ensemble (choose Inverse model: Ensemble).")
         meta = inverse.load_metadata()
         grid = meta["grid"]
         num = lambda v: np.array([np.nan if x is None else x for x in v], float)  # noqa: E731
-        a, b = num(la[sel_a["estimate"]]), num(lb[sel_b["estimate"]])
+        arrs = lambda L: {k: num(L[k]) for k in ("prior", "posterior", "prior_lo", "prior_hi",   # noqa: E731
+                                                  "posterior_lo", "posterior_hi", "spread") if k in L}
+        a, b = inverse.estimate_values(arrs(la), ea), inverse.estimate_values(arrs(lb), eb)
         fa, fb = np.asarray(la["country_fraction"], float), np.asarray(lb["country_fraction"], float)
         include = np.isfinite(a) & np.isfinite(b) & (fa > 0) & (fb > 0)
         geo = [(grid["west"] + (i % grid["cols"]) * grid["dlon"], grid["north"] - (i // grid["cols"]) * grid["dlat"],
                 grid["dlon"], grid["dlat"]) for i in range(a.size)]
-        tot_a, tot_b = la[f"total_{sel_a['estimate']}"], lb[f"total_{sel_b['estimate']}"]
         formula = meta["gases"][sel_a["gas"]]["formula"]
-        tot_unit, unit = f"Gg {formula} yr⁻¹", la["unit"]
+        unit = "%" if _EST_KIND[ea] in ("pct", "pctdiv") else la["unit"]
+        if ea in ("prior", "posterior") and eb in ("prior", "posterior"):
+            tot_a, tot_b, tot_unit = la[f"total_{ea}"], lb[f"total_{eb}"], f"Gg {formula} yr⁻¹"
+        else:                              # uncertainty layers: no Ireland total, the mean of the compared cells
+            tot_a, tot_b, tot_unit = float(np.mean(a[include])), float(np.mean(b[include])), f"{unit} (cell mean)"
         label_a, label_b = _inverse_label(sel_a), _inverse_label(sel_b)
         src = meta["source"]
         source = f"{src['dataset']} · {src['credit']}" + _access(src)
@@ -1940,7 +1952,13 @@ def _compare_pair(q: dict) -> Tuple[Layer, Layer, Layer]:
     qb = {"dataset": ds, **{k: q.get(f"b_{k}", "") for k in keys}}
     with use_palette(replace(_PALETTE.get(), rlo=None, rhi=None, rinv=False, conf=0.0)):   # A and B: every cell
         la, lb = build_layer(qa), build_layer(qb)
-    sc = _pair_scale(la, lb) or la.legend
+    sc = _pair_scale(la, lb)
+    if sc is None:
+        ga, gb = la.legend, lb.legend
+        if (ga.kind, ga.lo, ga.hi) != (gb.kind, gb.lo, gb.hi):   # two estimates on their own fixed scales
+            la.legend.title, lb.legend.title = "A · its own scale", "B · its own scale"
+            return la, lb, diff
+        sc = ga
     la.legend = lb.legend = Legend(title="A and B · one shared scale", unit=la.legend.unit, kind=sc.kind, lo=sc.lo,
                                    hi=sc.hi, stops=sc.stops, ticks=sc.ticks, swatches=sc.swatches, note=sc.note)
     return la, lb, diff
@@ -2023,6 +2041,7 @@ def compare_maps_jpeg(q: dict) -> Tuple[bytes, str]:
             d.rectangle([P(x0), P(y0), P(x1), P(y0 + bh)], outline=(120, 128, 138), width=max(1, round(u / 2)))
             tf = font(19)
             for t, label in lg.ticks:
+                label = re.sub(r"\s*\(.*?\)", "", label)          # "(range widened)": too long under a map
                 x = x0 + t * (x1 - x0)
                 d.line([P(x), P(y0 + bh), P(x), P(y0 + bh + 7)], fill=TEXT, width=max(1, round(u / 2)))
                 d.text((P(x), P(y0 + bh + 10)), label, font=tf, fill=TEXT,
@@ -2033,7 +2052,12 @@ def compare_maps_jpeg(q: dict) -> Tuple[bytes, str]:
             d.text((P(x0), P(y0 + bh + 40 + n_ * 22)), ln, font=font(17), fill=MUTED)
 
     yb = top + map_h + 70
-    hbar(la.legend, 20 + (col_w - fw) / 2, 20 + (col_w + gap) + (col_w + fw) / 2, yb)
+    if la.legend is lb.legend:                 # one bar across A and B
+        hbar(la.legend, 20 + (col_w - fw) / 2, 20 + (col_w + gap) + (col_w + fw) / 2, yb)
+    else:                                      # each map its own bar
+        for i, L in enumerate((la, lb)):
+            x0 = 20 + i * (col_w + gap) + (col_w - fw) / 2
+            hbar(L.legend, x0, x0 + fw, yb)
     x2 = 20 + 2 * (col_w + gap) + (col_w - fw) / 2
     hbar(Legend(title="% change (B − A) / A" if pct else "B − A", unit=ld.legend.unit, kind="diverging", lo=ld.legend.lo,
                 hi=ld.legend.hi, ticks=[t for t in ld.legend.ticks if t[0] in (0, 0.5, 1)],

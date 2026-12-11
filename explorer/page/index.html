@@ -8849,6 +8849,8 @@ const EDGAR_UI = (() => {
       })
       .catch(() => setStatus("The list of inverse model layers could not be loaded.", true));
   }
+  // The Estimate list and the per-cell values, for Compare's layer B (same list as layer A)
+  window.INV_EST = { groups: EST_GROUPS, ensGroup: ENS_GROUP, valueOf, isPct: isPctEst };
 })();
 
 
@@ -10386,8 +10388,10 @@ if (MAP_STANDALONE) (function mapWindow(){
         const period = sel.month === "annual" ? sel.year : `${M.months[sel.month - 1]} ${sel.year}`;
         return `${M.sectors[sel.sector].name}, ${period}`;
       }
-      return `${sel.model} ${sel.transport} ${ESTIMATE_NAMES[sel.estimate] || sel.estimate} ${sel.year}`;
+      return `${sel.model} ${sel.transport} ${estName(sel.estimate)} ${sel.year}`;
     }
+    const estName = e => ESTIMATE_NAMES[e] || st.meta.inverse?.estimates?.[e]?.name || e;
+    const FLUX_EST = e => e === "prior" || e === "posterior";
     function catalog(name){
       if (!st.metaP[name]) st.metaP[name] = (name === "mapeire" ? MAPEIRE.catalog() : fetch(`/api/${name}/`).then(r => r.json()))
         .then(m => (st.meta[name] = m));
@@ -10444,7 +10448,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         B.year = field("year", "Year");
         fill(B.year, [], "Select year");
         B.estimate = field("estimate", "Estimate");
-        fill(B.estimate, [["posterior", "Posterior"], ["prior", "Prior"]]);
+        fillEstimatesB();
       }
       syncFromA();
     }
@@ -10459,8 +10463,24 @@ if (MAP_STANDALONE) (function mapWindow(){
       const y = EDGAR_UI.nearestYear(list, keep);
       if (y) B.year.value = y;
     }
+    // Inverse model layer B: the same Estimate list as layer A (the Ensemble rows only for an Ensemble B)
+    function fillEstimatesB(){
+      if (!B.estimate) return;
+      const keep = B.estimate.value, ens = B.model?.value === "Ensemble";
+      B.estimate.innerHTML = "";
+      B.estimate.appendChild(new Option("Select estimate", ""));
+      const IE = window.INV_EST;
+      (ens ? [...IE.groups, IE.ensGroup] : IE.groups).forEach(([lbl, items]) => {
+        const g = document.createElement("optgroup"); g.label = lbl;
+        items.forEach(([v, t]) => g.appendChild(new Option(t, v)));
+        B.estimate.appendChild(g);
+      });
+      B.estimate.dataset.ens = String(ens);
+      if ([...B.estimate.options].some(o => o.value === keep)) B.estimate.value = keep;
+    }
     function refreshYearsB(){
       const M = st.meta.inverse, a = selA();
+      if (B.estimate && B.estimate.dataset.ens !== String(B.model.value === "Ensemble")) fillEstimatesB();
       if (M && B.model.value && B.transport.dataset.model !== B.model.value) {     // the transports of B's model
         const keepT = B.transport.value;
         const avail = Object.keys(M.transports).filter(t => Object.keys(M.runs).some(k => k.startsWith(`${B.model.value}|${t}|`)));
@@ -10508,7 +10528,11 @@ if (MAP_STANDALONE) (function mapWindow(){
       } else {
         if (prefill) { B.model.value = a.model; refreshYearsB(); B.transport.value = a.transport; }
         refreshYearsB();
-        if (prefill) { B.year.value = a.year; B.estimate.value = a.estimate === "prior" ? "prior" : "posterior"; }
+        if (prefill) {
+          B.year.value = a.year;
+          fillEstimatesB();
+          B.estimate.value = [...B.estimate.options].some(o => o.value === a.estimate) ? a.estimate : "posterior";
+        }
       }
     }
 
@@ -10530,10 +10554,11 @@ if (MAP_STANDALONE) (function mapWindow(){
       if (!st.active) return;
       const name = ds(), a = selA(), b = selB();
       if (!complete(a)) { clearResult(); return setMsg("Complete layer A first; layer B then starts as a copy of it."); }
-      if (name === "inverse" && !["prior", "posterior"].includes(a.estimate)) {
-        clearResult(); return setMsg("Set layer A's Estimate to Prior or Posterior to compare.", true);
-      }
       if (!complete(b)) { clearResult(); return setMsg("Choose the remaining fields of layer B."); }
+      if (name === "inverse" && INV_EST.isPct(a.estimate) !== INV_EST.isPct(b.estimate)) {
+        clearResult();
+        return setMsg("Compare estimates in the same unit: two fluxes or 1σ layers, or two % layers (relative uncertainty, uncertainty reduction, model spread %).", true);
+      }
       const tok = ++st.token;
       setMsg("Loading both layers…");
       let la, lb;
@@ -10549,7 +10574,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     function compute(name, a, b, la, lb, mode = st.mode){
       const M = st.meta[name];
       const formula = name === "mapeire" ? M.pollutants[a.parameter].formula : M.gases[a.gas].formula;
-      let av, bv, inc, geo, totA, totB, totUnit, loA, hiA, loB, hiB, natRange = null;
+      let av, bv, inc, geo, totA, totB, totUnit, loA, hiA, loB, hiB, natRange = null, meanTotals = false;
       if (name === "mapeire") {
         // 1 km cells: both layers on one grid; a cell takes part where both have a value (inside both
         // clip buffers). Its box is computed only when asked for (tooltip, zoom), not for 200k cells.
@@ -10568,18 +10593,24 @@ if (MAP_STANDALONE) (function mapWindow(){
         });
         totA = la.total; totB = lb.total; totUnit = `t ${formula}`;
       } else {
-        const g = M.grid, num = v => (v == null ? NaN : v);
-        av = la[a.estimate].map(num); bv = lb[b.estimate].map(num);
-        loA = la[`${a.estimate}_lo`]; hiA = la[`${a.estimate}_hi`]; loB = lb[`${b.estimate}_lo`]; hiB = lb[`${b.estimate}_hi`];
+        // Every estimate of layer A's list: the fluxes, their 1σ and % uncertainty layers, the ensemble spread
+        const g = M.grid, flux = FLUX_EST(a.estimate) && FLUX_EST(b.estimate);
+        av = la.prior.map((_, i) => INV_EST.valueOf(la, a.estimate, i)); bv = lb.prior.map((_, i) => INV_EST.valueOf(lb, b.estimate, i));
+        if (flux) { loA = la[`${a.estimate}_lo`]; hiA = la[`${a.estimate}_hi`]; loB = lb[`${b.estimate}_lo`]; hiB = lb[`${b.estimate}_hi`]; }
         inc = av.map((v, i) => Number.isFinite(v) && Number.isFinite(bv[i]) && la.country_fraction[i] > 0 && lb.country_fraction[i] > 0);
         geo = av.map((_, i) => {
           const n = g.north - Math.floor(i / g.cols) * g.dlat, w = g.west + (i % g.cols) * g.dlon;
           return [[n - g.dlat, w], [n, w + g.dlon]];
         });
-        totA = la[`total_${a.estimate}`]; totB = lb[`total_${b.estimate}`]; totUnit = `Gg ${formula} yr⁻¹`;
+        if (flux) { totA = la[`total_${a.estimate}`]; totB = lb[`total_${b.estimate}`]; totUnit = `Gg ${formula} yr⁻¹`; }
+        else {                                    // uncertainty layers: no Ireland total, the mean of the compared cells
+          const ia = av.filter((v, i) => inc[i]), ib = bv.filter((v, i) => inc[i]);
+          totA = ia.length ? mean(ia) : NaN; totB = ib.length ? mean(ib) : NaN;
+          totUnit = INV_EST.isPct(a.estimate) ? "%" : la.unit; meanTotals = true;
+        }
         // The modellers' Ireland totals carry a 15.9th–84.1st percentile range (the cells' ranges cannot be summed)
         const rng = (n, e) => n && Number.isFinite(n[`${e}_lo`]) ? [n[`${e}_lo`], n[`${e}_hi`]] : null;
-        natRange = { a: rng(la.national, a.estimate), b: rng(lb.national, b.estimate) };
+        natRange = meanTotals ? { a: null, b: null } : { a: rng(la.national, a.estimate), b: rng(lb.national, b.estimate) };
         // with the range, the total is the same national figure (it can differ by a few % from the sum of the cells)
         if (natRange.a && natRange.b) { totA = la.national[a.estimate]; totB = lb.national[b.estimate]; }
       }
@@ -10598,7 +10629,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       const lim = quantile(absSorted, 0.98) || absSorted.at(-1) || 1;
       let scale = 0;                         // a loop, not Math.max(...): MapEIre has ~136k cells
       for (const c of cells) scale = Math.max(scale, Math.abs(c.a), Math.abs(c.b));
-      const unit = name === "mapeire" ? (la.unit || "unit not stated") : la.unit;
+      const unit = name === "mapeire" ? (la.unit || "unit not stated") : name === "inverse" && INV_EST.isPct(a.estimate) ? "%" : la.unit;
       const eps = scale * 1e-9;
       const up = cells.filter(c => c.d > eps).length, down = cells.filter(c => c.d < -eps).length;
       const A = cells.map(c => c.a), Bv = cells.map(c => c.b), D = cells.map(c => c.d);
@@ -10607,7 +10638,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       return {
         dataset: name, mode, selA: a, selB: b, labelA: label(a), labelB: label(b), formula,
         unit, valueUnit: mode === "pct" ? "%" : unit, cells, used, stats, lim,
-        totals: { a: totA, b: totB, unit: totUnit, range: natRange?.a && natRange?.b ? natRange : null },
+        totals: { a: totA, b: totB, unit: totUnit, range: natRange?.a && natRange?.b ? natRange : null, mean: meanTotals },
         share: { up, down, same: cells.length - up - down, n: cells.length },
         agree: cells.length > 2 ? {
           r: pearson(A, Bv), rho: pearson(ranks(A), ranks(Bv)),
@@ -10770,8 +10801,8 @@ if (MAP_STANDALONE) (function mapWindow(){
       const overlap = tr && !(tr.b[0] > tr.a[1] || tr.b[1] < tr.a[0]);
       resBody.innerHTML = `
         <div class="cmp-cards">
-          <div class="cmp-card"><div class="k">Total A</div><div class="v">${fmtVal(t.a)}</div>${tr ? rTxt(tr.a) : ""}<div class="s" title="${esc(R.labelA)}">${esc(t.unit)}</div></div>
-          <div class="cmp-card"><div class="k">Total B</div><div class="v">${fmtVal(t.b)}</div>${tr ? rTxt(tr.b) : ""}<div class="s" title="${esc(R.labelB)}">${esc(t.unit)}</div></div>
+          <div class="cmp-card"><div class="k">${t.mean ? "Cell mean A" : "Total A"}</div><div class="v">${fmtVal(t.a)}</div>${tr ? rTxt(tr.a) : ""}<div class="s" title="${esc(R.labelA)}">${esc(t.unit)}</div></div>
+          <div class="cmp-card"><div class="k">${t.mean ? "Cell mean B" : "Total B"}</div><div class="v">${fmtVal(t.b)}</div>${tr ? rTxt(tr.b) : ""}<div class="s" title="${esc(R.labelB)}">${esc(t.unit)}</div></div>
           <div class="cmp-card diff"><div class="k">B − A</div><div class="v ${dt > 0 ? "up" : dt < 0 ? "down" : ""}">${signed(dt)}</div>
             ${tr ? `<div class="s cmp-rng ${overlap ? "" : "sig"}" title="Do the 1σ ranges of the two Ireland totals overlap?">${overlap ? "Within the 1σ ranges" : "1σ ranges do not overlap"}</div>` : ""}
             <div class="s">${Number.isFinite(dtp) ? `${dtp > 0 ? "+" : ""}${dtp.toFixed(1)}%` : ""} ${esc(t.unit)}</div></div>
@@ -10836,7 +10867,7 @@ if (MAP_STANDALONE) (function mapWindow(){
             <div><h4 class="cmp-sec-h">Largest decreases</h4>${topList(R.top.down, "down")}</div>
           </section>
           <button type="button" class="cmp-csv" id="cmpCsv"><i class="bi bi-filetype-csv"></i>Download statistics (CSV)</button>
-          <p class="cmp-note">Differences are B − A per grid cell${R.dataset === "inverse" ? ", inside both models' Ireland attribution areas" : ""}. Totals for the inverse model are the modellers' own Ireland totals, with their 15.9th–84.1st percentile ranges.</p>
+          <p class="cmp-note">Differences are B − A per grid cell${R.dataset === "inverse" ? ", inside both models' Ireland attribution areas" : ""}.${R.totals.mean ? " Uncertainty layers have no Ireland total: the cards show the mean of the compared cells." : " Totals for the inverse model are the modellers' own Ireland totals, with their 15.9th–84.1st percentile ranges."}</p>
         </div></div>`;
       histogram();
       syncFig();
@@ -11014,7 +11045,8 @@ if (MAP_STANDALONE) (function mapWindow(){
       const rows = [["Statistic", "Value", "Unit"],
         ["Dataset", { edgar: "EDGAR", inverse: "PARIS inverse model", mapeire: "MapEIre (1 km)" }[R.dataset], ""], ["Layer A", R.labelA, ""], ["Layer B", R.labelB, ""],
         ["Gas", R.formula, ""], ["Difference", R.mode === "pct" ? "(B - A) / A x 100" : "B - A", R.valueUnit],
-        ["Total A", R.totals.a, R.totals.unit], ["Total B", R.totals.b, R.totals.unit], ["Total B - A", R.totals.b - R.totals.a, R.totals.unit],
+        ...(() => { const T = R.totals.mean ? "Cell mean" : "Total";
+                    return [[`${T} A`, R.totals.a, R.totals.unit], [`${T} B`, R.totals.b, R.totals.unit], [`${T} B - A`, R.totals.b - R.totals.a, R.totals.unit]]; })(),
         ...(R.totals.range ? [["Total A 15.9th percentile", R.totals.range.a[0], R.totals.unit], ["Total A 84.1st percentile", R.totals.range.a[1], R.totals.unit],
                               ["Total B 15.9th percentile", R.totals.range.b[0], R.totals.unit], ["Total B 84.1st percentile", R.totals.range.b[1], R.totals.unit],
                               ["Total 1-sigma ranges overlap", !(R.totals.range.b[0] > R.totals.range.a[1] || R.totals.range.b[1] < R.totals.range.a[0]) ? "yes" : "no", ""]] : []),
@@ -11233,9 +11265,9 @@ if (MAP_STANDALONE) (function mapWindow(){
         const up = "#B2182B", dn = "#2166AC", sgnCol = v => v > 0 ? up : v < 0 ? dn : null;
         const fmtSigned = (v, u) => Number.isFinite(v) ? `${signed(v)}${u ? " " + u : ""}` : "–";
         const fmtPlain = (v, u) => Number.isFinite(v) ? `${fmtVal(v)}${u ? " " + u : ""}` : "–";
-        figBox(ctx, bx(0), Y_STAT, bw, STAT_H, "Ireland totals", [
-          ["Total A", fmtPlain(t.a, t.unit)],
-          ["Total B", fmtPlain(t.b, t.unit)],
+        figBox(ctx, bx(0), Y_STAT, bw, STAT_H, t.mean ? "Mean of the compared cells" : "Ireland totals", [
+          [t.mean ? "Mean A" : "Total A", fmtPlain(t.a, t.unit)],
+          [t.mean ? "Mean B" : "Total B", fmtPlain(t.b, t.unit)],
           ["Change B − A", fmtSigned(dt, t.unit), sgnCol(dt)],
           ["Relative change", Number.isFinite(dtp) ? `${dtp > 0 ? "+" : ""}${dtp.toFixed(2)}%` : "–", sgnCol(dt)],
           ...(tr ? [["A 1σ range (15.9–84.1 pct.)", `${fmtVal(tr.a[0])} – ${fmtVal(tr.a[1])}`],
@@ -11301,7 +11333,8 @@ if (MAP_STANDALONE) (function mapWindow(){
             + (pct ? "; % change = (B − A) / A × 100, leaving out cells where A is below 1% of its mean" : "")
             + ". Maps A and B share one log colour scale (1st–99.5th percentile of both); the B − A map uses a symmetric linear scale clipped at the 98th percentile of |B − A|."
             + " RMSD = √mean((B − A)²); normalised mean bias = Σ(B − A) / ΣA; the fit is ordinary least squares of B on A; Spearman ρ uses average ranks for ties."
-            + (R.dataset === "inverse" ? " Totals are the modellers' own Ireland totals with their 15.9th–84.1st percentile (1σ-equivalent) ranges." : "")],
+            + (R.dataset === "inverse" ? (t.mean ? " Uncertainty layers have no Ireland total: the first box gives the mean of the compared cells."
+                                                 : " Totals are the modellers' own Ireland totals with their 15.9th–84.1st percentile (1σ-equivalent) ranges.") : "")],
           ["Source", `${figSource(R)}. Coastline: Natural Earth.`],
           ["Produced", `INPACT Ireland Greenhouse Gas Policy Impact Explorer (inpact-epa.ie) · ${new Date().toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric" })} · ${dpi} dpi`],
         ];
