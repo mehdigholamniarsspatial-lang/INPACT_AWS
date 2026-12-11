@@ -1892,3 +1892,154 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
                  q.get("estimate", ""), f"{labels[0]}-{labels[-1]}".replace(" ", ""),
                  f"{q['chg_mode']}-from-{info['base']}".replace(" ", "") if change_on(q) else "", part, f"grid{rows}x{cols}")
     return out.getvalue(), f"{stem}.jpg"
+
+
+# ---------------------------------------------------------------------------
+# Compare figure: the maps of layer A, layer B (one shared colour scale) and B − A side by side.
+# The page draws its title, statistics, charts and notes around this strip (Compare tab, JPG button).
+# ---------------------------------------------------------------------------
+CMP_U = 2.8                        # output pixels per design unit (design strip 2000 × 960)
+
+
+def _pair_scale(la: Layer, lb: Layer) -> Optional[Legend]:
+    """One log colour scale for layers A and B: the 1st – 99.5th percentile of the positive cells of both
+    (a few near-zero or extreme cells do not flatten the colours); None when the layers are not log maps."""
+    if la.cell_kind != "log" or lb.cell_kind != "log":
+        return None
+    pos = np.array([v for L in (la, lb) for v, _ in L.cell_vals if v > 0 and math.isfinite(v)])
+    if not pos.size:
+        return None
+    lo, hi = float(np.quantile(pos, 0.01)), float(np.quantile(pos, 0.995))
+    if not hi > lo:
+        lo, hi = float(pos.min()) / 1.01, float(pos.max()) * 1.01
+    span = math.log10(hi) - math.log10(lo)
+    colour = lambda v: rainbow((math.log10(min(max(v, lo), hi)) - math.log10(lo)) / span) if v > 0 else ZERO_RGB   # noqa: E731
+    faded_any = False
+    for L in (la, lb):
+        L.cells = [c[:4] + (((_fade(colour(v), FADE) if f else colour(v)) if math.isfinite(v) else c[4]),)
+                   for c, (v, f) in zip(L.cells, L.cell_vals)]
+        faded_any = faded_any or any(f for _, f in L.cell_vals)
+    sw = []
+    if any(v == 0 for L in (la, lb) for v, _ in L.cell_vals):
+        sw.append((ZERO_RGB, "0: no emission assigned"))
+    if faded_any:
+        sw.append((_fade(rainbow(0.6), FADE), "faded: outside the Ireland attribution area"))
+    return Legend(title="", unit="", kind="log", lo=lo, hi=hi, ticks=_log_ticks(lo, hi), swatches=sw,
+                  note="Log scale, 1st – 99.5th percentile of the cells of both maps")
+
+
+def _compare_pair(q: dict) -> Tuple[Layer, Layer, Layer]:
+    """Layer A, layer B (both coloured on one scale) and the difference map B − A of a compare query."""
+    from dataclasses import replace
+    ds = q.get("dataset", "")
+    keys = {"edgar": _EDGAR_KEYS, "inverse": _INVERSE_KEYS, "mapeire": _MAPEIRE_KEYS}.get(ds)
+    if keys is None or q.get("compare") != "1":
+        raise SelectionError("Choose two layers to compare.")
+    diff = _compare_layer(q)                                  # (the slider's range applies to B − A, as on the map)
+    qa = {"dataset": ds, **{k: q.get(k, "") for k in keys}}
+    qb = {"dataset": ds, **{k: q.get(f"b_{k}", "") for k in keys}}
+    with use_palette(replace(_PALETTE.get(), rlo=None, rhi=None, rinv=False, conf=0.0)):   # A and B: every cell
+        la, lb = build_layer(qa), build_layer(qb)
+    sc = _pair_scale(la, lb) or la.legend
+    la.legend = lb.legend = Legend(title="A and B · one shared scale", unit=la.legend.unit, kind=sc.kind, lo=sc.lo,
+                                   hi=sc.hi, stops=sc.stops, ticks=sc.ticks, swatches=sc.swatches, note=sc.note)
+    return la, lb, diff
+
+
+def compare_maps_jpeg(q: dict) -> Tuple[bytes, str]:
+    """A strip of three maps: A | B | B − A, each titled, with a shared colour bar under A and B
+    and the diverging one under B − A. No title or footer: the page adds them."""
+    la, lb, ld = _compare_pair(q)
+    u = CMP_U
+    DW, DH = 2000, 960
+    img = Image.new("RGB", (round(DW * u), round(DH * u)), "white")
+    d = ImageDraw.Draw(img)
+    font = lambda size, bold=False: _font(max(1, round(size * u / SS)), bold)   # noqa: E731
+    P = lambda v: round(v * u)                                                 # noqa: E731
+    west, south, east, north = VIEW
+    (mx0, my0), (mx1, my1) = _merc(west, south), _merc(east, north)
+    gap, top, map_h = 34, 64, 700
+    col_w = (DW - 2 * 20 - 2 * gap) / 3
+    k = min(col_w / (mx1 - mx0), map_h / (my1 - my0))
+    fw, fh = (mx1 - mx0) * k, (my1 - my0) * k
+    coast = _outline()
+    pct = q.get("mode") == "pct"
+    panels = [("A", la, ld.tif_meta.get("LAYER_A", "")), ("B", lb, ld.tif_meta.get("LAYER_B", "")),
+              ("B − A", ld, "% change (B − A) / A" if pct else "Difference")]
+    tags = {"A": (22, 50, 79), "B": (14, 140, 138), "B − A": (90, 60, 140)}
+    lab_f, sub_f, tick_f = font(30, True), font(24), font(17)
+    for i, (tag, L, name) in enumerate(panels):
+        cx = 20 + i * (col_w + gap)
+        fl, ft = cx + (col_w - fw) / 2, top + (map_h - fh) / 2
+        pw, ph = max(1, P(fw)), max(1, P(fh))
+        panel = Image.new("RGB", (pw, ph), "white")
+        pd = ImageDraw.Draw(panel)
+
+        def pxy(lon: float, lat: float) -> Tuple[float, float]:
+            x, y = _merc(lon, lat)
+            return (x - mx0) * k * u, (my1 - y) * k * u
+
+        for w, so, e, nn, colour in L.cells:
+            (x0, y0), (x1, y1) = pxy(w, nn), pxy(e, so)
+            pd.rectangle([x0, y0, x1, y1], fill=colour)
+        for ring in coast:
+            pts = [pxy(lon, lat) for lon, lat in ring]
+            pd.line(pts + [pts[0]], fill=(34, 40, 49), width=max(1, round(u * 1.1)), joint="curve")
+        img.paste(panel, (P(fl), P(ft)))
+        d.rectangle([P(fl), P(ft), P(fl) + pw, P(ft) + ph], outline=(120, 128, 138), width=max(1, round(u)))
+        # Panel heading: a coloured tag and the layer's name
+        tw = d.textlength(tag, font=lab_f) / u + 22
+        d.rounded_rectangle([P(fl), P(8), P(fl + tw), P(48)], radius=P(7), fill=tags[tag])
+        d.text((P(fl + tw / 2), P(28)), tag, font=lab_f, fill=(255, 255, 255), anchor="mm")
+        while d.textlength(name, font=sub_f) > P(fw - tw - 14) and len(name) > 8:
+            name = name.rstrip("…")[:-1].rstrip() + "…"
+        d.text((P(fl + tw + 12), P(28)), name, font=sub_f, fill=TEXT, anchor="lm")
+        # Graticule ticks along the bottom and the left side
+        for lon in _graticule(west, east):
+            x = P(fl) + pxy(lon, south)[0]
+            d.line([x, P(ft) + ph, x, P(ft) + ph + P(6)], fill=TEXT, width=max(1, round(u / 2)))
+            d.text((x, P(ft) + ph + P(9)), _deg(lon, "E", "W"), font=tick_f, fill=MUTED, anchor="mt")
+        for lat in _graticule(south, north):
+            y = P(ft) + pxy(west, lat)[1]
+            d.line([P(fl) - P(6), y, P(fl), y], fill=TEXT, width=max(1, round(u / 2)))
+            d.text((P(fl) - P(9), y), _deg(lat, "N", "S"), font=tick_f, fill=MUTED, anchor="rm")
+
+    def hbar(lg: Legend, x0: float, x1: float, y0: float) -> None:
+        """A horizontal colour bar from x0 to x1 (design units), its title above and its notes below."""
+        bh, n = 30, P(x1 - x0)
+        if lg.kind != "discrete":
+            for j in range(n):
+                t = j / max(1, n - 1)
+                if lg.kind == "diverging":
+                    col = diverging(2 * t - 1)
+                elif lg.kind == "stops" and len(lg.stops) > 1:
+                    pos = t * (len(lg.stops) - 1)
+                    a = int(min(pos, len(lg.stops) - 2))
+                    f_ = pos - a
+                    col = tuple(round(lg.stops[a][m] + (lg.stops[a + 1][m] - lg.stops[a][m]) * f_) for m in range(3))
+                else:
+                    col = rainbow(t)
+                d.line([P(x0) + j, P(y0), P(x0) + j, P(y0 + bh)], fill=col)
+            d.rectangle([P(x0), P(y0), P(x1), P(y0 + bh)], outline=(120, 128, 138), width=max(1, round(u / 2)))
+            tf = font(19)
+            for t, label in lg.ticks:
+                x = x0 + t * (x1 - x0)
+                d.line([P(x), P(y0 + bh), P(x), P(y0 + bh + 7)], fill=TEXT, width=max(1, round(u / 2)))
+                d.text((P(x), P(y0 + bh + 10)), label, font=tf, fill=TEXT,
+                       anchor="lt" if t <= 0.001 else "rt" if t >= 0.999 else "mt")
+        d.text((P(x0), P(y0 - 8)), f"{lg.title}   [{lg.unit}]", font=font(21, True), fill=NAVY, anchor="ls")
+        extra = " · ".join([x for x in [lg.note] + [label for _, label in lg.swatches] if x])
+        for n_, ln in enumerate(_wrap(d, extra, font(17), P(x1 - x0))[:2] if extra else []):
+            d.text((P(x0), P(y0 + bh + 40 + n_ * 22)), ln, font=font(17), fill=MUTED)
+
+    yb = top + map_h + 70
+    hbar(la.legend, 20 + (col_w - fw) / 2, 20 + (col_w + gap) + (col_w + fw) / 2, yb)
+    x2 = 20 + 2 * (col_w + gap) + (col_w - fw) / 2
+    hbar(Legend(title="% change (B − A) / A" if pct else "B − A", unit=ld.legend.unit, kind="diverging", lo=ld.legend.lo,
+                hi=ld.legend.hi, ticks=[t for t in ld.legend.ticks if t[0] in (0, 0.5, 1)],
+                note="Linear, symmetric · ±98th percentile of |B − A|" + _filter_note(signed=True)),
+         x2, x2 + fw, yb)
+
+    out = io.BytesIO()
+    img.save(out, format="JPEG", quality=93, dpi=(300, 300), optimize=True)
+    return out.getvalue(), f"{ld.stem}_figure_maps.jpg"
