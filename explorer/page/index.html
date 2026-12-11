@@ -537,7 +537,7 @@ input[type=range]{accent-color:var(--emerald);width:100%}
 .raster-colorbar.cb-collapsed .cb-toggle .ch{transform:none}
 .raster-colorbar .cb-toggle .lb{writing-mode:vertical-rl;transform:rotate(180deg);font-size:.56rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
 .raster-colorbar.cb-collapsed{padding:.4rem calc(.4rem + 22px) .4rem .45rem;max-width:none}
-.raster-colorbar.cb-collapsed > :not(.cb-row):not(.cb-toggle):not(.cb-px){display:none}
+.raster-colorbar.cb-collapsed > :not(.cb-row):not(.cb-toggle):not(.cb-px):not(.cmp-view){display:none}
 /* "Pixel values" on / off chip, just to the right of the legend box */
 .raster-colorbar .cb-px{
   position:absolute;left:100%;bottom:0;margin-left:6px;white-space:nowrap;
@@ -2281,6 +2281,17 @@ html.map-standalone.ms-compare .raster-bar > .cmp-col-head{display:flex}
 .cmp-col-head{display:flex;align-items:center;gap:.4rem;font-size:.74rem;font-weight:800;color:var(--navy);min-height:18px}
 .cmp-tag{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;font-size:.66rem;font-weight:800;color:#fff;background:var(--navy)}
 .cmp-tag.b{background:var(--teal)}
+.cmp-tag.d{width:auto;padding:0 5px;background:#7A4C9E}
+/* Map selector in the compare legend: A | B | B − A in a row, the shown map's name under it */
+.cmp-view{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;margin:0 0 .4rem;padding-bottom:.4rem;border-bottom:1px solid var(--grey-border)}
+.cmp-view-lbl{font-size:.58rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.cmp-view-btns{display:inline-flex;gap:3px}
+.cmp-view button{display:inline-flex;align-items:center;border:1px solid var(--grey-border);border-radius:7px;background:#fff;padding:2px;cursor:pointer;opacity:.55}
+.cmp-view button:hover{opacity:1;border-color:var(--teal)}
+.cmp-view button[aria-checked="true"]{opacity:1;border-color:var(--teal);box-shadow:0 0 0 2px rgba(14,140,138,.35)}
+.cmp-view button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.cmp-view-name{flex:1 0 100%;font-size:.68rem;font-weight:800;color:var(--navy);line-height:1.2}
+.raster-colorbar.cb-collapsed > .cmp-view .cmp-view-name,.raster-colorbar.cb-collapsed > .cmp-view .cmp-view-lbl{display:none}
 .cmp-fields{display:flex;flex-direction:column;gap:.45rem}
 .cmp-fields .raster-field select{height:31px;font-size:.8rem;padding-top:.2rem;padding-bottom:.2rem}
 .cmp-locked{font-size:.78rem;color:var(--text-main);padding:.32rem .5rem;border:1px dashed var(--grey-border);border-radius:6px;background:#F4F6F8}
@@ -7594,6 +7605,9 @@ const GRID_UI = (() => {
       document.dispatchEvent(new CustomEvent("mappalette:change", { detail: { ...PAL } }));
     },
     clear(){ userRange = null; inv = null; document.dispatchEvent(new CustomEvent("mappalette:change", { detail: { ...PAL } })); },
+    // Compare keeps one filter per map group (A·B and B − A): take the current one, put one back (no redraw)
+    snapshot(){ return { range: userRange ? { ...userRange } : null, inv: inv ? { ...inv } : null }; },
+    restore(s){ userRange = s?.range ? { ...s.range } : null; inv = s?.inv ? { ...s.inv } : null; },
     get bg(){ return bg; },
     isBg: v => Number.isFinite(v) && Math.abs(v - bg) <= 1e-12 * Math.max(1, Math.abs(bg)),
     // The filter in use: { lo, hi } with null on a side whose handle is still at its end
@@ -9938,6 +9952,8 @@ if (MAP_STANDALONE) (function mapWindow(){
     const conf = R.conf(R.current());          // compare map: % of cells closest to zero hidden, not the range
     if (conf > 0) { q.delete("rlo"); q.delete("rhi"); q.set("rinv", "1"); q.set("conf", String(conf)); }
     q.set("bg", String(R.bg));                // zero cells stay uncoloured in the JPEG as on the map
+    // compare: B − A keeps its own style whichever map is shown; A and B add theirs (ab_*)
+    if (cmp.result) cmp.styleQuery(q);
     return q;
   }
   async function fetchFile(fmt, q){
@@ -10079,7 +10095,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     const DEFAULT_OPACITY = 80;
 
     // Differences (compare B − A, inverse Difference) and MapEIre layers with removals (LULUCF CO₂) are diverging
-    const family = () => root.classList.contains("ms-compare")
+    const family = () => (root.classList.contains("ms-compare") && !root.classList.contains("cmp-view-ab"))
       || (datasetSel.value === "inverse" && ["difference", "significant_difference", "uncertainty_reduction"].includes(estSel.value))
       || (datasetSel.value === "mapeire" && GRID_UI.range.current()?.kind === "div") ? "div" : "seq";
     const ramp = (fam, name, rev) => fam === "div"
@@ -10326,7 +10342,8 @@ if (MAP_STANDALONE) (function mapWindow(){
     const DS_FILE = { edgar: "EDGAR", inverse: "PARIS", mapeire: "MapEIre" };
     const st = { active: false, mode: "abs", meta: {}, metaP: {}, cache: new Map(), result: null,
                  token: 0, buildTok: 0, touched: false, layer: null, rects: {}, card: null, bar: null,
-                 charts: [], moreOpen: false, timer: null };
+                 charts: [], moreOpen: false, timer: null,
+                 view: "diff", style: { ab: null, diff: null } };   // style: { reverse, range, inv } of a group not shown
     let B = {};                                  // layer B inputs by key (select, or span when locked)
 
     map.createPane("cmpPane").style.zIndex = 420;
@@ -10335,8 +10352,17 @@ if (MAP_STANDALONE) (function mapWindow(){
     headA.className = "cmp-col-head"; headA.innerHTML = '<span class="cmp-tag">A</span>Layer A';
     rasterBar.prepend(headA);
 
-    // The viewer's diverging palette, as the inverse model's Difference view (default blue -> white -> red)
-    const { diverging } = GRID_UI;
+    // Map on the map panel (selector in its legend): "a" | "b" (one shared colour scale and one style)
+    // or "diff" (B − A). Each group keeps its own style: the palette (sequential for A·B, diverging for
+    // B − A), Reverse and the value filter of step 3. The group not shown keeps its style in st.style,
+    // and the figure export uses both.
+    const PAL = GRID_UI.palette;
+    const isDiff = () => st.preview || st.view === "diff";
+    const groupOf = v => v === "diff" ? "diff" : "ab";
+    const diffRev = () => isDiff() || !st.style.diff ? PAL.get().reverse : st.style.diff.reverse;
+    const abRev = () => !isDiff() || !st.style.ab ? PAL.get().reverse : st.style.ab.reverse;
+    const diverging = t => PAL.divColour(PAL.get().div, t, diffRev());
+    const sequential = t => PAL.seqColour(PAL.get().seq, t, abRev());
 
     // ---- statistics helpers ----
     const mean = xs => xs.reduce((s, x) => s + x, 0) / xs.length;
@@ -10665,16 +10691,54 @@ if (MAP_STANDALONE) (function mapWindow(){
         ${c.sig != null ? `<div class="k">${c.sig ? "1σ ranges do not overlap" : "Within the 1σ uncertainty ranges"}</div>` : ""}
         <div class="k">Cell centre ${where(c)}</div>`;
     }
-    // While B − A is on the map the value range slider of step 3 shows it (before the A layer)
-    function rangeInfo(){
-      if (!st.active || !st.result || !st.layer) return null;
+    // ---- The shared colour scale of maps A and B: log over the 1st – 99.5th percentile of the positive
+    // values of both (linear 1st – 99th percentile when there are negative values); the same scale goes
+    // to the figure export (ab_kind, ab_lo, ab_hi), so the exported A and B maps match the map panel
+    function abScale(R){
+      if (R._ab) return R._ab;
+      const vals = [];
+      R.cells.forEach(c => { if (Number.isFinite(c.a)) vals.push(c.a); if (Number.isFinite(c.b)) vals.push(c.b); });
+      vals.sort((x, y) => x - y);
+      let S = null;
+      if (!(vals[0] < 0)) {
+        const pos = vals.filter(v => v > 0);
+        if (pos.length) {
+          let lo = quantile(pos, 0.01), hi = quantile(pos, 0.995);
+          if (!(hi > lo)) { lo = pos[0] / 1.01; hi = pos.at(-1) * 1.01; }
+          S = { kind: "log", lo, hi, min: pos[0], max: pos.at(-1) };
+        }
+      }
+      if (!S) {
+        let lo = quantile(vals, 0.01), hi = quantile(vals, 0.99);
+        if (!(hi > lo)) { lo = (vals[0] ?? 0) - 1; hi = (vals.at(-1) ?? 0) + 1; }
+        S = { kind: "lin", lo, hi, min: vals[0] ?? lo, max: vals.at(-1) ?? hi };
+      }
+      return (R._ab = S);
+    }
+    // Position in [0, 1] of v on the A·B scale (null: not drawn, e.g. ≤ 0 on a log scale)
+    function abT(S, v){
+      if (!Number.isFinite(v)) return null;
+      if (S.kind === "log") return v > 0 ? (Math.log10(Math.min(Math.max(v, S.lo), S.hi)) - Math.log10(S.lo)) / (Math.log10(S.hi) - Math.log10(S.lo)) : null;
+      return Math.min(Math.max((v - S.lo) / (S.hi - S.lo), 0), 1);
+    }
+    // The value range slider of step 3 shows the map on the map panel: B − A, or A and B (one slider for both)
+    function infoFor(view){
       const R = st.result;
+      if (!R) return null;
+      if (view !== "diff") {
+        const S = abScale(R);
+        return { key: `cmp|ab|${R.labelA}|${R.labelB}`, kind: S.kind === "log" ? "log" : "lin", min: S.min, max: S.max, lo: S.min, hi: S.max };
+      }
       if (!R._ext) {
         const vs = R.used.map(c => c.v);
         R._ext = vs.length ? MAPEIRE.extent(vs) : [-R.lim, R.lim];
       }
       return { key: `cmp|${R.mode}|${R.labelA}|${R.labelB}`, kind: "div", min: R._ext[0], max: R._ext[1], lo: R._ext[0], hi: R._ext[1],
                canInvert: true, confHidden: c => confHidden(R, c), confNote: c => confNote(R, c) };   // compare map only
+    }
+    function rangeInfo(){
+      if (!st.active || !st.result || !st.layer) return null;
+      return infoFor(isDiff() ? "diff" : st.view);
     }
     // Reverse filter (the box by the slider): the slider is a % of cells, and that share of the cells
     // whose B − A is closest to zero is hidden (e.g. 10% hides the 10% smallest |B − A|), so only the
@@ -10697,8 +10761,19 @@ if (MAP_STANDALONE) (function mapWindow(){
     const rangeNow = () => ({ lo: -st.result.lim, hi: st.result.lim });    // colours: ±98th percentile, as always
     function restyle(){
       if (!st.layer) return;
-      const op = +opacityEl.value / 100, R = st.result, rg = rangeNow(), RG = GRID_UI.range, info = rangeInfo();
-      const hid = confHidden(R, RG.conf(info));                          // reverse filter: cells near zero (or null)
+      const op = +opacityEl.value / 100, R = st.result, RG = GRID_UI.range, info = rangeInfo();
+      if (!isDiff()) {                                                   // map A or B on the shared scale
+        const S = abScale(R), k = st.view;
+        const tOf = v => !Number.isFinite(v) || RG.isBg(v) || RG.outside(info, v) ? null : abT(S, v);
+        if (R.dataset === "mapeire") {
+          st.layer.setOpacity(op);
+          st.layer.setImage(MAPEIRE.paint(k === "a" ? R._gridA : R._gridB, v => tOf(v), sequential));
+          return;
+        }
+        R.cells.forEach(c => { const t = tOf(c[k]); st.rects[c.i]?.setStyle(t == null ? { fillOpacity: 0 } : { fillColor: sequential(t), fillOpacity: op }); });
+        return;
+      }
+      const rg = rangeNow(), hid = confHidden(R, RG.conf(info));        // reverse filter: cells near zero (or null)
       if (R.dataset === "mapeire") {                                     // 1 km: one image, not 136k rectangles
         st.layer.setOpacity(op);
         st.layer.setImage(MAPEIRE.paint(R._grid, (v, i) => !Number.isFinite(v) || RG.isBg(v) || RG.outside(info, v) || hid?.has(i)
@@ -10716,19 +10791,73 @@ if (MAP_STANDALONE) (function mapWindow(){
       if (st.bar) { map.removeControl(st.bar); st.bar = null; }
       mapEl.classList.remove("cmp-on");
     }
+    // Back to B − A (leaving compare): its style becomes the page's style again
+    function resetView(){
+      if (st.view === "diff") return;
+      const s = st.style.diff;
+      st.style.ab = { reverse: PAL.get().reverse, ...GRID_UI.range.snapshot() };
+      GRID_UI.range.restore(s);
+      st.view = "diff";
+      root.classList.remove("cmp-view-ab");
+      if (s && s.reverse !== PAL.get().reverse) PAL.set({ reverse: s.reverse });
+    }
+    // Choose the map shown: keep the style of the group left, put back the style of the group shown
+    function setView(v){
+      if (!st.result || st.preview || !["a", "b", "diff"].includes(v) || v === st.view) return;
+      const from = groupOf(st.view), to = groupOf(v), RG = GRID_UI.range;
+      let rev = PAL.get().reverse;
+      if (from !== to) {
+        st.style[from] = { reverse: rev, ...RG.snapshot() };
+        const s = st.style[to];
+        RG.restore(s);
+        if (s) rev = s.reverse;
+      }
+      st.view = v;
+      root.classList.toggle("cmp-view-ab", v !== "diff");
+      PAL.set({ reverse: rev });                 // redraws the map, its legend, the panel and step 3
+      setOpen(steps[3], true);                    // the Map style step: the settings of the map shown
+    }
+    // The figure export's style of both groups: reverse, filter (and reverse filter) of B − A as usual,
+    // ab_* for A and B (with their shared scale)
+    function styleQuery(q){
+      const R = st.result, RG = GRID_UI.range;
+      if (!R || st.preview) return q;
+      const cur = { reverse: PAL.get().reverse, ...RG.snapshot() };
+      const sd = isDiff() ? cur : (st.style.diff || cur), sa = !isDiff() ? cur : (st.style.ab || { reverse: cur.reverse });
+      const filt = (s, info) => {
+        if (s.inv && info.canInvert && s.inv.key === info.key) return { conf: s.inv.conf };
+        const u = s.range && s.range.key === info.key ? s.range : null;
+        return { lo: u && u.lo != null && u.lo > info.lo ? u.lo : null, hi: u && u.hi != null && u.hi < info.hi ? u.hi : null };
+      };
+      ["rlo", "rhi", "rinv", "conf"].forEach(k => q.delete(k));
+      q.set("reverse", sd.reverse ? "1" : "0");
+      const fd = filt(sd, infoFor("diff"));
+      if (fd.conf > 0) { q.set("rinv", "1"); q.set("conf", String(fd.conf)); }
+      else { if (fd.lo != null) q.set("rlo", String(fd.lo)); if (fd.hi != null) q.set("rhi", String(fd.hi)); }
+      const S = abScale(R), fa = filt(sa, infoFor("a"));
+      q.set("ab_reverse", sa.reverse ? "1" : "0");
+      q.set("ab_kind", S.kind); q.set("ab_lo", String(S.lo)); q.set("ab_hi", String(S.hi));
+      if (fa.lo != null) q.set("ab_rlo", String(fa.lo));
+      if (fa.hi != null) q.set("ab_rhi", String(fa.hi));
+      return q;
+    }
     function draw(){
       removeMapLayer();
-      const R = st.result;
+      const R = st.result, diff = isDiff(), view = diff ? "diff" : st.view;
       if (R.dataset === "mapeire") {
-        // The B − A value of every cell on the grid (NaN where the cell is left out), and cell -> result
-        const n = MAPEIRE.meta.grid.rows * MAPEIRE.meta.grid.cols;
-        R._grid = new Float32Array(n).fill(NaN); R._byI = new Map();
-        R.used.forEach(c => { R._grid[c.i] = c.v; R._byI.set(c.i, c); });
+        // The B − A, A and B values of every cell on the grid (NaN where the cell is left out), and cell -> result
+        if (!R._grid) {
+          const n = MAPEIRE.meta.grid.rows * MAPEIRE.meta.grid.cols;
+          R._grid = new Float32Array(n).fill(NaN); R._gridA = new Float32Array(n).fill(NaN); R._gridB = new Float32Array(n).fill(NaN);
+          R._byI = new Map();
+          R.cells.forEach(c => { R._gridA[c.i] = c.a; R._gridB[c.i] = c.b; R._byI.set(c.i, c); });
+          R.used.forEach(c => { R._grid[c.i] = c.v; });
+        }
         st.layer = new MAPEIRE.GridCanvas({ pane: "cmpPane", opacity: +opacityEl.value / 100 }).addTo(map);
-        st.unhover = MAPEIRE.hover(map, i => { const c = R._byI.get(i); return c ? tooltip(c) : ""; });
+        st.unhover = MAPEIRE.hover(map, i => { const c = R._byI.get(i); return c && (!diff || Number.isFinite(c.v)) ? tooltip(c) : ""; });
       } else {
         st.layer = L.featureGroup();
-        R.used.forEach(c => {
+        (diff ? R.used : R.cells).forEach(c => {
           const r = L.rectangle(c.bounds, { renderer, stroke: false, fillOpacity: 0 });
           r.bindTooltip(() => tooltip(c), { sticky: true, direction: "top", className: "edgar-tip" });
           st.rects[c.i] = r; st.layer.addLayer(r);
@@ -10737,6 +10866,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       }
       restyle();
       mapEl.classList.add("cmp-on");
+      root.classList.toggle("cmp-view-ab", !diff);
       const pct = R.mode === "pct";
       st.card = L.control({ position: "topright" });
       st.card.onAdd = () => {
@@ -10745,7 +10875,12 @@ if (MAP_STANDALONE) (function mapWindow(){
           <div class="rt-name">${esc(R.formula)} ${pct ? "% change" : "difference"} from ${esc(R.change.base)}</div>
           <div class="rt-sector"><span class="code">Map · </span>${esc(R.labelB)}</div>
           <div class="rt-sector"><span class="code">Base · </span>${esc(R.labelA)}</div>
-          <span class="unit-badge">${esc(R.valueUnit)}</span>` : `<div class="rt-kicker">${DS_NAMES[R.dataset]} · compare</div>
+          <span class="unit-badge">${esc(R.valueUnit)}</span>`
+          : !diff ? `<div class="rt-kicker">${DS_NAMES[R.dataset]} · compare · layer ${view.toUpperCase()}</div>
+          <div class="rt-name">${esc(R.formula)} · ${esc(view === "a" ? R.labelA : R.labelB)}</div>
+          <div class="rt-sector"><span class="code">${view === "a" ? "B" : "A"} · </span>${esc(view === "a" ? R.labelB : R.labelA)} (same colour scale)</div>
+          <span class="unit-badge">${esc(R.unit)}</span>`
+          : `<div class="rt-kicker">${DS_NAMES[R.dataset]} · compare</div>
           <div class="rt-name">${esc(R.formula)} ${pct ? "% change" : "difference"} B − A</div>
           <div class="rt-sector"><span class="code">B · </span>${esc(R.labelB)}</div>
           <div class="rt-sector"><span class="code">A · </span>${esc(R.labelA)}</div>
@@ -10757,21 +10892,41 @@ if (MAP_STANDALONE) (function mapWindow(){
       st.bar = L.control({ position: "bottomleft" });
       st.bar.onAdd = () => {
         const div = L.DomUtil.create("div", "raster-colorbar cmp-card");
-        const stops = [-1, -0.5, 0, 0.5, 1].map(diverging).join(",");
         const RG = GRID_UI.range, sg = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtVal(Math.abs(v));
-        const shown = RG.note(rangeInfo(), sg);
-        div.innerHTML = R.change ? `<div class="cb-title">Change from ${esc(R.change.base)}${pct ? " (%)" : ""}</div>
-          <div class="cb-unit">${esc(R.valueUnit)}</div>
-          <div class="cb-row"><div class="cb-gradient" style="background:linear-gradient(to top, ${stops})"></div>
-            <div class="cb-ticks"><span>≥ +${fmtVal(R.lim)}</span><span>0</span><span>≤ −${fmtVal(R.lim)}</span></div></div>
-          <div class="cb-note">${(w => `${w.hi[0].toUpperCase() + w.hi.slice(1)}: higher than the base · ${w.lo}: lower`)(GRID_UI.palette.divWords())}<br>One scale for every time step: ±98th percentile of |change|${
-            pct ? " · cells where the base is below 1% of its mean are left out" : ""}</div>` : `<div class="cb-title">B − A${pct ? " (%)" : ""}</div>
-          <div class="cb-unit">${esc(R.valueUnit)}</div>
-          <div class="cb-row"><div class="cb-gradient" style="background:linear-gradient(to top, ${stops})"></div>
-            <div class="cb-ticks"><span>≥ +${fmtVal(R.lim)}</span><span>0</span><span>≤ −${fmtVal(R.lim)}</span></div></div>
-          <div class="cb-note">${(w => `${w.hi[0].toUpperCase() + w.hi.slice(1)}: higher in B · ${w.lo}: lower in B`)(GRID_UI.palette.divWords())}<br>Scale ±98th percentile of |B − A|${
-            pct ? " · cells where A is below 1% of its mean are left out" : ""}${shown ? ` · ${esc(shown)}` : ""}</div>`;
+        const shown = RG.note(rangeInfo(), diff ? sg : fmtVal);
+        // The map selector: A | B | B − A (not for a time series change map)
+        const opts = [["a", "A", R.labelA, ""], ["b", "B", R.labelB, " b"], ["diff", "B − A", `${pct ? "% change" : "Difference"} B − A`, " d"]];
+        const pick = R.change ? "" : `<div class="cmp-view"><span class="cmp-view-lbl">Map</span>
+            <div class="cmp-view-btns" role="radiogroup" aria-label="Map shown on the map panel">${opts.map(([v, tag, txt, cls]) =>
+              `<button type="button" role="radio" data-view="${v}" aria-checked="${view === v}" title="Show ${v === "diff" ? "the difference B − A" : `layer ${tag}: ${esc(txt)}`} on the map"
+                 aria-label="${v === "diff" ? "B − A" : `${tag}: ${esc(txt)}`}"><span class="cmp-tag${cls}">${tag}</span></button>`).join("")}</div>
+          </div>`;
+        if (!diff) {
+          const S = abScale(R), stops = Array.from({ length: 9 }, (_, i) => sequential(i / 8)).join(",");
+          const mid = S.kind === "log" ? 10 ** ((Math.log10(S.lo) + Math.log10(S.hi)) / 2) : (S.lo + S.hi) / 2;
+          div.innerHTML = `${pick}<div class="cb-title">A and B · one shared scale</div>
+            <div class="cb-unit">${esc(R.unit)}</div>
+            <div class="cb-row"><div class="cb-gradient" style="background:linear-gradient(to top, ${stops})"></div>
+              <div class="cb-ticks"><span>≥ ${fmtVal(S.hi)}</span><span>${fmtVal(mid)}</span><span>≤ ${fmtVal(S.lo)}</span></div></div>
+            <div class="cb-note">${S.kind === "log" ? "Log, 1st – 99.5th pct." : "Linear, 1st – 99th pct."} of A and B · one style for both${
+              shown ? `<br>${esc(shown)}` : ""}</div>`;
+        } else {
+          const stops = [-1, -0.5, 0, 0.5, 1].map(diverging).join(",");
+          div.innerHTML = R.change ? `<div class="cb-title">Change from ${esc(R.change.base)}${pct ? " (%)" : ""}</div>
+            <div class="cb-unit">${esc(R.valueUnit)}</div>
+            <div class="cb-row"><div class="cb-gradient" style="background:linear-gradient(to top, ${stops})"></div>
+              <div class="cb-ticks"><span>≥ +${fmtVal(R.lim)}</span><span>0</span><span>≤ −${fmtVal(R.lim)}</span></div></div>
+            <div class="cb-note">${(w => `${w.hi[0].toUpperCase() + w.hi.slice(1)}: higher than the base · ${w.lo}: lower`)(GRID_UI.palette.divWords())}<br>One scale for every time step: ±98th percentile of |change|${
+              pct ? " · cells where the base is below 1% of its mean are left out" : ""}</div>` : `${pick}<div class="cb-title">B − A${pct ? " (%)" : ""}</div>
+            <div class="cb-unit">${esc(R.valueUnit)}</div>
+            <div class="cb-row"><div class="cb-gradient" style="background:linear-gradient(to top, ${stops})"></div>
+              <div class="cb-ticks"><span>≥ +${fmtVal(R.lim)}</span><span>0</span><span>≤ −${fmtVal(R.lim)}</span></div></div>
+            <div class="cb-note">${(w => `${w.hi[0].toUpperCase() + w.hi.slice(1)}: higher in B · ${w.lo}: lower in B`)(GRID_UI.palette.divWords())}<br>Scale ±98th percentile of |B − A|${
+              pct ? " · cells where A is below 1% of its mean are left out" : ""}${shown ? ` · ${esc(shown)}` : ""}</div>`;
+        }
+        div.querySelectorAll(".cmp-view [data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
         L.DomEvent.disableClickPropagation(div);
+        L.DomEvent.disableScrollPropagation(div);
         return div;
       };
       st.bar.addTo(map);
@@ -11382,7 +11537,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       refit();
     }
     function exit(){
-      st.active = false; st.token++; clearResult(); setMsg("");
+      st.active = false; st.token++; clearResult(); resetView(); setMsg("");
       root.classList.remove("ms-compare");
       btn.setAttribute("aria-pressed", "false");
       colB.hidden = modeBox.hidden = results.hidden = true;
@@ -11430,7 +11585,8 @@ if (MAP_STANDALONE) (function mapWindow(){
     function clearChange(){ if (st.preview) { st.preview = false; st.result = null; removeMapLayer(); } }
     document.addEventListener("mappalette:change", () => { if (st.preview && st.result) draw(); });
 
-    return { get result(){ return st.preview ? null : st.result; }, changeSeries, showChange, clearChange };
+    return { get result(){ return st.preview ? null : st.result; }, changeSeries, showChange, clearChange, styleQuery, setView,
+             get view(){ return st.view; } };
   })();
 
   // ---- Time series of a pixel, a region or the whole grid (MapEIre, EDGAR and the inverse model) ----
