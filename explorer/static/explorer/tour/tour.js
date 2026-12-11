@@ -601,6 +601,17 @@
     const where = b && b.querySelector("span");
     return !!where && !!pane && pane.textContent.includes(where.textContent.trim());
   };
+  // The map shown in compare (the legend's Map row: "a" | "b" | "diff")
+  const cmpViewIs = (c, v) => { const b = c.q('.raster-colorbar.cmp-card .cmp-view [aria-checked="true"]'); return !!b && b.dataset.view === v; };
+  const cmpViewAB = c => cmpViewIs(c, "a") || cmpViewIs(c, "b");
+  async function cmpView(c, v) {
+    await cmpWait(c);
+    if (cmpViewIs(c, v)) return;
+    const b = await c.wait(() => c.q(`.raster-colorbar.cmp-card .cmp-view [data-view="${v}"]`), 6000);
+    if (!b) throw new Error("The Map row appears in the legend once the comparison is drawn.");
+    await tap(b);
+    await c.wait(() => cmpViewIs(c, v), 4000); await sleep(400);
+  }
   async function showCell(c, cls) {
     await cmpOpenMore(c);
     const b = await c.wait(() => c.q(`#cmpMore button.${cls}`), 5000);
@@ -613,8 +624,8 @@
     title: "Spatial Mapping: compare two maps",
     icon: "bi-layout-split",
     eyebrow: "Compare tour",
-    summary: "A short, complete comparison with a real example: methane in 2024 from two independent inverse models, ELRIS and InTEM. Map the difference B − A, read its statistics, filter out the small differences, download the map and locate the largest changes.",
-    minutes: 6,
+    summary: "A short, complete comparison with a real example: methane in 2024 from two independent inverse models, ELRIS and InTEM. Map the difference B − A, read its statistics, filter out the small differences, download the map, locate the largest changes, style maps A, B and B − A and download the result figure.",
+    minutes: 8,
     requireMode: "compare",
     steps: [
       {
@@ -629,6 +640,7 @@
                  <li><i class="bi bi-check2-circle"></i>Style the map and hide the small differences</li>
                  <li><i class="bi bi-check2-circle"></i>Download the map</li>
                  <li><i class="bi bi-check2-circle"></i>Find the largest changes and export the statistics</li>
+                 <li><i class="bi bi-check2-circle"></i>Style maps A, B and B &minus; A and download the result figure</li>
                </ul>`,
         tip: `Each step highlights the control to use. Use it yourself, or just press <b>Next</b>: a step you have not done is performed for you. Two steps can save a file to your computer.`
       },
@@ -877,9 +889,70 @@
         auto: c => c.click("#cmpCsv")
       },
       {
+        id: "viewab", phase: "Style maps A, B and B − A", where: "map",
+        title: "Show map A or B on the map",
+        summary: "The Map row of the legend switches between layer A, layer B and the difference B − A. Show layer A.",
+        text: `<p>The legend&rsquo;s <b>Map</b> row has three buttons: <b>A</b>, <b>B</b> and <b>B &minus; A</b>. Each puts that map on the base map, and <b>Map style</b> (step 3) then shows <b>its</b> settings.</p>
+               <ul><li><b>A</b> and <b>B</b> are drawn on <b>one shared colour scale</b>, so the same colour means the same emission in both maps.</li>
+                   <li><b>B &minus; A</b> keeps its own colour scale and style.</li></ul>
+               <p>Click <b>A</b> to show ELRIS on the map.</p>`,
+        tip: `Hover over a button to read the name of its layer. Hover over a cell to read A, B and their difference, whichever map is shown.`,
+        target: c => c.q(".leaflet-control-container .raster-colorbar.cmp-card"), place: "left",
+        prepare: async c => { await cmpWait(c); const r = c.q("#msResetView"); if (r) { await tap(r); await sleep(900); } },
+        task: "Click A in the legend's Map row.",
+        done: cmpViewAB,
+        auto: async c => { await cmpView(c, "a"); }
+      },
+      {
+        id: "abstyle", phase: "Style maps A, B and B − A", where: "map",
+        title: "Step 3 · One style for A and B",
+        summary: "With A or B on the map, Map style offers sequential palettes, low → high. Choose Viridis: A and B take it together.",
+        text: `<p>With A or B on the map, <b>Map style</b> offers <b>sequential</b> palettes, from low to high values. Click the palette bar and choose <b>Viridis</b>.</p>
+               <p>A and B always <b>share one style</b> (palette, Reverse and Filter), because they share one legend and you compare them with each other. Click <b>B</b> in the legend afterwards: InTEM is drawn in the same Viridis colours.</p>`,
+        tip: `The Filter works here as on any map: hide the cells below or above a value in both A and B at once.`,
+        target: ["#msCpPop", "#msCp"], place: "right",
+        prepare: async c => { await cmpWait(c); if (!cmpViewAB(c)) await cmpView(c, "a"); await c.openStep("msStep3Btn"); },
+        task: "Open the palette list and choose Viridis.",
+        done: c => cmpViewAB(c) && /^Viridis/.test((c.q("#msCpName") || {}).textContent?.trim() || ""),
+        auto: async c => {
+          const pop = c.q("#msCpPop");
+          if (pop && pop.hidden) await c.click("#msCpBtn");
+          const opt = await c.wait(() => c.q("#msCpOpt-viridis"));
+          if (!opt) throw new Error("The palette list did not open. Click the palette bar and choose Viridis.");
+          await tap((opt.querySelector(".bar") || opt)); await sleep(400);
+          await cmpView(c, "b");
+        }
+      },
+      {
+        id: "viewdiff", phase: "Style maps A, B and B − A", where: "map",
+        title: "Back to B − A: its own style",
+        summary: "Click B − A: the difference map comes back with its own style (Spectral, 67% of cells hidden), kept while A and B were shown.",
+        text: `<p>Click <b>B &minus; A</b> in the legend. The difference map comes back exactly as you left it: <b>Spectral</b> colours and the <b>${CMP_HIDE}%</b> of cells closest to zero hidden. Map style shows these settings again.</p>
+               <p>So there are <b>two styles</b>: one for maps A and B, one for B &minus; A. Each is kept while the other is shown, and both are used when you export the result figure in the next step.</p>`,
+        target: c => c.q(".leaflet-control-container .raster-colorbar.cmp-card"), place: "left",
+        prepare: cmpWait,
+        task: "Click B − A in the legend's Map row.",
+        done: c => cmpViewIs(c, "diff"),
+        auto: async c => { await cmpView(c, "diff"); }
+      },
+      {
+        id: "figure", phase: "Style maps A, B and B − A", where: "map", noReplay: true,
+        title: "Download the result figure (JPG)",
+        summary: "The JPG button above the results saves one figure: maps A, B and B − A in your styles, the totals, statistics, agreement, histogram, scatter plot and notes. 300 dpi by default.",
+        text: `<p>The <b>JPG</b> button at the top of the Comparison results saves the whole comparison as <b>one figure</b>, ready for a report or a paper:</p>
+               <ul><li>Maps <b>A</b>, <b>B</b> and <b>B &minus; A</b> side by side, each in the style you chose, with their colour bars.</li>
+                   <li>The totals, the cell statistics of B &minus; A, the agreement between A and B and the largest changes.</li>
+                   <li>The histogram, the scatter plot of A against B and the value distributions, with notes on the method and the sources.</li></ul>
+               <p>The list beside it sets the resolution: <b>300 dpi</b> (default) for print, 150 or 200 dpi for a lighter file. Press <b>JPG</b>.</p>`,
+        target: c => { const b = c.q("#cmpJpg"); return b && (b.closest(".cmp-export") || b); }, place: "left",
+        prepare: async c => { await cmpWait(c); await c.uncover(c.q("#cmpResults")); const b = c.q("#cmpResBody"); if (b) b.scrollTop = 0; },
+        task: "Press JPG (optional).",
+        auto: c => c.click("#cmpJpg")
+      },
+      {
         id: "finish", phase: "Done",
         title: "Comparison complete",
-        text: `<p>You have compared two emission maps: chosen layers A and B, read the difference map and its statistics, hidden the small differences, saved the map and located the largest changes.</p>
+        text: `<p>You have compared two emission maps: chosen layers A and B, read the difference map and its statistics, hidden the small differences, saved the map, located the largest changes, styled maps A, B and B &minus; A and saved the result figure.</p>
                <p><b>Next, try this:</b></p>
                <ul><li>Keep ELRIS and change layer B&rsquo;s <b>Year</b> to see how methane changed over time.</li>
                    <li>Compare the <b>Prior</b> and <b>Posterior</b> of one model, to see what the atmospheric measurements corrected.</li>
