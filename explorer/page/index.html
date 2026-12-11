@@ -2303,6 +2303,11 @@ html.map-standalone.ms-compare .raster-bar > .cmp-col-head{display:flex}
 /* Results panel */
 .cmp-res-head{padding:.8rem 1rem .6rem;border-bottom:1px solid var(--grey-border);background:var(--grey-panel)}
 .cmp-res-title{font-size:.9rem;font-weight:800;color:var(--navy);line-height:1.25;margin-top:.1rem}
+#cmpResults > .cmp-res-head{display:flex;align-items:flex-start;gap:.6rem}
+#cmpResults > .cmp-res-head > div:first-child{min-width:0;flex:1}
+.cmp-export{flex:none;margin-top:.1rem}
+.cmp-export-msg{padding:.35rem 1rem;font-size:.7rem;color:#0B5563;background:#F2FBFA;border-bottom:1px solid var(--grey-border)}
+.cmp-export-msg.warn{color:#8A3A12;background:#FFF5EE}
 .cmp-res-body{padding:.75rem 1rem 1rem}
 .cmp-empty{font-size:.78rem;color:var(--text-muted);line-height:1.45;margin:.2rem 0}
 .cmp-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
@@ -3788,7 +3793,14 @@ a.ug-go.alt:hover{color:var(--navy)}
           <aside class="cmp-results ms-only" id="cmpResults" aria-label="Comparison results" hidden>
             <div class="cmp-res-head">
               <div><div class="ms-kicker">Comparison results</div><div class="cmp-res-title" id="cmpResTitle">B − A</div></div>
+              <div class="ts-export cmp-export" role="group" aria-label="Download the comparison figure">
+                <button type="button" id="cmpJpg" title="Download a figure of the comparison as a JPEG: maps of A, B and B − A, totals, statistics, histogram, scatter plot and notes" disabled><i class="bi bi-image"></i>JPG</button>
+                <select id="cmpDpi" aria-label="JPEG resolution" title="Resolution of the JPEG" disabled>
+                  <option value="150">150 dpi</option><option value="200">200 dpi</option><option value="300" selected>300 dpi</option>
+                </select>
+              </div>
             </div>
+            <div class="cmp-export-msg" id="cmpJpgMsg" aria-live="polite" hidden></div>
             <div class="cmp-res-body" id="cmpResBody">
               <p class="cmp-empty">Choose layer A and layer B in the panel on the left. The statistics of B − A appear here.</p>
             </div>
@@ -10738,6 +10750,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     function destroyCharts(){ st.charts.forEach(c => c.destroy()); st.charts = []; }
     function clearResult(){
       st.result = null; st.preview = false; removeMapLayer(); destroyCharts();
+      syncFig();
       resTitle.textContent = "B − A";
       resBody.innerHTML = '<p class="cmp-empty">Choose layer A and layer B in the panel on the left. The statistics of B − A appear here.</p>';
     }
@@ -10826,6 +10839,7 @@ if (MAP_STANDALONE) (function mapWindow(){
           <p class="cmp-note">Differences are B − A per grid cell${R.dataset === "inverse" ? ", inside both models' Ireland attribution areas" : ""}. Totals for the inverse model are the modellers' own Ireland totals, with their 15.9th–84.1st percentile ranges.</p>
         </div></div>`;
       histogram();
+      syncFig();
       if (t.range) nationalChart();
       if (st.moreOpen) scatter();
       const moreBtn = document.getElementById("cmpMoreBtn"), more = document.getElementById("cmpMore");
@@ -11017,6 +11031,306 @@ if (MAP_STANDALONE) (function mapWindow(){
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     }
+
+    // ---- Figure (JPG button in the results header): one print-ready JPEG of the comparison ----
+    // Maps of A, B (one shared colour scale) and B − A, drawn by the server (fmt "cmpmaps"); around them the
+    // page draws the title, the totals, the cell statistics, the agreement metrics, the largest changes,
+    // three charts (histogram of B − A, A against B, the cell value distributions of A and B) and the notes.
+    var figBtn = document.getElementById("cmpJpg"), figDpi = document.getElementById("cmpDpi");   // (var: clearResult may run first)
+    var figMsg = document.getElementById("cmpJpgMsg");
+    try { const d0 = localStorage.getItem("inpact.cmpDpi"); if ([...figDpi.options].some(o => o.value === d0)) figDpi.value = d0; } catch (e) {}
+    figDpi.addEventListener("change", () => { try { localStorage.setItem("inpact.cmpDpi", figDpi.value); } catch (e) {} });
+    function syncFig(){
+      if (!figBtn) return;
+      const ok = !!(st.result && !st.preview && !st.result.identical);
+      if (!figBtn.querySelector(".bi-hourglass-split")) figBtn.disabled = !ok;
+      figDpi.disabled = !ok;
+    }
+    const figNote = (t, warn) => { figMsg.hidden = !t; figMsg.textContent = t || ""; figMsg.classList.toggle("warn", !!warn); };
+    function jpegDpi(buf, dpi){                   // the chosen resolution in the JFIF header
+      const b = new Uint8Array(buf);
+      if (b[2] === 0xFF && b[3] === 0xE0 && String.fromCharCode(...b.subarray(6, 10)) === "JFIF") {
+        b[13] = 1; b[14] = dpi >> 8; b[15] = dpi & 255; b[16] = dpi >> 8; b[17] = dpi & 255;
+      }
+      return new Blob([b], { type: "image/jpeg" });
+    }
+    function figSource(R){
+      const ap = R.dataset === "edgar" && typeof EDGAR_UI !== "undefined" && EDGAR_UI.isAP?.(EDGAR_UI.cat, R.selA.gas);
+      return { edgar: ap ? "EDGAR v8.1 air pollutants (European Commission JRC)" : "EDGAR_2025_GHG (European Commission JRC / IEA)",
+               inverse: "PARIS inverse models via the ICOS Carbon Portal (doi:10.18160/GR1Q-6SK4)",
+               mapeire: "MapEIre national gridded emissions (EPA Ireland / Aarhus University, EPA Research Report 317)" }[R.dataset];
+    }
+    const RES = { edgar: "0.1° × 0.1° grid", inverse: "≈ 25 km inverse-model grid", mapeire: "1 km grid (TM65 / Irish Grid)" };
+    // A chart drawn off screen at the figure's resolution
+    function offChart(w, h, dpr, config){
+      const box = document.createElement("div");
+      box.style.cssText = `position:fixed;left:-20000px;top:0;width:${w}px;height:${h}px`;
+      const cv = document.createElement("canvas");
+      cv.style.width = w + "px"; cv.style.height = h + "px";
+      box.appendChild(cv); document.body.appendChild(box);
+      config.options = { ...config.options, responsive: false, maintainAspectRatio: false, animation: false, devicePixelRatio: dpr };
+      cv.width = w; cv.height = h;
+      const chart = new Chart(cv, config);
+      return { canvas: cv, done(){ chart.destroy(); box.remove(); } };
+    }
+    const FF = "'Source Sans 3', Arial, sans-serif";
+    const axisFont = { size: 12, family: FF }, titleFont = { size: 12, family: FF, weight: "600" };
+    function histConfig(R){
+      const vals = R.used.map(c => c.v), nb = 30, sorted = vals.slice().sort((x, y) => x - y);
+      let lo = quantile(sorted, 0.01), hi = quantile(sorted, 0.99);
+      if (!(hi > lo)) { lo = (sorted[0] ?? 0) - 1; hi = (sorted.at(-1) ?? 0) + 1; }
+      const w = (hi - lo) / nb, counts = new Array(nb).fill(0);
+      vals.forEach(v => { counts[Math.min(nb - 1, Math.max(0, Math.floor((v - lo) / w)))]++; });
+      const centres = counts.map((_, i) => lo + (i + 0.5) * w), rg = rangeNow();
+      const marks = [[0, "#16324F", "0", []], [R.stats.mean, "#C77A12", "mean", [5, 3]], [R.stats.median, "#0E8C8A", "median", [2, 3]]];
+      return {
+        type: "bar",
+        data: { labels: centres.map(c => fmtVal(c)), datasets: [{ data: counts, backgroundColor: centres.map(c => diverging(GRID_UI.range.divT(c, rg.lo, rg.hi))),
+                borderColor: "rgba(22,50,79,.35)", borderWidth: 0.8, barPercentage: 1, categoryPercentage: 1 }] },
+        options: {
+          plugins: { legend: { display: false }, tooltip: { enabled: false } },
+          scales: { x: { ticks: { maxTicksLimit: 7, font: axisFont, maxRotation: 0 }, grid: { display: false },
+                         title: { display: true, text: `B − A (${R.valueUnit}) · 1st–99th percentile, end bars hold the tails`, font: titleFont } },
+                    y: { ticks: { font: axisFont, precision: 0 }, title: { display: true, text: "Number of cells", font: titleFont } } },
+        },
+        plugins: [{ id: "figMarks", afterDatasetsDraw(chart){
+          const { ctx, chartArea: a } = chart;
+          marks.forEach(([v, colour, text, dash], k) => {
+            if (!(v >= lo && v <= hi)) return;
+            const x = a.left + (v - lo) / (hi - lo) * (a.right - a.left);
+            ctx.save(); ctx.strokeStyle = colour; ctx.lineWidth = 1.6; ctx.setLineDash(dash);
+            ctx.beginPath(); ctx.moveTo(x, a.top); ctx.lineTo(x, a.bottom); ctx.stroke();
+            ctx.fillStyle = colour; ctx.font = `700 11px ${FF}`; ctx.textAlign = k === 2 ? "left" : k === 1 ? "right" : "center";
+            ctx.fillText(text, x + (k === 2 ? 4 : k === 1 ? -4 : 0), a.top + 11 + k * 13); ctx.restore();
+          });
+        } }],
+      };
+    }
+    function fitOf(R){                            // B = a + b·A, least squares over the compared cells
+      const A = R.cells.map(c => c.a), B = R.cells.map(c => c.b);
+      if (A.length < 3) return null;
+      const ma = mean(A), mb = mean(B);
+      let sab = 0, saa = 0;
+      A.forEach((x, i) => { sab += (x - ma) * (B[i] - mb); saa += (x - ma) ** 2; });
+      if (!(saa > 0)) return null;
+      const b = sab / saa;
+      return { slope: b, icept: mb - b * ma };
+    }
+    function scatterConfig(R, fit){
+      const step = Math.max(1, Math.ceil(R.cells.length / 8000));
+      const keep = R.cells.filter((c, k) => k % step === 0);
+      if (step > 1) keep.push(...R.cells.slice().sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, 80));
+      const pts = keep.map(c => ({ x: c.a, y: c.b }));
+      let [lo, hi] = MAPEIRE.extent(pts.flatMap(p => [p.x, p.y]));
+      if (lo > 0) lo = 0;                         // emissions: the axes start at zero
+      const ds = [
+        { label: "Cells", data: pts, pointRadius: 2.2, pointBackgroundColor: "rgba(14,140,138,.5)", pointBorderWidth: 0, order: 3 },
+        { type: "line", label: "1:1 line", data: [{ x: lo, y: lo }, { x: hi, y: hi }], borderColor: "#16324F", borderDash: [6, 4], borderWidth: 1.4, pointRadius: 0, order: 1 },
+      ];
+      if (fit) ds.push({ type: "line", label: `Least-squares fit: B = ${fmtVal(fit.icept)} + ${fit.slope.toFixed(3)} A`,
+                         data: [{ x: lo, y: fit.icept + fit.slope * lo }, { x: hi, y: fit.icept + fit.slope * hi }],
+                         borderColor: "#C0392B", borderWidth: 1.6, pointRadius: 0, order: 2 });
+      return {
+        type: "scatter", data: { datasets: ds },
+        options: {
+          plugins: { legend: { position: "top", align: "start", labels: { boxWidth: 18, boxHeight: 2, font: { size: 11, family: FF } } }, tooltip: { enabled: false } },
+          scales: { x: { min: lo, max: hi, title: { display: true, text: `A (${R.unit})`, font: titleFont }, ticks: { maxTicksLimit: 6, font: axisFont } },
+                    y: { min: lo, max: hi, title: { display: true, text: `B (${R.unit})`, font: titleFont }, ticks: { maxTicksLimit: 6, font: axisFont } } },
+        },
+      };
+    }
+    function distConfig(R){                       // cell values of A and B on a log axis (positive cells)
+      const A = R.cells.map(c => c.a).filter(v => v > 0), B = R.cells.map(c => c.b).filter(v => v > 0);
+      const all = A.concat(B).map(Math.log10).sort((x, y) => x - y);
+      if (all.length < 3) return null;
+      let lo = quantile(all, 0.005), hi = quantile(all, 0.995);
+      if (!(hi > lo)) { lo -= 0.5; hi += 0.5; }
+      const nb = 32, w = (hi - lo) / nb;
+      const bins = xs => { const c = new Array(nb).fill(0); xs.forEach(v => { c[Math.min(nb - 1, Math.max(0, Math.floor((Math.log10(v) - lo) / w)))]++; }); return c; };
+      const cA = bins(A), cB = bins(B), xs = cA.map((_, i) => lo + (i + 0.5) * w);
+      const line = (counts, colour, label) => ({ label, data: counts.map((y, i) => ({ x: xs[i], y })), borderColor: colour, backgroundColor: colour + "22",
+                                                 fill: true, borderWidth: 2, pointRadius: 0, stepped: "middle" });
+      return {
+        type: "line", data: { datasets: [line(cA, "#16324F", "A"), line(cB, "#0E8C8A", "B")] },
+        options: {
+          plugins: { legend: { position: "top", align: "start", labels: { boxWidth: 18, boxHeight: 3, font: { size: 11, family: FF } } }, tooltip: { enabled: false } },
+          scales: { x: { type: "linear", min: lo, max: hi, title: { display: true, text: `Cell value (${R.unit}), log scale`, font: titleFont },
+                         ticks: { font: axisFont, maxRotation: 0, stepSize: 1, callback: v => Number.isInteger(v) ? fmtVal(10 ** v) : "" } },
+                    y: { beginAtZero: true, title: { display: true, text: "Number of cells", font: titleFont }, ticks: { font: axisFont, precision: 0 } } },
+        },
+      };
+    }
+    function wrapLines(ctx, text, width){
+      const out = []; let line = "";
+      String(text).split(/\s+/).filter(Boolean).forEach(w => {
+        const t = line ? `${line} ${w}` : w;
+        if (ctx.measureText(t).width <= width || !line) line = t; else { out.push(line); line = w; }
+      });
+      if (line) out.push(line);
+      return out;
+    }
+    // A box with a heading and rows of key / value (value right-aligned; an optional muted note under the key)
+    function figBox(ctx, x, y, w, h, title, rows, extra){
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 8);
+      ctx.fillStyle = "#FAFCFD"; ctx.fill(); ctx.strokeStyle = "#C3CDD7"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = "#16324F"; ctx.font = `700 16px ${FF}`; ctx.textBaseline = "top";
+      ctx.fillText(title, x + 16, y + 13);
+      ctx.strokeStyle = "#DDE4EA"; ctx.beginPath(); ctx.moveTo(x + 16, y + 38.5); ctx.lineTo(x + w - 16, y + 38.5); ctx.stroke();
+      let cy = y + 48;
+      const lh = Math.min(23, (h - 58 - (extra ? extra.h : 0)) / Math.max(1, rows.length));
+      rows.forEach(([k, v, colour]) => {
+        ctx.font = `13.5px ${FF}`; ctx.fillStyle = "#3A4A5A"; ctx.textAlign = "left";
+        ctx.fillText(k, x + 16, cy);
+        ctx.font = `700 13.5px ${FF}`; ctx.fillStyle = colour || "#1C2B3A"; ctx.textAlign = "right";
+        ctx.fillText(v, x + w - 16, cy);
+        cy += lh;
+      });
+      ctx.textAlign = "left";
+      if (extra) extra.draw(ctx, x + 16, cy + 4, w - 32);
+      ctx.restore();
+    }
+    async function exportFigure(){
+      const R = st.result;
+      if (!R || st.preview || figBtn.disabled) return;
+      const dpi = +figDpi.value, dpr = dpi / 96;
+      const label0 = figBtn.innerHTML;
+      figBtn.disabled = true; figBtn.innerHTML = '<i class="bi bi-hourglass-split"></i>…';
+      figNote("Drawing the maps of A, B and B − A…");
+      const charts = [];
+      try {
+        const file = await fetchFile("cmpmaps", exportQuery());
+        if (st.result !== R) throw new Error("the comparison changed while the figure was being made");
+        const maps = await createImageBitmap(file.blob);
+        figNote("Composing the figure…");
+        const W = 1800, M = 36, IW = W - 2 * M;
+        const mapsH = Math.round(IW * maps.height / maps.width);
+        const Y_MAP = 104, Y_STAT = Y_MAP + mapsH + 18, STAT_H = 318, Y_CH = Y_STAT + STAT_H + 18, CH_H = 330, Y_NOTE = Y_CH + CH_H + 18, NOTE_H = 118;
+        const H = Y_NOTE + NOTE_H + M - 6;
+        const out = document.createElement("canvas");
+        out.width = Math.round(W * dpr); out.height = Math.round(H * dpr);
+        const ctx = out.getContext("2d");
+        ctx.scale(dpr, dpr);
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+
+        // Title
+        const pct = R.mode === "pct", s = R.stats, t = R.totals, vu = R.valueUnit;
+        ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#16324F"; ctx.font = `700 29px ${FF}`;
+        ctx.fillText(`${DS_NAMES[R.dataset]} · ${R.formula}: comparison of two emission maps (${pct ? "% change" : "difference"} B − A)`, M, 48);
+        ctx.font = `600 17px ${FF}`; ctx.fillStyle = "#2C3E50";
+        ctx.fillText(`A: ${R.labelA}     ·     B: ${R.labelB}     ·     ${RES[R.dataset]}     ·     cell values in ${R.unit}`, M, 78);
+        ctx.strokeStyle = "#16324F"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(M, 92); ctx.lineTo(W - M, 92); ctx.stroke();
+
+        // Maps
+        ctx.drawImage(maps, M, Y_MAP, IW, mapsH);
+        maps.close?.();
+
+        // Statistics: four boxes
+        const bw = (IW - 3 * 16) / 4, bx = i => M + i * (bw + 16);
+        const dt = t.b - t.a, dtp = t.a ? dt / t.a * 100 : NaN, tr = t.range;
+        const overlap = tr && !(tr.b[0] > tr.a[1] || tr.b[1] < tr.a[0]);
+        const up = "#B2182B", dn = "#2166AC", sgnCol = v => v > 0 ? up : v < 0 ? dn : null;
+        const fmtSigned = (v, u) => Number.isFinite(v) ? `${signed(v)}${u ? " " + u : ""}` : "–";
+        const fmtPlain = (v, u) => Number.isFinite(v) ? `${fmtVal(v)}${u ? " " + u : ""}` : "–";
+        figBox(ctx, bx(0), Y_STAT, bw, STAT_H, "Ireland totals", [
+          ["Total A", fmtPlain(t.a, t.unit)],
+          ["Total B", fmtPlain(t.b, t.unit)],
+          ["Change B − A", fmtSigned(dt, t.unit), sgnCol(dt)],
+          ["Relative change", Number.isFinite(dtp) ? `${dtp > 0 ? "+" : ""}${dtp.toFixed(2)}%` : "–", sgnCol(dt)],
+          ...(tr ? [["A 1σ range (15.9–84.1 pct.)", `${fmtVal(tr.a[0])} – ${fmtVal(tr.a[1])}`],
+                    ["B 1σ range (15.9–84.1 pct.)", `${fmtVal(tr.b[0])} – ${fmtVal(tr.b[1])}`],
+                    ["1σ ranges overlap", overlap ? "yes: within uncertainty" : "no: beyond uncertainty", overlap ? null : up]] : []),
+          ["Cells compared", `${R.share.n.toLocaleString("en-IE")}`],
+          ...(R.excluded ? [["Cells left out of % change", `${R.excluded.toLocaleString("en-IE")} (A < 1% of mean)`]] : []),
+        ]);
+        figBox(ctx, bx(1), Y_STAT, bw, STAT_H, `Cell ${pct ? "% change" : "difference"} B − A  [${vu}]`, [
+          ["Cells (n)", s.n.toLocaleString("en-IE")],
+          ["Mean", fmtSigned(s.mean), sgnCol(s.mean)], ["Median", fmtSigned(s.median), sgnCol(s.median)],
+          ["Standard deviation", fmtPlain(s.sd)],
+          ["Minimum", fmtSigned(s.min)], ["5th percentile", fmtSigned(s.p5)], ["25th percentile (Q1)", fmtSigned(s.q1)],
+          ["75th percentile (Q3)", fmtSigned(s.q3)], ["95th percentile", fmtSigned(s.p95)], ["Maximum", fmtSigned(s.max)],
+          ["Interquartile range", fmtPlain(s.iqr)], ["Skewness", Number.isFinite(s.skew) ? s.skew.toFixed(2) : "–"],
+        ]);
+        const fit = fitOf(R), ag = R.agree;
+        const sh = k => R.share.n ? R.share[k] / R.share.n * 100 : 0;
+        figBox(ctx, bx(2), Y_STAT, bw, STAT_H, "Agreement between A and B (cells)", [
+          ...(ag ? [["Pearson r  ·  R²", `${ag.r.toFixed(3)}  ·  ${(ag.r * ag.r).toFixed(3)}`],
+                    ["Spearman ρ (rank)", ag.rho.toFixed(3)],
+                    ["RMSD", fmtPlain(ag.rmsd, R.unit)], ["Mean absolute difference", fmtPlain(ag.mad, R.unit)],
+                    ["Normalised mean bias Σ(B−A)/ΣA", Number.isFinite(ag.nmb) ? `${ag.nmb > 0 ? "+" : ""}${ag.nmb.toFixed(2)}%` : "–", sgnCol(ag.nmb)]] : []),
+          ...(fit ? [["Fit B = a + b·A: slope b", fit.slope.toFixed(3)], ["Fit intercept a", fmtSigned(fit.icept, R.unit)]] : []),
+          ...(R.sig != null ? [["Cells beyond 1σ (A, B ranges apart)", `${R.sig} (${(R.sig / R.share.n * 100).toFixed(0)}%)`]] : []),
+        ], { h: 52, draw(c, x, y, w){
+          c.font = `600 12px ${FF}`; c.fillStyle = "#3A4A5A"; c.textBaseline = "top";
+          c.fillText(`Lower in B ${sh("down").toFixed(1)}%   ·   unchanged ${sh("same").toFixed(1)}%   ·   higher in B ${sh("up").toFixed(1)}%`, x, y);
+          let xx = x; [["down", dn], ["same", "#C9D2DB"], ["up", up]].forEach(([k, col]) => {
+            const ww = w * sh(k) / 100; c.fillStyle = col; c.fillRect(xx, y + 20, ww, 14); xx += ww; });
+          c.strokeStyle = "#8A97A5"; c.lineWidth = 0.8; c.strokeRect(x, y + 20, w, 14);
+        } });
+        const topRows = (list, colour) => list.length ? list.map(c => [where(c), fmtSigned(c.v), colour]) : [["None", ""]];
+        figBox(ctx, bx(3), Y_STAT, bw, STAT_H, `Largest cell changes  [${vu}]`, [
+          ["Increases (cell centre)", ""], ...topRows(R.top.up, up),
+          ["Decreases (cell centre)", ""], ...topRows(R.top.down, dn),
+        ]);
+
+        // Charts
+        const cw = (IW - 2 * 16) / 3, cx = i => M + i * (cw + 16);
+        const chartTitle = (i, text) => {
+          ctx.fillStyle = "#16324F"; ctx.font = `700 16px ${FF}`; ctx.textBaseline = "alphabetic";
+          ctx.fillText(text, cx(i), Y_CH + 16);
+        };
+        const configs = [[`Distribution of the cell ${pct ? "% changes" : "differences"} B − A`, histConfig(R)],
+                         ["A against B, one point per cell", scatterConfig(R, fit)],
+                         ["Cell values of A and B (positive cells)", distConfig(R)]];
+        configs.forEach(([title, cfg], i) => {
+          chartTitle(i, title);
+          ctx.strokeStyle = "#C3CDD7"; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(cx(i), Y_CH + 26, cw, CH_H - 26, 8); ctx.stroke();
+          if (!cfg) return;
+          const ch = offChart(Math.round(cw - 16), CH_H - 40, dpr, cfg);
+          charts.push(ch);
+          ctx.drawImage(ch.canvas, cx(i) + 8, Y_CH + 33, cw - 16, CH_H - 40);
+        });
+
+        // Notes
+        ctx.save();
+        ctx.beginPath(); ctx.roundRect(M, Y_NOTE, IW, NOTE_H, 8);
+        ctx.fillStyle = "#F4F7FA"; ctx.fill(); ctx.strokeStyle = "#C3CDD7"; ctx.stroke();
+        const notes = [
+          ["Method", `B − A is computed cell by cell on the dataset's native ${RES[R.dataset]}${R.dataset === "inverse" ? ", inside both models' Ireland attribution areas" : ""}`
+            + (pct ? "; % change = (B − A) / A × 100, leaving out cells where A is below 1% of its mean" : "")
+            + ". Maps A and B share one log colour scale (1st–99.5th percentile of both); the B − A map uses a symmetric linear scale clipped at the 98th percentile of |B − A|."
+            + " RMSD = √mean((B − A)²); normalised mean bias = Σ(B − A) / ΣA; the fit is ordinary least squares of B on A; Spearman ρ uses average ranks for ties."
+            + (R.dataset === "inverse" ? " Totals are the modellers' own Ireland totals with their 15.9th–84.1st percentile (1σ-equivalent) ranges." : "")],
+          ["Source", `${figSource(R)}. Coastline: Natural Earth.`],
+          ["Produced", `INPACT Ireland Greenhouse Gas Policy Impact Explorer (inpact-epa.ie) · ${new Date().toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric" })} · ${dpi} dpi`],
+        ];
+        let ny = Y_NOTE + 14;
+        ctx.textBaseline = "top";
+        notes.forEach(([k, v]) => {
+          ctx.font = `700 13px ${FF}`; ctx.fillStyle = "#16324F"; ctx.fillText(k, M + 16, ny);
+          ctx.font = `13px ${FF}`; ctx.fillStyle = "#2B3A4A";
+          wrapLines(ctx, v, IW - 120).forEach(ln => { ctx.fillText(ln, M + 100, ny); ny += 18; });
+          ny += 4;
+        });
+        ctx.restore();
+
+        const blob = await new Promise(r => out.toBlob(r, "image/jpeg", 0.93));
+        if (!blob) throw new Error("the image is too large for this browser: choose a lower dpi");
+        const jpg = jpegDpi(await blob.arrayBuffer(), dpi);
+        const name = file.name.replace(/_figure_maps\.jpg$/, "") + `_figure_${dpi}dpi.jpg`;
+        const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(jpg), download: name });
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        figNote(`Downloaded ${name} (${(jpg.size / 1048576).toFixed(1)} MB).`);
+      } catch (err) {
+        figNote(`The figure could not be made: ${err.message}`, true);
+      } finally {
+        charts.forEach(c => c.done());
+        figBtn.innerHTML = label0; syncFig();
+      }
+    }
+    figBtn.addEventListener("click", exportFigure);
 
     // ---- entering / leaving compare mode ----
     // The map changes width with the layout: re-fit Ireland once it has its new size

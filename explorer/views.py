@@ -401,10 +401,11 @@ def map_export(request, fmt):
     Same query as the layer endpoints plus ``dataset`` (mapeire | edgar | inverse).
     ``fmt="grid"``: a JPEG with one map per time step (``rows`` × ``cols`` panels, one legend);
     ``fmt="steps"``: those time steps as JSON, for the page's panel layout choices and its animation;
-    ``fmt="frame"``: the JPEG map of time step ``step`` (0-based), one colour scale for every step.
+    ``fmt="frame"``: the JPEG map of time step ``step`` (0-based), one colour scale for every step;
+    ``fmt="cmpmaps"``: the maps of compare layers A, B and B − A side by side (the Compare figure).
     """
-    if fmt not in ("geotiff", "jpeg", "zip", "grid", "steps", "frame"):
-        return JsonResponse({"ok": False, "detail": "Format must be geotiff, jpeg, zip, grid, steps or frame."}, status=404)
+    if fmt not in ("geotiff", "jpeg", "zip", "grid", "steps", "frame", "cmpmaps"):
+        return JsonResponse({"ok": False, "detail": "Format must be geotiff, jpeg, zip, grid, steps, frame or cmpmaps."}, status=404)
     q = {k: (request.GET.get(k) or "").strip() for k in _EXPORT_KEYS}
     if fmt == "steps":
         try:
@@ -423,6 +424,12 @@ def map_export(request, fmt):
                 except ValueError:
                     raise map_export_mod.SelectionError("Choose the number of rows and columns.")
                 body, filename = map_export_mod.grid_jpeg(q, rows, cols, q["region"] == "1", q["stats"] == "1")
+                resp = HttpResponse(body, content_type="image/jpeg")
+                resp["Content-Disposition"] = f'attachment; filename="{filename}"'
+                resp["Cache-Control"] = "public, max-age=3600"
+                return resp
+            if fmt == "cmpmaps":       # Compare figure: the maps of A, B (one scale) and B − A side by side
+                body, filename = map_export_mod.compare_maps_jpeg(q)
                 resp = HttpResponse(body, content_type="image/jpeg")
                 resp["Content-Disposition"] = f'attachment; filename="{filename}"'
                 resp["Cache-Control"] = "public, max-age=3600"
