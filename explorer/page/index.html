@@ -5724,8 +5724,8 @@ a.ug-go.alt:hover{color:var(--navy)}
         <!-- Interactive walkthrough of this subsection (tour "mapping-compare" in tour.js) -->
         <div class="gt-launch">
           <span class="gt-pk-ic"><i class="bi bi-signpost-split"></i></span>
-          <div class="t"><b>Interactive walkthrough: compare two maps, about 6 minutes</b>
-            <span>Follow a complete comparison on the live workspace using a real example, <b>methane in 2024 from two inverse models, ELRIS and InTEM</b>: map B &minus; A, read its statistics, hide the small differences with the reverse filter, download the map and find the largest changes. Use it yourself, or press <b>Next</b> and a step you have not done is performed for you before the tour moves on (downloads are left to you). Press <b>Auto-play</b> to watch every step being performed for you. Auto-play moves at a calm pace: each step stays 5 seconds and the cards fade softly from one to the next; type the seconds per step in the box on the <b>Auto-play</b> button, and press <b>Pause</b> at any moment to take over.</span></div>
+          <div class="t"><b>Interactive walkthrough: compare two maps, about 8 minutes</b>
+            <span>Follow a complete comparison on the live workspace using a real example, <b>methane in 2024 from two inverse models, ELRIS and InTEM</b>: map B &minus; A, read its statistics, hide the small differences with the reverse filter, download the map, find the largest changes, style maps A, B and B &minus; A and download the result figure. Use it yourself, or press <b>Next</b> and a step you have not done is performed for you before the tour moves on (downloads are left to you). Press <b>Auto-play</b> to watch every step being performed for you. Auto-play moves at a calm pace: each step stays 5 seconds and the cards fade softly from one to the next; type the seconds per step in the box on the <b>Auto-play</b> button, and press <b>Pause</b> at any moment to take over.</span></div>
           <div class="b">
             <button type="button" class="ug-go" data-tour-start="mapping-compare"><i class="bi bi-play-fill"></i>Start the walkthrough</button>
             <span class="gt-ap ug-ap"><button type="button" class="ug-go alt" data-tour-start="mapping-compare" data-tour-autoplay><i class="bi bi-play-circle"></i>Auto-play it</button><label class="gt-delay" title="Seconds each step stays on screen during Auto-play. Type a value, then press Auto-play (or Enter)"><i class="bi bi-stopwatch" aria-hidden="true"></i><input type="number" min="1" max="30" step="1" value="5" inputmode="numeric" aria-label="Auto-play delay for each step, in seconds"><span>s</span></label></span>
@@ -5750,8 +5750,8 @@ a.ug-go.alt:hover{color:var(--navy)}
         <div class="ug-card">
           <h3 class="ug-card-title"><i class="bi bi-layout-split"></i>Three ideas behind the Compare analysis</h3>
           <div class="ug-ideas">
-            <div class="ug-idea"><b>The map shows B &minus; A.</b><span>Each grid cell is coloured by layer B minus layer A on a diverging scale: one colour where B is higher, another where it is lower, and a neutral colour where the two are about the same.</span></div>
-            <div class="ug-idea"><b>Like is compared with like.</b><span>Both layers come from the same dataset and the same gas (for MapEIre, the same pollutant), so the difference is meaningful. You can change the year, month, sector, inversion system, transport model or estimate (prior or posterior).</span></div>
+            <div class="ug-idea"><b>The map shows B &minus; A, or A or B.</b><span>Each grid cell is coloured by layer B minus layer A on a diverging scale: one colour where B is higher, another where it is lower, and a neutral colour where the two are about the same. The <b>Map</b> row of the legend shows layer A or layer B instead, on one shared colour scale.</span></div>
+            <div class="ug-idea"><b>Like is compared with like.</b><span>Both layers come from the same dataset and the same gas (for MapEIre, the same pollutant), so the difference is meaningful. You can change the year, month, sector, inversion system, transport model or estimate (prior, posterior or an uncertainty layer; both estimates must have the same unit).</span></div>
             <div class="ug-idea"><b>Absolute or relative.</b><span><em>Absolute</em> shows the difference in the layer&rsquo;s own units; <em>% change</em> shows it relative to A. In % change, cells where A is below 1% of its mean are left out to avoid misleading ratios.</span></div>
           </div>
           <div class="ug-note"><i class="bi bi-info-circle"></i><span>Compare works within one dataset. For <b>MapEIre</b>, layer B keeps layer A&rsquo;s pollutant and can change the year and the sector, e.g. 2019 &minus; 2015 for road-transport NO&#8339;.</span></div>
@@ -5828,7 +5828,7 @@ a.ug-go.alt:hover{color:var(--navy)}
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Box ticked. The slider becomes a single handle that sets the percentage of cells closest to zero to hide (10% by default, up to 99%). For example, 10% hides the 10% of cells with the smallest |B &minus; A|. Raising it removes minor fluctuations, which are often background noise, and leaves only the most significant spatial changes. The threshold in use is shown below the slider."><i class="bi bi-bullseye"></i>Zero-centred filter</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a mode above.</div>
-              <p>The <b>Colour palette</b> and <b>Reverse</b> box work as in the Time series section, applied to the diverging difference scale.</p>
+              <p>The <b>Colour palette</b> and <b>Reverse</b> box work as in the Time series section, applied to the diverging difference scale. Maps A and B have a style of their own (next step).</p>
               <div class="ug-actions">
                 <button type="button" class="ug-go" data-go="mapping"><i class="bi bi-box-arrow-up-right"></i>Try it in Spatial Mapping</button>
                 <label class="ug-done"><input type="checkbox">I&rsquo;ve got this</label>
@@ -5836,17 +5836,44 @@ a.ug-go.alt:hover{color:var(--navy)}
             </div>
           </div>
 
-          <!-- 4. Opacity, download, metadata -->
+          <!-- 4. Map switcher: A, B or B − A, two styles -->
+          <div class="ug-step" data-step="sm-cmp-view">
+            <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugC7">
+              <span class="ug-step-num">4</span><i class="bi bi-layers-half ug-step-ic" aria-hidden="true"></i>
+              <span class="ug-step-txt"><b>Show map A, B or B &minus; A, each with its own style</b><span>The legend&rsquo;s Map row, one style for A and B and one for B &minus; A.</span></span>
+              <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
+            </button>
+            <div class="ug-step-body" id="ugC7">
+              <p>At the top of the map legend, the <b>Map</b> row has three buttons: <b>A</b>, <b>B</b> and <b>B &minus; A</b>. Click one to put that map on the base map; <b>Map style</b> (step 3 of the left panel) then shows the settings of that map. Hover over a button to read its layer&rsquo;s name. Tap a map to learn more:</p>
+              <div class="ug-chips" role="group" aria-label="Maps of a comparison">
+                <button type="button" class="ug-chip" aria-pressed="false" data-name="Layer A" data-explain="Layer A, the reference, coloured with a sequential palette (low &rarr; high). A and B share one colour scale, a log scale over the 1st&ndash;99.5th percentile of the cells of both maps (linear when there are negative values), so the same colour means the same value in both."><span class="cmp-tag">A</span>&nbsp;Layer A</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-name="Layer B" data-explain="Layer B on the same colour scale as A, and always in the same style: change the palette, Reverse or Filter while A or B is shown and both maps follow, because they share one legend and are compared with each other."><span class="cmp-tag b">B</span>&nbsp;Layer B</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-name="Difference B &minus; A" data-explain="The difference map, with its own diverging palette, Reverse, Filter and zero-centred filter. Its style is kept while A or B is shown, and comes back as you left it."><span class="cmp-tag d">B &minus; A</span>&nbsp;Difference</button>
+              </div>
+              <div class="ug-explain" aria-live="polite">Select a map above.</div>
+              <ul class="ug-list">
+                <li><b>Two styles</b>: one for maps A and B, one for B &minus; A. Each is kept while the other is shown, and the <b>Opacity</b> is shared by all three.</li>
+                <li>Hover over a cell to read A, B and their difference, whichever map is shown.</li>
+                <li>The result figure (step 8) draws each map in its own style; <b>Download the map</b> (step 4 of the left panel) always saves B &minus; A in its style.</li>
+              </ul>
+              <div class="ug-actions">
+                <button type="button" class="ug-go" data-go="mapping"><i class="bi bi-box-arrow-up-right"></i>Try it in Spatial Mapping</button>
+                <label class="ug-done"><input type="checkbox">I&rsquo;ve got this</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Opacity, download, metadata -->
           <div class="ug-step" data-step="sm-cmp-download">
             <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugC4">
-              <span class="ug-step-num">4</span><i class="bi bi-download ug-step-ic" aria-hidden="true"></i>
+              <span class="ug-step-num">5</span><i class="bi bi-download ug-step-ic" aria-hidden="true"></i>
               <span class="ug-step-txt"><b>Set the opacity, download the map and check the metadata</b><span>GeoTIFF, JPEG or both, plus &ldquo;About this dataset&rdquo;.</span></span>
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugC4">
               <ul class="ug-list">
                 <li><b>Opacity</b>: below the filter, slide between 10% and 100% to let the satellite base map show through the difference layer.</li>
-                <li><b>Download the map</b>: export the comparison as a <b>GeoTIFF</b> (the B &minus; A cell values, for GIS software), a <b>JPEG</b> (the map with its legend, the names of A and B, and the source) or <b>Both</b> in one ZIP file. The export follows the current filter and palette.</li>
+                <li><b>Download the map</b>: export the comparison as a <b>GeoTIFF</b> (the B &minus; A cell values, for GIS software), a <b>JPEG</b> (the map with its legend, the names of A and B, and the source) or <b>Both</b> in one ZIP file. It always saves B &minus; A, in the style of B &minus; A (palette, filter), whichever map is shown.</li>
                 <li><b>About this dataset</b>: at the bottom of the left panel, a short summary of the dataset&rsquo;s metadata (provider, resolution, coverage, years, contents and notes on interpretation), with links to the original source.</li>
               </ul>
               <div class="ug-actions">
@@ -5856,10 +5883,10 @@ a.ug-go.alt:hover{color:var(--navy)}
             </div>
           </div>
 
-          <!-- 5. Summary statistics -->
+          <!-- 6. Summary statistics -->
           <div class="ug-step" data-step="sm-cmp-stats">
             <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugC5">
-              <span class="ug-step-num">5</span><i class="bi bi-clipboard-data ug-step-ic" aria-hidden="true"></i>
+              <span class="ug-step-num">6</span><i class="bi bi-clipboard-data ug-step-ic" aria-hidden="true"></i>
               <span class="ug-step-txt"><b>Read the comparison results</b><span>Totals, cell statistics, distribution and the share of cells that changed.</span></span>
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
@@ -5880,10 +5907,10 @@ a.ug-go.alt:hover{color:var(--navy)}
             </div>
           </div>
 
-          <!-- 6. More statistics, ranked cells, CSV -->
+          <!-- 7. More statistics, ranked cells, CSV -->
           <div class="ug-step" data-step="sm-cmp-more">
             <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugC6">
-              <span class="ug-step-num">6</span><i class="bi bi-graph-up-arrow ug-step-ic" aria-hidden="true"></i>
+              <span class="ug-step-num">7</span><i class="bi bi-graph-up-arrow ug-step-ic" aria-hidden="true"></i>
               <span class="ug-step-txt"><b>Open More statistics, locate hotspots and export</b><span>Advanced metrics, the largest increases and decreases, and a CSV download.</span></span>
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
@@ -5902,12 +5929,34 @@ a.ug-go.alt:hover{color:var(--navy)}
               </div>
             </div>
           </div>
+
+          <!-- 8. Result figure (JPG) -->
+          <div class="ug-step" data-step="sm-cmp-figure">
+            <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugC8">
+              <span class="ug-step-num">8</span><i class="bi bi-image ug-step-ic" aria-hidden="true"></i>
+              <span class="ug-step-txt"><b>Download the result figure (JPG)</b><span>Maps A, B and B &minus; A in your styles, with the statistics and charts, at 150&ndash;300 dpi.</span></span>
+              <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
+            </button>
+            <div class="ug-step-body" id="ugC8">
+              <p>The <b>JPG</b> button at the top of the <b>Comparison results</b> panel saves the whole comparison as one figure, ready for a report or a paper. The list beside it sets the resolution: <b>300 dpi</b> (default) for print, 150 or 200 dpi for a lighter file. The figure holds:</p>
+              <ul class="ug-list">
+                <li>Maps <b>A</b>, <b>B</b> and <b>B &minus; A</b> side by side, each in the style you chose (step 4) with its colour bar: A and B on their shared scale, B &minus; A on its diverging scale.</li>
+                <li>The totals, the cell statistics of B &minus; A, the agreement between A and B (with the share of cells higher, unchanged and lower) and the largest changes.</li>
+                <li>A histogram of the cell differences, a scatter plot of A against B with the 1:1 and fitted lines, and the value distributions of A and B.</li>
+                <li>Notes on the method, the dataset and its source.</li>
+              </ul>
+              <div class="ug-actions">
+                <button type="button" class="ug-go" data-go="mapping"><i class="bi bi-box-arrow-up-right"></i>Try it in Spatial Mapping</button>
+                <label class="ug-done"><input type="checkbox">I&rsquo;ve got this</label>
+              </div>
+            </div>
+          </div>
         </div><!-- /ug-steps -->
 
         <div class="ug-note" style="margin-top:1.2rem"><i class="bi bi-exclamation-triangle"></i><span><b>Before you interpret a difference map:</b> a difference shows <em>where</em> two estimates disagree, not <em>why</em>. EDGAR&rsquo;s spatial pattern is modelled from proxies, and inverse-model cell detail mostly reflects the prior, so focus on broad patterns and totals rather than single cells. Values are mass of each gas, not CO&#8322;-equivalent.</span></div>
 
         <div class="ug-next">
-          <span><b>Well done!</b> You can now map, filter, quantify and export the difference between two emission layers.</span>
+          <span><b>Well done!</b> You can now map, filter, style, quantify and export the difference between two emission layers.</span>
           <span class="ug-actions"><button type="button" class="ug-go alt" data-subgo="timeseries"><i class="bi bi-arrow-left-circle"></i>3.1 Time series</button>
           <button type="button" class="ug-go" data-go="mapping"><i class="bi bi-globe-europe-africa"></i>Open Spatial Mapping</button>
           <button type="button" class="ug-go" data-subgo="airquality"><i class="bi bi-arrow-right-circle"></i>3.3 Air Quality</button></span>
@@ -14779,7 +14828,7 @@ if (!MAP_STANDALONE && location.hash.startsWith("#trend")) activateTab("trend");
       const group = chip.parentElement;
       group.querySelectorAll(".ug-chip[data-explain]").forEach(c => c.setAttribute("aria-pressed", c === chip));
       const box = group.nextElementSibling;
-      if (box && box.classList.contains("ug-explain")) box.innerHTML = "<b>" + chip.textContent.trim() + ":</b> " + chip.dataset.explain;
+      if (box && box.classList.contains("ug-explain")) box.innerHTML = "<b>" + (chip.dataset.name || chip.textContent.trim()) + ":</b> " + chip.dataset.explain;
       // Chapter 2, step 1: the "Open this tab" button follows the tab picked
       if (group.classList.contains("ug-tabpick")) {
         const open = document.getElementById("ugOpenPicked");
