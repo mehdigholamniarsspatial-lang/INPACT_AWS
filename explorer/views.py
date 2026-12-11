@@ -380,6 +380,7 @@ _LAYER_KEYS = ("year", "sector", "parameter", "gas", "month", "model", "transpor
 _EXPORT_KEYS = ("dataset", "compare", "mode", *_LAYER_KEYS, *(f"b_{k}" for k in _LAYER_KEYS),
                 # the colours, colour range slider and background value of the map's "Map style" step
                 "palette", "div_palette", "reverse", "rlo", "rhi", "rinv", "conf", "bg", "base_rlo", "base_rhi",
+                "ab_reverse", "ab_kind", "ab_lo", "ab_hi", "ab_rlo", "ab_rhi",
                 # the time series region (county, drawn polygon or box s/w/n/e): only its cells, its
                 # own colour range and its boundary
                 "region", "county", "poly", "s", "w", "n", "e",

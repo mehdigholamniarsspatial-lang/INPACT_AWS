@@ -1913,35 +1913,68 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
 CMP_U = 2.8                        # output pixels per design unit (design strip 2000 × 960)
 
 
-def _pair_scale(la: Layer, lb: Layer) -> Optional[Legend]:
-    """One log colour scale for layers A and B: the 1st – 99.5th percentile of the positive cells of both
-    (a few near-zero or extreme cells do not flatten the colours); None when the layers are not log maps."""
-    if la.cell_kind != "log" or lb.cell_kind != "log":
+def _qnum(q: dict, key: str) -> Optional[float]:
+    try:
+        v = float(q.get(key, ""))
+    except (TypeError, ValueError):
         return None
-    pos = np.array([v for L in (la, lb) for v, _ in L.cell_vals if v > 0 and math.isfinite(v)])
-    if not pos.size:
+    return v if math.isfinite(v) else None
+
+
+def _ab_palette(q: dict) -> Palette:
+    """The style of maps A and B (the page keeps it apart from the B − A style): the request's palettes,
+    ``ab_reverse`` and the value filter ``ab_rlo`` / ``ab_rhi`` (no reverse filter)."""
+    from dataclasses import replace
+    base = _PALETTE.get()
+    rev = q.get("ab_reverse")
+    rlo, rhi = _qnum(q, "ab_rlo"), _qnum(q, "ab_rhi")
+    if rlo is not None and rhi is not None and not rlo < rhi:
+        rlo = rhi = None
+    return replace(base, reverse=base.reverse if rev in (None, "") else rev == "1", rlo=rlo, rhi=rhi, rinv=False, conf=0.0)
+
+
+def _pair_scale(la: Layer, lb: Layer, page: Optional[Tuple[str, float, float]] = None) -> Optional[Legend]:
+    """One colour scale for layers A and B. ``page``: the scale the map panel uses (kind "log" | "lin",
+    lo, hi), so the figure matches it; otherwise log over the 1st – 99.5th percentile of the positive
+    cells of both (None when the layers are not log maps). Recolours the cells of both layers."""
+    if page:
+        kind, lo, hi = page
+    else:
+        if la.cell_kind != "log" or lb.cell_kind != "log":
+            return None
+        pos = np.array([v for L in (la, lb) for v, _ in L.cell_vals if v > 0 and math.isfinite(v)])
+        if not pos.size:
+            return None
+        kind, lo, hi = "log", float(np.quantile(pos, 0.01)), float(np.quantile(pos, 0.995))
+        if not hi > lo:
+            lo, hi = float(pos.min()) / 1.01, float(pos.max()) * 1.01
+    if any(len(L.cell_vals) != len(L.cells) for L in (la, lb)):
         return None
-    lo, hi = float(np.quantile(pos, 0.01)), float(np.quantile(pos, 0.995))
-    if not hi > lo:
-        lo, hi = float(pos.min()) / 1.01, float(pos.max()) * 1.01
-    span = math.log10(hi) - math.log10(lo)
-    colour = lambda v: rainbow((math.log10(min(max(v, lo), hi)) - math.log10(lo)) / span) if v > 0 else ZERO_RGB   # noqa: E731
+    if kind == "log":
+        span = math.log10(hi) - math.log10(lo)
+        colour = lambda v: rainbow((math.log10(min(max(v, lo), hi)) - math.log10(lo)) / span) if v > 0 else ZERO_RGB   # noqa: E731
+        ticks = _log_ticks(lo, hi)
+        note = "Log scale, 1st – 99.5th percentile of the cells of both maps"
+    else:
+        colour = lambda v: rainbow((min(max(v, lo), hi) - lo) / (hi - lo))   # noqa: E731
+        ticks = [(i / 4, ("≤ " if i == 0 else "≥ " if i == 4 else "") + fmt(lo + (hi - lo) * i / 4)) for i in range(5)]
+        note = "Linear scale, 1st – 99th percentile of the cells of both maps"
     faded_any = False
     for L in (la, lb):
         L.cells = [c[:4] + (((_fade(colour(v), FADE) if f else colour(v)) if math.isfinite(v) else c[4]),)
                    for c, (v, f) in zip(L.cells, L.cell_vals)]
         faded_any = faded_any or any(f for _, f in L.cell_vals)
     sw = []
-    if any(v == 0 for L in (la, lb) for v, _ in L.cell_vals):
+    if kind == "log" and any(v == 0 for L in (la, lb) for v, _ in L.cell_vals):
         sw.append((ZERO_RGB, "0: no emission assigned"))
     if faded_any:
         sw.append((_fade(rainbow(0.6), FADE), "faded: outside the Ireland attribution area"))
-    return Legend(title="", unit="", kind="log", lo=lo, hi=hi, ticks=_log_ticks(lo, hi), swatches=sw,
-                  note="Log scale, 1st – 99.5th percentile of the cells of both maps")
+    return Legend(title="", unit="", kind="log", lo=lo, hi=hi, ticks=ticks, swatches=sw, note=note)
 
 
 def _compare_pair(q: dict) -> Tuple[Layer, Layer, Layer]:
-    """Layer A, layer B (both coloured on one scale) and the difference map B − A of a compare query."""
+    """Layer A, layer B (both coloured on one scale, in their own style) and the difference map B − A
+    of a compare query."""
     from dataclasses import replace
     ds = q.get("dataset", "")
     keys = {"edgar": _EDGAR_KEYS, "inverse": _INVERSE_KEYS, "mapeire": _MAPEIRE_KEYS}.get(ds)
@@ -1950,9 +1983,22 @@ def _compare_pair(q: dict) -> Tuple[Layer, Layer, Layer]:
     diff = _compare_layer(q)                                  # (the slider's range applies to B − A, as on the map)
     qa = {"dataset": ds, **{k: q.get(k, "") for k in keys}}
     qb = {"dataset": ds, **{k: q.get(f"b_{k}", "") for k in keys}}
-    with use_palette(replace(_PALETTE.get(), rlo=None, rhi=None, rinv=False, conf=0.0)):   # A and B: every cell
+    ab = _ab_palette(q)
+    lo, hi, kind = _qnum(q, "ab_lo"), _qnum(q, "ab_hi"), q.get("ab_kind")
+    page = (kind, lo, hi) if kind in ("log", "lin") and lo is not None and hi is not None and lo < hi \
+        and (kind == "lin" or lo > 0) else None
+    with use_palette(replace(ab, rlo=None, rhi=None)):       # A and B: every cell, in their style
         la, lb = build_layer(qa), build_layer(qb)
-    sc = _pair_scale(la, lb)
+        sc = _pair_scale(la, lb, page)
+    with use_palette(ab):
+        shown = _filter_note()
+    if ab.rlo is not None or ab.rhi is not None:           # their value filter: those cells are not drawn
+        for L in (la, lb):
+            if len(L.cell_vals) == len(L.cells):
+                keep = [not (math.isfinite(v) and ((ab.rlo is not None and v < ab.rlo) or (ab.rhi is not None and v > ab.rhi)))
+                        for v, _ in L.cell_vals]
+                L.cells = [c for c, k_ in zip(L.cells, keep) if k_]
+                L.cell_vals = [v for v, k_ in zip(L.cell_vals, keep) if k_]
     if sc is None:
         ga, gb = la.legend, lb.legend
         if (ga.kind, ga.lo, ga.hi) != (gb.kind, gb.lo, gb.hi):   # two estimates on their own fixed scales
@@ -1960,7 +2006,8 @@ def _compare_pair(q: dict) -> Tuple[Layer, Layer, Layer]:
             return la, lb, diff
         sc = ga
     la.legend = lb.legend = Legend(title="A and B · one shared scale", unit=la.legend.unit, kind=sc.kind, lo=sc.lo,
-                                   hi=sc.hi, stops=sc.stops, ticks=sc.ticks, swatches=sc.swatches, note=sc.note)
+                                   hi=sc.hi, stops=sc.stops, ticks=sc.ticks, swatches=sc.swatches,
+                                   note=(sc.note or "") + shown)
     return la, lb, diff
 
 
@@ -2022,8 +2069,12 @@ def compare_maps_jpeg(q: dict) -> Tuple[bytes, str]:
             d.line([P(fl) - P(6), y, P(fl), y], fill=TEXT, width=max(1, round(u / 2)))
             d.text((P(fl) - P(9), y), _deg(lat, "N", "S"), font=tick_f, fill=MUTED, anchor="rm")
 
-    def hbar(lg: Legend, x0: float, x1: float, y0: float) -> None:
-        """A horizontal colour bar from x0 to x1 (design units), its title above and its notes below."""
+    def hbar(lg: Legend, x0: float, x1: float, y0: float, pal: Optional[Palette] = None) -> None:
+        """A horizontal colour bar from x0 to x1 (design units), its title above and its notes below;
+        ``pal``: the style it is drawn in (A and B have their own)."""
+        if pal is not None:
+            with use_palette(pal):
+                return hbar(lg, x0, x1, y0)
         bh, n = 30, P(x1 - x0)
         if lg.kind != "discrete":
             for j in range(n):
@@ -2052,12 +2103,13 @@ def compare_maps_jpeg(q: dict) -> Tuple[bytes, str]:
             d.text((P(x0), P(y0 + bh + 40 + n_ * 22)), ln, font=font(17), fill=MUTED)
 
     yb = top + map_h + 70
+    ab = _ab_palette(q)
     if la.legend is lb.legend:                 # one bar across A and B
-        hbar(la.legend, 20 + (col_w - fw) / 2, 20 + (col_w + gap) + (col_w + fw) / 2, yb)
+        hbar(la.legend, 20 + (col_w - fw) / 2, 20 + (col_w + gap) + (col_w + fw) / 2, yb, ab)
     else:                                      # each map its own bar
         for i, L in enumerate((la, lb)):
             x0 = 20 + i * (col_w + gap) + (col_w - fw) / 2
-            hbar(L.legend, x0, x0 + fw, yb)
+            hbar(L.legend, x0, x0 + fw, yb, ab)
     x2 = 20 + 2 * (col_w + gap) + (col_w - fw) / 2
     hbar(Legend(title="% change (B − A) / A" if pct else "B − A", unit=ld.legend.unit, kind="diverging", lo=ld.legend.lo,
                 hi=ld.legend.hi, ticks=[t for t in ld.legend.ticks if t[0] in (0, 0.5, 1)],
