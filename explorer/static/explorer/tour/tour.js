@@ -273,8 +273,8 @@
     title: "Spatial Mapping: build a time series",
     icon: "bi-graph-up",
     eyebrow: "Time series tour",
-    summary: "A complete analysis with a real example, methane from livestock in the EPA MapEIre inventory: select a layer, plot it, style and download the map, export a grid of maps for one county, then animate those maps.",
-    minutes: 7,
+    summary: "A complete analysis with a real example, methane from livestock in the EPA MapEIre inventory: select a layer, plot it, style and download the map, export a grid of maps for one county, animate those maps, then map their change from 2015.",
+    minutes: 8,
     requireTs: true,
     steps: [
       {
@@ -289,8 +289,9 @@
                  <li><i class="bi bi-check2-circle"></i>Focus the analysis on a county</li>
                  <li><i class="bi bi-check2-circle"></i>Export a grid of maps with the graph</li>
                  <li><i class="bi bi-check2-circle"></i>Animate the maps over time</li>
+                 <li><i class="bi bi-check2-circle"></i>Map the change from the first year</li>
                </ul>`,
-        tip: `Each step highlights the control to use. Use it yourself, or just press <b>Next</b>: a step you have not done is performed for you before the tour moves on. Three steps can save a file to your computer.`
+        tip: `Each step highlights the control to use. Use it yourself, or just press <b>Next</b>: a step you have not done is performed for you before the tour moves on. Five steps can save a file to your computer.`
       },
       {
         id: "open", phase: "Getting started", where: "page", pageOnly: true,
@@ -560,10 +561,71 @@
         task: "Press Animated GIF to download it (optional).",
         auto: c => c.click("#tsAnimGif")
       },
+      /* Change map (13 Dec 2026): the same grid, graph and animation as the change from the first year */
+      {
+        id: "chgon", phase: "Map the change", where: "map",
+        title: "Change map: compare every year with 2015",
+        summary: "Tick Change map above the graph and keep 2015, the first year, as the base year: the graph, the Time Series Grid and the Animation then show each year's change from 2015.",
+        text: `<p>So far the graph and the maps show the <b>values</b> of each year. <b>Change map</b>, the row above the graph, shows instead how each year <b>differs from a base year</b>:</p>
+               <ul><li>the <b>graph</b>: each line becomes its change from its own value in the base year, so the base year sits at 0;</li>
+                   <li>the <b>Time Series Grid</b> and the <b>Animation</b>: each map becomes its change from the base map, on one blue&ndash;white&ndash;red scale centred on 0;</li>
+                   <li>the <b>map</b> shows the base map itself, with its values and your Map style.</li></ul>
+               <p>Tick <b>Change map</b> and set <b>Base year</b> to <b>2015</b>, the first MapEIre year.</p>`,
+        tip: `If the animation is still playing, the tour stops it first: Change map cannot be switched while it runs. While Change map is on, <b>Add to plot</b> is locked; untick it to add more layers.`,
+        target: "#tsChgBox", place: "left",
+        prepare: async c => {
+          const stop = c.q("#tsAnimStop");
+          if (stop && !stop.disabled) { await tap(stop); await sleep(400); }
+          await c.wait(() => { const b = c.q("#tsChgBox"); return b && !b.hidden; }, 4000);
+        },
+        task: "Tick Change map and set Base year to 2015.",
+        done: c => { const b = c.q("#tsChg"), y = c.q("#tsChgYear"); return !!b && b.checked && !!y && y.value === "2015"; },
+        auto: async c => {
+          const stop = c.q("#tsAnimStop");
+          if (stop && !stop.disabled) { await tap(stop); await sleep(400); }
+          const b = await c.wait(() => { const e = c.q("#tsChg"); const box = c.q("#tsChgBox"); return e && !e.disabled && box && !box.hidden && e; }, 15000);
+          if (!b) throw new Error("Change map is not available yet. Wait for the animation or the GIF to finish, then try again.");
+          if (!b.checked) { await tap(b); await sleep(300); }
+          await c.select("#tsChgYear", "2015");
+        }
+      },
+      {
+        id: "chgdiff", phase: "Map the change", where: "map",
+        title: "Show the difference and read the graph",
+        summary: "Choose Difference (map − base, in the layer's unit) instead of % change: the graph now shows how much each year's methane differs from 2015.",
+        text: `<p>The change can be shown in two ways:</p>
+               <ul><li><b>% change</b>: (map &minus; base) / base &times; 100, cell by cell.</li>
+                   <li><b>Difference</b>: map &minus; base in the layer&rsquo;s own unit, negative where a year is lower than 2015.</li></ul>
+               <p>Select <b>Difference</b> and watch the graph: the 2015 point now sits at <b>0</b>, and the 2016 and 2019 points show how much Dublin&rsquo;s livestock methane rose or fell since 2015. Hover over a point: the tooltip gives both the difference and the value.</p>`,
+        tip: `Lines above 0 mean more emissions than in 2015, lines below 0 mean less. Switch back to <b>% change</b> at any time to compare the change in relative terms.`,
+        target: ["#tsChgBox", "#tsResults .ts-chart"], place: "left",
+        task: "Select Difference and look at the graph.",
+        done: c => c.pressed('#tsChgMode [data-mode="diff"]'),
+        auto: async c => { await c.click('#tsChgMode [data-mode="diff"]'); await sleep(600); }
+      },
+      {
+        id: "chgjpg", phase: "Map the change", where: "map", noReplay: true,
+        title: "Export the change as a JPEG",
+        text: `<p>Press <b>JPG</b> again. Because the Time Series Grid is still selected, the image now shows the <b>2015 base map</b> followed by the <b>difference maps</b> of 2016 and 2019 on one diverging scale, with the difference graph and the details box.</p>`,
+        target: ".ts-export", place: "left",
+        task: "Press JPG to download the change image (optional).",
+        auto: c => c.click("#tsPng")
+      },
+      {
+        id: "chggif", phase: "Map the change", where: "map", noReplay: true,
+        title: "Save the change as an animated GIF",
+        text: `<p>Press <b>Animated GIF</b> in the <b>Animation</b> box. Each frame now shows that year&rsquo;s <b>difference from 2015</b> on the Dublin map, the difference graph with the red dot at that year, and the details box.</p>
+               <p>A progress bar shows the frames being prepared; the file is then saved to your computer, normally in the Downloads folder.</p>`,
+        tip: `Untick <b>Change map</b> to return the graph, the grid and the animation to the values of each year.`,
+        target: "#tsAnimBody .ts-anim-btns", place: "left",
+        prepare: async c => { const h = c.q("#tsAnimToggle"); if (h && h.getAttribute("aria-expanded") !== "true") { await tap(h); await sleep(250); } },
+        task: "Press Animated GIF to download it (optional).",
+        auto: c => c.click("#tsAnimGif")
+      },
       {
         id: "finish", phase: "Done",
         title: "Walkthrough complete",
-        text: `<p>You have built a complete Spatial Mapping analysis: you selected a layer, plotted its time series, styled and downloaded the map, focused on a county, exported a grid of maps with the graph and animated the maps over time.</p>
+        text: `<p>You have built a complete Spatial Mapping analysis: you selected a layer, plotted its time series, styled and downloaded the map, focused on a county, exported a grid of maps with the graph, animated the maps over time and mapped the change from 2015.</p>
                <p><b>Next, try this:</b></p>
                <ul><li>Repeat the analysis with <b>EDGAR</b>, which has every year from 2000 to 2024 and monthly values.</li>
                    <li>Add a second sector with the same gas to compare the two lines.</li>
