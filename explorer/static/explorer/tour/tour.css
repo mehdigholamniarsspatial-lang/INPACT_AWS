@@ -193,6 +193,9 @@
 .gt-pk-dot::before{width:7px;height:7px}
 .gt-pk-dot[aria-current="step"]::before{width:16px}
 .gt-pk-count{font-size:.66rem}
+/* Shorter texts (13 Dec 2026: no intro or page lead, one-sentence tour summaries): 490 -> 410 px tall,
+   still enough for the Spatial Mapping page (sub-tabs + a tour in progress) without scrolling */
+.gt-pk{height:min(410px,calc(100vh - 32px))}
 @media (max-width:600px){
   .gt-pk{height:min(660px,calc(100vh - 32px))}
   .gt-pk-head{padding:16px 16px 8px}

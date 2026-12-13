@@ -273,7 +273,7 @@
     title: "Spatial Mapping: build a time series",
     icon: "bi-graph-up",
     eyebrow: "Time series tour",
-    summary: "A complete analysis with a real example, methane from livestock in the EPA MapEIre inventory: select a layer, plot it, style and download the map, export a grid of maps for one county, animate those maps, then map their change from 2015.",
+    summary: "Plot livestock methane from MapEIre, style and download the map, then export, animate and map its change for Dublin.",
     minutes: 8,
     requireTs: true,
     steps: [
@@ -686,7 +686,7 @@
     title: "Spatial Mapping: compare two maps",
     icon: "bi-layout-split",
     eyebrow: "Compare tour",
-    summary: "A short, complete comparison with a real example: methane in 2024 from two independent inverse models, ELRIS and InTEM. Map the difference B − A, read its statistics, filter out the small differences, download the map, locate the largest changes, style maps A, B and B − A and download the result figure.",
+    summary: "Map the 2024 methane difference between two inverse models, read its statistics, style the maps and download the results.",
     minutes: 8,
     requireMode: "compare",
     steps: [
@@ -1110,7 +1110,7 @@
     title: "Getting around the dashboard",
     icon: "bi-compass",
     eyebrow: "Dashboard tour",
-    summary: "A guided overview of the Explorer Dashboard, panel by panel: what each one shows and why it is there, how to open its full section and how to come back to the main page.",
+    summary: "A panel-by-panel overview of the main page: what each panel shows and how to open its full section.",
     minutes: 8,
     pageOnly: true,
     steps: [
@@ -1465,7 +1465,7 @@
     title: "Trend Analysis: breakpoints and policies",
     icon: "bi-activity",
     eyebrow: "Trend Analysis tour",
-    summary: "A complete analysis of CO₂ from agricultural and forestry fuel use: detect breakpoints automatically and by hand, adjust the chart, overlay climate policies, switch to Energy Industries and watch the policy list follow, then export the chart and statistics.",
+    summary: "Find breakpoints in agricultural CO₂, overlay climate policies, switch sectors, then export the chart and statistics.",
     minutes: 8,
     pageOnly: true,
     steps: [
@@ -2336,12 +2336,9 @@
      TOURS itself, so they always match the tour. To add a tour: define it in TOURS, then add one line
      to PICKER_TOURS (a new page: one line in PICKER_PAGES too). A tour listed nowhere goes on the last page. */
   const PICKER_PAGES = [
-    { id: "dashboard", label: "Dashboard", short: "Dashboard", icon: "bi-compass",
-      lead: "Start here: a guided overview of the main page, panel by panel, and how to move between sections." },
-    { id: "trend", label: "Trend Analysis", short: "Trend", icon: "bi-activity",
-      lead: "Analyse an emission series: find where its trend breaks and set the policies in force beside it." },
-    { id: "mapping", label: "Spatial Mapping", short: "Mapping", icon: "bi-map",
-      lead: "Work with the emission maps: follow a layer through the years, or map the difference between two layers." }
+    { id: "dashboard", label: "Dashboard", short: "Dashboard", icon: "bi-compass" },
+    { id: "trend", label: "Trend Analysis", short: "Trend", icon: "bi-activity" },
+    { id: "mapping", label: "Spatial Mapping", short: "Mapping", icon: "bi-map" }
   ];
   const PICKER_TOURS = [
     { tour: "dashboard", page: "dashboard" },
@@ -2412,7 +2409,7 @@
     const subBar = entries.length > 1 ? `<div class="gt-pk-subs" role="tablist" aria-label="${esc(page.label)} tours">${entries.map(e =>
         `<button type="button" role="tab" class="gt-pk-sub" id="gtPkSub-${e.tour}" aria-controls="gtPkCard" data-sub="${e.tour}"
            aria-selected="${e === sel}" tabindex="${e === sel ? 0 : -1}"><i class="bi ${TOURS[e.tour].icon}" aria-hidden="true"></i>${esc(e.subsection || TOURS[e.tour].title)}</button>`).join("")}</div>` : "";
-    panel.innerHTML = `<p class="gt-pk-lead">${esc(page.lead || "")}</p>${subBar}
+    panel.innerHTML = `${page.lead ? `<p class="gt-pk-lead">${esc(page.lead)}</p>` : ""}${subBar}
       <div id="gtPkCard" ${entries.length > 1 ? `role="tabpanel" aria-labelledby="gtPkSub-${sel.tour}"` : ""}>${sel ? tourCard(sel.tour) : '<p class="gt-pk-lead">No tour on this page yet.</p>'}</div>`;
     panel.scrollTop = 0;
     panel.classList.remove("gt-pk-in"); void panel.offsetWidth; panel.classList.add("gt-pk-in");   // subtle fade / slide
@@ -2493,9 +2490,10 @@
     }
     ui.picker.dataset.welcome = welcome ? "1" : "";
     ui.picker.querySelector("#gtPkTitle").textContent = welcome ? "Welcome to the INPACT Explorer" : "Guided tours";
-    ui.picker.querySelector(".gt-pk-intro").textContent = welcome
-      ? "New here? A guided tour shows you around the dashboard step by step, using its real controls. You can open the tours again at any time with the Guided tours button at the top right, or from the User Guide."
-      : "Interactive walkthroughs that show you the real controls of the dashboard and explain each one. Do each step yourself, or press Next and the tour does it for you. Leave at any time; your place is remembered.";
+    // Compact picker (13 Dec 2026): no intro for Guided tours; one short sentence in the welcome window
+    const intro = ui.picker.querySelector(".gt-pk-intro");
+    intro.textContent = welcome ? "Take a guided tour of the dashboard; reopen the tours anytime from Guided tours at the top right." : "";
+    intro.hidden = !welcome;
     ui.picker.querySelector(".gt-pk-wel").hidden = !welcome;
     ui.picker.querySelector(".gt-pk-never input").checked = false;
     // First page: the one holding the tour in progress (the one started last if several), else page 1
