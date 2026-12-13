@@ -11556,12 +11556,35 @@ if (MAP_STANDALONE) (function mapWindow(){
         ];
         let ny = Y_NOTE + 14;
         ctx.textBaseline = "top";
+        // Web addresses (inpact-epa.ie) in bold blue, one size larger, on the same baseline as the text around them
+        const LINK_RE = /^([(\[]?)((?:https?:\/\/|www\.)\S+?|[a-z0-9-]+\.(?:ie|eu|org|dk|com|net)(?:\/\S*)?)([)\].,;:]?)$/;
+        const F_TXT = `13px ${FF}`, F_LINK = `700 14px ${FF}`;
+        const pieces = w => {
+          const m = LINK_RE.exec(w);
+          return (m ? [[m[1], F_TXT, "#2B3A4A"], [m[2], F_LINK, "#1565C0"], [m[3], F_TXT, "#2B3A4A"]] : [[w, F_TXT, "#2B3A4A"]])
+            .filter(p => p[0]).map(p => { ctx.font = p[1]; return [...p, ctx.measureText(p[0]).width]; });
+        };
         notes.forEach(([k, v]) => {
+          ctx.textBaseline = "top";
           ctx.font = `700 13px ${FF}`; ctx.fillStyle = "#16324F"; ctx.fillText(k, M + 16, ny);
-          ctx.font = `13px ${FF}`; ctx.fillStyle = "#2B3A4A";
-          wrapLines(ctx, v, IW - 120).forEach(ln => { ctx.fillText(ln, M + 100, ny); ny += 18; });
+          ctx.font = F_TXT;
+          const space = ctx.measureText(" ").width, width = IW - 120;
+          const lines = [[]]; let used = 0;
+          String(v).split(/\s+/).filter(Boolean).forEach(w => {
+            const ps = pieces(w), ww = ps.reduce((a, p) => a + p[3], 0);
+            const cur = lines[lines.length - 1];
+            if (cur.length && used + space + ww > width) { lines.push([ps]); used = ww; }
+            else { used += (cur.length ? space : 0) + ww; cur.push(ps); }
+          });
+          ctx.textBaseline = "alphabetic";
+          lines.forEach(ln => {
+            let x = M + 100;
+            ln.forEach(ps => { ps.forEach(([t, f, c, tw]) => { ctx.font = f; ctx.fillStyle = c; ctx.fillText(t, x, ny + 11); x += tw; }); x += space; });
+            ny += 18;
+          });
           ny += 4;
         });
+        ctx.textBaseline = "top";
         ctx.restore();
 
         const blob = await new Promise(r => out.toBlob(r, "image/jpeg", 0.93));

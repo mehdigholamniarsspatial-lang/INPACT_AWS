@@ -1112,15 +1112,18 @@ def _footer(draw: ImageDraw.ImageDraw, paragraphs: List[str], x: float, y: float
     """
     Draw footer paragraphs in drawing pixels: each paragraph justified to ``width`` (its last line
     left-aligned, as in a word processor), web links in bold blue. ``fonts`` = {False: regular,
-    True: bold}. Returns the y below the last line; ``dry`` only measures.
+    True: bold, "link": the link font (bold, one size larger; optional, else bold)}. Returns the y
+    below the last line; ``dry`` only measures.
     """
     colour = colour or MUTED
+    fonts = {**fonts, "link": fonts.get("link", fonts[True])}
     space = draw.textlength(" ", font=fonts[False])
+    base = fonts[False].getmetrics()[0]          # every piece shares the regular text's baseline
     for text in paragraphs:
         words = []
         for w in text.split():
             m = _LINK_RE.match(w)
-            pieces = [(m.group(1), False, colour), (m.group(2), True, LINK), (m.group(3), False, colour)] if m \
+            pieces = [(m.group(1), False, colour), (m.group(2), "link", LINK), (m.group(3), False, colour)] if m \
                 else [(w, False, colour)]
             pieces = [(t, b, c, draw.textlength(t, font=fonts[b])) for t, b, c in pieces if t]
             words.append((pieces, sum(pc[3] for pc in pieces)))
@@ -1140,7 +1143,7 @@ def _footer(draw: ImageDraw.ImageDraw, paragraphs: List[str], x: float, y: float
             for pieces, wd in ([] if dry else ln):
                 px = xx
                 for t, b, c, tw in pieces:
-                    draw.text((px, y), t, font=fonts[b], fill=c)
+                    draw.text((px, y + base), t, font=fonts[b], fill=c, anchor="ls")
                     px += tw
                 xx += wd + gap
             y += step
@@ -1309,8 +1312,8 @@ def jpeg(layer: Layer) -> Tuple[bytes, str]:
                        + ([layer.clip_credit] if layer.clip_credit else [])
                        + (["Black line: the time series region"] if layer.clip_rings else []))
             + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer (inpact-epa.ie) · generated {date.today():%d %b %Y}"]
-    size, step = (18, 25) if _footer_lines(d, foot, (W - 160) * s, {False: _font(18), True: _font(18, True)}) <= 3 else (16, 21)
-    _footer(d, foot, 80 * s, (H - 92) * s, (W - 160) * s, {False: _font(size), True: _font(size, True)}, step * s)
+    size, step = (18, 25) if _footer_lines(d, foot, (W - 160) * s, {False: _font(18), True: _font(18, True), "link": _font(19, True)}) <= 3 else (16, 21)
+    _footer(d, foot, 80 * s, (H - 92) * s, (W - 160) * s, {False: _font(size), True: _font(size, True), "link": _font(size + 1, True)}, step * s)
 
     out = io.BytesIO()
     img.resize((W, H), Image.LANCZOS).save(out, format="JPEG", quality=92, dpi=(200, 200), optimize=True)
@@ -1894,8 +1897,8 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
             + (f" (the first panel, the base map {info['base']}, shows its values with its own legend)" if chg else "")
             + (" · last panel: statistics of each map" if table is not None else "")
             + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer (inpact-epa.ie) · generated {date.today():%d %b %Y}"]
-    size, step = (17, 23) if _footer_lines(d, foot, P(1880), {False: font(17), True: font(17, True)}) <= 3 else (15, 20)
-    _footer(d, foot, P(60), P(1408), P(1880), {False: font(size), True: font(size, True)}, P(step))
+    size, step = (17, 23) if _footer_lines(d, foot, P(1880), {False: font(17), True: font(17, True), "link": font(18, True)}) <= 3 else (15, 20)
+    _footer(d, foot, P(60), P(1408), P(1880), {False: font(size), True: font(size, True), "link": font(size + 1, True)}, P(step))
 
     out = io.BytesIO()
     img.resize((GRID_W, GRID_H), Image.LANCZOS).save(out, format="JPEG", quality=92, dpi=(300, 300), optimize=True)
