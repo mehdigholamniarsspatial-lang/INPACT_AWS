@@ -64,13 +64,9 @@
       <circle class="ch4-inlet" cx="30" cy="12" r="3.6"/>
       <rect class="ch4-box" x="10" y="150" width="14" height="20" rx="2"/><rect class="ch4-box" x="36" y="120" width="11" height="14" rx="2"/>
       <rect class="ch4-hut" x="4" y="172" width="52" height="16" rx="2"/><rect class="ch4-hut-door" x="23" y="176" width="9" height="12" rx="1"/>
-    </svg>
-    <span class="ch4-chip"><span class="ch4-dot" aria-hidden="true"></span>
-      <b class="co2">CO₂</b> <span class="ch4-val" data-gas="co2">${fmt(GAS.co2.base, 1)}</span> ppm
-      <span class="ch4-sep" aria-hidden="true">·</span>
-      <b>CH₄</b> <span class="ch4-val" data-gas="ch4">${fmt(GAS.ch4.base, 0)}</span>
-      <span class="ch4-sep" aria-hidden="true">·</span>
-      <b class="n2o">N₂O</b> <span class="ch4-val" data-gas="n2o">${fmt(GAS.n2o.base, 1)}</span> ppb<small>Simulated station</small></span>`;
+    </svg>`;
+  // (13 Dec 2026: the readout chip beside the tower, with the live CO₂ / CH₄ / N₂O readings, was removed;
+  //  the readings are still in the card the tower opens)
   header.appendChild(tower);
 
   const card = document.createElement("div");
