@@ -2289,6 +2289,13 @@ html.map-standalone.ms-compare #msStep2Inner > .cmp-col{grid-column:2}
 html.map-standalone.ms-compare #msStep2Inner > .cmp-mode{grid-column:1 / -1}
 .raster-bar > .cmp-col-head{display:none}
 html.map-standalone.ms-compare .raster-bar > .cmp-col-head{display:flex}
+/* Compact Compare (13 Dec 2026): the Ireland total field sits in a column here, where its 150px flex-basis
+   became 150px of height (an empty gap); and the "Showing ... · hover a cell" note is hidden (warnings still show) */
+html.map-standalone .inv-nat-field{flex:none}
+html.map-standalone.ms-compare .raster-bar .inv-nat-field{display:none}   /* in Compare it is in the results panel */
+.cmp-nat-btns{display:flex;gap:.4rem;margin-top:.5rem}
+.cmp-nat-btns .inv-nat-btn{flex:1 1 0;justify-content:center}
+html.map-standalone.ms-compare .raster-status:not(.warn){display:none}
 .cmp-col{display:flex;flex-direction:column;gap:.45rem;padding:2px}
 .cmp-col-head{display:flex;align-items:center;gap:.4rem;font-size:.74rem;font-weight:800;color:var(--navy);min-height:18px}
 .cmp-tag{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;font-size:.66rem;font-weight:800;color:#fff;background:var(--navy)}
@@ -9216,6 +9223,7 @@ const EDGAR_UI = (() => {
           t = document.getElementById("invTransport").value;
     open(g || st.gas, g && m && t ? `${m}|${t}|${g}` : null);
   });
+  window.INV_NAT_OPEN = open;   // Compare: the "Total & uncertainty" buttons of layers A and B in the results panel
 })();
 
 /* ---------------------- 5. Timeline ---------------------- */
@@ -11015,6 +11023,9 @@ if (MAP_STANDALONE) (function mapWindow(){
       resTitle.textContent = `${R.formula}: ${R.labelB} − ${R.labelA}`;
       const tr = t.range, rTxt = r => `<div class="s cmp-rng" title="15.9th–84.1st percentiles (1σ equivalent) of the modellers' Ireland total">1σ ${fmtVal(r[0])} – ${fmtVal(r[1])}</div>`;
       const overlap = tr && !(tr.b[0] > tr.a[1] || tr.b[1] < tr.a[0]);
+      // Inverse models: open the national totals dialog (every inversion, with uncertainty) on layer A's or B's run
+      const natBtns = R.dataset === "inverse" ? `<div class="cmp-nat-btns">${["A", "B"].map(k =>
+          `<button type="button" class="inv-nat-btn" data-nat="${k}" title="Ireland's national totals with uncertainty from every inversion, focused on layer ${k}'s run"><i class="bi bi-graph-up" aria-hidden="true"></i> Total &amp; uncertainty ${k}</button>`).join("")}</div>` : "";
       resBody.innerHTML = `
         <div class="cmp-cards">
           <div class="cmp-card"><div class="k">${t.mean ? "Cell mean A" : "Total A"}</div><div class="v">${fmtVal(t.a)}</div>${tr ? rTxt(tr.a) : ""}<div class="s" title="${esc(R.labelA)}">${esc(t.unit)}</div></div>
@@ -11029,6 +11040,9 @@ if (MAP_STANDALONE) (function mapWindow(){
           <p class="cmp-note">Lines: the modellers' Ireland total of each run, every year; bands: its 15.9th–84.1st percentiles. The large points are the years compared. ${overlap
             ? "The two ranges overlap: the difference between the totals is within the uncertainty."
             : "The two ranges do not overlap: the difference between the totals is larger than the uncertainty."}</p>
+          ${natBtns}
+        </section>` : natBtns ? `<section class="cmp-sec">
+          <h4 class="cmp-sec-h">Ireland totals with uncertainty</h4>${natBtns}
         </section>` : ""}
         <section class="cmp-sec">
           <h4 class="cmp-sec-h">Cell ${pct ? "% change" : "difference"} B − A <span style="text-transform:none;font-weight:600;color:var(--text-muted)">(${esc(vu)})</span></h4>
@@ -11113,6 +11127,10 @@ if (MAP_STANDALONE) (function mapWindow(){
         r.openTooltip(r.getBounds().getCenter());
       }));
       document.getElementById("cmpCsv").addEventListener("click", csv);
+      resBody.querySelectorAll("[data-nat]").forEach(b => b.addEventListener("click", () => {
+        const s = b.dataset.nat === "A" ? R.selA : R.selB;
+        window.INV_NAT_OPEN?.(s.gas, s.model && s.transport ? `${s.model}|${s.transport}|${s.gas}` : null);
+      }));
     }
 
     function histogram(){
