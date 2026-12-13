@@ -3,9 +3,9 @@
    (hero-ch4.js + the "CH4" part of hero.css)
 
    An illustration of how atmospheric measurements see emissions from the
-   land: carbon dioxide (CO2, black) leaves the power station's chimneys and the cars' exhausts,
-   methane (CH4, amber) rises from the grazing cattle, the bog pools of
-   the peatland and the farm fields; nitrous oxide (N2O, violet) rises from
+   land: carbon dioxide (CO2, steel blue) leaves the power station's chimneys and the cars' exhausts,
+   methane (CH4, orange) rises from the grazing cattle, the bog pools of
+   the peatland and the farm fields; nitrous oxide (N2O, purple) rises from
    fertilised and grazed soils. Both drift slowly with the wind across the
    banner and are drawn into the inlet of a simulated atmospheric station, a
    tower that measures their concentrations in the air. The tower is a button: its readings rise as the gases
@@ -30,19 +30,20 @@
   /* Speed of the drift: 0.25 = a quarter of the first version (asked for 27 Nov 2026); 1 = original.
      Emission rates and lifetimes follow it, so the amount of gas on screen stays about the same. */
   const SPEED = 0.25;
-  /* Amount of gas released by every source (cows, bogs, fields, chimneys, cars): 0.5 = half of the
-     29 Nov 2026 version (asked for the same day); 1 = that version. Clicks on a cow or the bog are unchanged. */
-  const EMIT = 0.5;
+  /* Amount of gas released by every source (cows, bogs, fields, chimneys, cars): 0.25 = half of the
+     29 Nov 2026 setting of 0.5 (halved again 13 Dec 2026: fewer moving particles); 1 = the 29 Nov version.
+     Clicks on a cow or the bog are unchanged; a cow's automatic hello burps half as much too. */
+  const EMIT = 0.25;
 
-  /* The two gases: colours of the particles, typical background level (illustrative),
+  /* The gases (13 Dec 2026: CH₄ orange #E87522, CO₂ steel blue #536B8E, N₂O purple #7D5BA6): colours of the particles, typical background level (illustrative),
      how much one arriving plume adds to the reading, and the number of decimals shown */
   const GAS = {
-    co2: { name: "CO₂", long: "carbon dioxide", unit: "ppm", core: "rgba(18,18,20,1)", mid: "rgba(6,6,8,.82)", edge: "rgba(0,0,0,0)",
-           text: "#1F2328", base: 425.6, swing: 0.6, perHit: 0.12, dec: 1 },
-    ch4: { name: "CH₄", long: "methane", core: "rgba(255,214,140,1)", mid: "rgba(240,168,58,.85)", edge: "rgba(240,168,58,0)",
-           text: "#8A5208", base: 1958, swing: 4, perHit: 2.0, dec: 0, unit: "ppb" },
-    n2o: { name: "N₂O", long: "nitrous oxide", core: "rgba(226,212,255,1)", mid: "rgba(142,107,216,.85)", edge: "rgba(142,107,216,0)",
-           text: "#4E3592", base: 337.9, swing: 0.12, perHit: 0.07, dec: 1, unit: "ppb" },
+    co2: { name: "CO₂", long: "carbon dioxide", unit: "ppm", core: "rgba(150,168,196,1)", mid: "rgba(83,107,142,.85)", edge: "rgba(83,107,142,0)",
+           text: "#536B8E", base: 425.6, swing: 0.6, perHit: 0.12, dec: 1 },
+    ch4: { name: "CH₄", long: "methane", core: "rgba(255,196,150,1)", mid: "rgba(232,117,34,.85)", edge: "rgba(232,117,34,0)",
+           text: "#E87522", base: 1958, swing: 4, perHit: 2.0, dec: 0, unit: "ppb" },
+    n2o: { name: "N₂O", long: "nitrous oxide", core: "rgba(200,182,228,1)", mid: "rgba(125,91,166,.85)", edge: "rgba(125,91,166,0)",
+           text: "#7D5BA6", base: 337.9, swing: 0.12, perHit: 0.07, dec: 1, unit: "ppb" },
   };
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   const fmt = (v, dec) => v.toLocaleString("en-IE", { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -395,7 +396,7 @@
       if (f && c.classList.contains("hs-hi")) {
         hr = header.getBoundingClientRect();
         const r = f.getBoundingClientRect();
-        burst(r.left - hr.left + r.width / 2, r.top - hr.top, 9, 1.1);
+        burst(r.left - hr.left + r.width / 2, r.top - hr.top, 5, 1.1);
       }
     }, HI_MS * HI_BURP);
     setTimeout(() => c.classList.remove("hs-hi"), HI_MS + 100);
