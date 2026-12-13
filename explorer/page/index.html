@@ -122,6 +122,10 @@ body{
 .app-title{font-weight:800;font-size:1.4rem;line-height:1.14;margin:0;color:var(--navy);transition:color .2s,font-size .3s ease}
 .app-title .accent{color:var(--teal)}
 .app-subtitle{font-size:.86rem;line-height:1.3;margin:.32rem 0 0;color:var(--text-muted);max-width:660px}
+/* 13 Dec 2026: the name sits in the middle between the INPACT and EPA logos on every page */
+.brand{flex:1 1 auto}
+.header-text{text-align:center}
+.app-subtitle{margin-left:auto;margin-right:auto}
 /* EPA funder — top right */
 .brand-funder{
   flex:0 0 auto;margin-left:auto;display:flex;flex-direction:column;align-items:center;gap:.3rem;
@@ -3124,10 +3128,12 @@ a.ug-go.alt:hover{color:var(--navy)}
     <!-- Brand (logo + name): a click, Enter or Space shows the full menu -->
     <div class="brand" id="brandBtn" role="button" tabindex="0" aria-controls="mainMenu" aria-expanded="true"
          aria-label="Ireland Greenhouse Gas Policy Impact Explorer: show the main menu" title="Show the main menu">
-    <span class="brand-inpact">
+    <!-- INPACT logo: the project page at the University of Galway (13 Dec 2026) -->
+    <a class="brand-inpact" href="https://www.universityofgalway.ie/ryaninstitute/researchcentresandclusters/c-caps/projects/inpact/" target="_blank" rel="noopener"
+       title="INPACT project page at the University of Galway (opens in a new tab)">
       <img src="/static/img/inpact-mark-alpha.png"
-           alt="INPACT — Investigating National Policy Impacts on Atmospheric Climate Targets">
-    </span>
+           alt="INPACT — Investigating National Policy Impacts on Atmospheric Climate Targets (project page, opens in a new tab)">
+    </a>
     <div class="header-text">
       <h1 class="app-title"><span class="accent">Ireland</span> Greenhouse Gas Policy Impact Explorer</h1>
       <p class="app-subtitle">Explore greenhouse gas emissions, atmospheric pollutants, climate policies and policy effectiveness across Ireland.</p>
@@ -9481,8 +9487,9 @@ if (document.documentElement.classList.contains("map-standalone")){
   // /map/ on its own has no menu: the brand is just the logo and name
   ["role", "tabindex", "aria-controls", "aria-expanded", "aria-label", "title"].forEach(a => brandBtn.removeAttribute(a));
 } else {
-  brandBtn.addEventListener("click", () => showMainMenu(false));
+  brandBtn.addEventListener("click", e => { if (!e.target.closest("a")) showMainMenu(false); });   // the logo is a link
   brandBtn.addEventListener("keydown", e => {
+    if (e.target.closest("a")) return;
     if (e.key === "Enter" || e.key === " "){ e.preventDefault(); showMainMenu(true); }
   });
 }
