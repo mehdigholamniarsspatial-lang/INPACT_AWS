@@ -946,6 +946,17 @@ html.hdr-slim .tab-nav{
   width:280px;height:280px;border-radius:50%;
   background:radial-gradient(circle,rgba(127,224,168,.18),transparent 70%);
 }
+/* Station panorama strip along the bottom of the hero (13 Dec 2026); full width at its own 2000x156 shape, so it is never blurred */
+.about-hero.has-pano{padding-bottom:0}
+.about-hero .about-pano{
+  position:relative;z-index:1;margin:1.8rem -2rem 0;
+  aspect-ratio:2000/156;min-height:90px;
+  background:url("/static/img/about/station-panorama.webp") 52% center/cover no-repeat;
+}
+.about-hero .about-pano::before{
+  content:"";position:absolute;inset:0 0 auto 0;height:45%;
+  background:linear-gradient(180deg,rgba(29,66,100,.55),rgba(29,66,100,0));
+}
 .about-hero .eyebrow{
   font-size:.74rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
   color:#7FE0A8;margin-bottom:.5rem;
@@ -4483,10 +4494,11 @@ a.ug-go.alt:hover{color:var(--navy)}
   <div class="about-wrap">
 
     <!-- Hero -->
-    <div class="about-hero">
+    <div class="about-hero has-pano">
       <div class="eyebrow">About the Project</div>
       <h2>Investigating National Policy Impacts on Atmospheric Climate Targets (INPACT)</h2>
       <p>INPACT is a multidisciplinary research project that examines how national climate and environmental policies have influenced greenhouse gas emissions, atmospheric composition, and climate outcomes in Ireland since the country&rsquo;s initial engagement with the United Nations Framework Convention on Climate Change (UNFCCC) in 1992.</p>
+      <div class="about-pano" role="img" aria-label="Panoramic view of an atmospheric research station on the Atlantic coast of Ireland"></div>
     </div>
 
     <!-- Intro continued -->
