@@ -2113,6 +2113,27 @@ html.map-standalone .ms-modes{display:block}
 .ms-ds-card[aria-checked="true"]{border-color:var(--teal);background:#D6EEEE;box-shadow:0 3px 10px rgba(14,140,138,.18)}
 .ms-ds-card[aria-checked="true"] .ms-ds-top i{color:var(--teal)}
 .ms-ds-card[aria-checked="true"] .ms-ds-check{display:flex}
+/* Step 1: the gas first (a), then a dataset that has it (b); datasets without the gas are greyed out */
+.ms-gas{display:grid;gap:.3rem;margin:0 0 .7rem}
+.ms-gas-lbl{display:flex;align-items:center;gap:.4rem;margin:0;font-size:.64rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--navy)}
+.ms-ds-lbl{margin:0 0 .35rem}
+.ms-gas-n{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;
+  background:var(--teal-light);color:var(--teal);font-size:.62rem;font-weight:800;letter-spacing:0;text-transform:none}
+.ms-gas select{font-weight:700;color:var(--navy)}
+.ms-gas-help{font-size:.68rem;line-height:1.35;color:var(--text-muted)}
+.ms-gas-help:empty{display:none}
+.ms-ds-na{display:none}
+.ms-ds-card.has-gas .ms-ds-na{display:flex;align-items:center;gap:.3rem;margin-top:.2rem;font-size:.66rem;font-weight:700;color:var(--teal)}
+.ms-ds-card.is-wait{opacity:.6}
+.ms-ds-card.is-wait:hover{border-color:var(--grey-border);background:#fff}
+.ms-gas-help.ms-flash-txt{animation:msGasFlash 1.4s ease-out}
+@keyframes msGasFlash{0%,40%{color:#B03A2E;font-weight:700}100%{color:var(--text-muted)}}
+.ms-ds-card.is-na{cursor:not-allowed;background:#F4F6F8;border-style:dashed}
+.ms-ds-card.is-na:hover{border-color:var(--grey-border);background:#F4F6F8}
+.ms-ds-card.is-na .t,.ms-ds-card.is-na .s,.ms-ds-card.is-na .ms-ds-top i{opacity:.5}
+.ms-ds-card.is-na .ms-ds-na{display:flex;align-items:center;gap:.3rem;margin-top:.25rem;font-size:.66rem;font-weight:700;color:#8A5A00}
+/* step 2: the dataset's own gas field is set from step 1 (hidden) */
+html.map-standalone .raster-field.ms-gas-field{display:none!important}
 
 /* Step 2: the layer dropdowns (the raster bar from the dashboard, moved in here) */
 html.map-standalone .raster-bar{
@@ -3570,26 +3591,36 @@ a.ug-go.alt:hover{color:var(--navy)}
               <h3 class="ms-step-h">
                 <button type="button" class="ms-step-btn" id="msStep1Btn" aria-expanded="true" aria-controls="msStep1Body">
                   <span class="ms-badge"><span class="n">1</span><i class="bi bi-check-lg"></i></span>
-                  <span class="ms-step-txt"><span class="ms-step-title">Choose a dataset</span><span class="ms-step-sum" id="msSum1"></span></span>
+                  <span class="ms-step-txt"><span class="ms-step-title">Choose the gas and dataset</span><span class="ms-step-sum" id="msSum1"></span></span>
                   <i class="bi bi-chevron-down ms-chev" aria-hidden="true"></i>
                 </button>
               </h3>
               <div class="ms-step-body" id="msStep1Body" role="region" aria-labelledby="msStep1Btn"><div class="ms-step-inner">
-                <p class="ms-p">Three independent views of where Ireland&rsquo;s emissions come from.</p>
-                <div class="ms-ds" role="radiogroup" aria-label="Emission dataset">
+                <!-- First the gas (greenhouse gas or air pollutant, from the three catalogues: script "msGas"),
+                     then one of the datasets that has it; the dataset's own gas field in step 2 is hidden. -->
+                <div class="ms-gas">
+                  <label class="ms-gas-lbl" for="msGas"><span class="ms-gas-n">a</span>Emission gas or air pollutant</label>
+                  <select class="form-select form-select-sm" id="msGas" aria-describedby="msGasHelp" disabled><option value="">Loading…</option></select>
+                  <span class="ms-gas-help" id="msGasHelp"></span>
+                </div>
+                <p class="ms-gas-lbl ms-ds-lbl" id="msDsLbl"><span class="ms-gas-n">b</span>Dataset</p>
+                <div class="ms-ds" role="radiogroup" aria-labelledby="msDsLbl">
                   <button type="button" class="ms-ds-card" role="radio" data-ds="mapeire">
                     <span class="ms-ds-top"><i class="bi bi-grid-3x3" aria-hidden="true"></i><span class="t">MapEIre</span></span>
                     <span class="s">EPA national inventory by sector and pollutant, 1&nbsp;km grid (2015, 2016, 2019).</span>
+                    <span class="ms-ds-na"></span>
                     <span class="ms-ds-check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                   </button>
                   <button type="button" class="ms-ds-card" role="radio" data-ds="edgar">
                     <span class="ms-ds-top"><i class="bi bi-layers" aria-hidden="true"></i><span class="t">EDGAR</span></span>
                     <span class="s">EC JRC bottom-up greenhouse gases and air pollutants by sector, 0.1&deg; grid.</span>
+                    <span class="ms-ds-na"></span>
                     <span class="ms-ds-check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                   </button>
                   <button type="button" class="ms-ds-card" role="radio" data-ds="inverse">
                     <span class="ms-ds-top"><i class="bi bi-broadcast" aria-hidden="true"></i><span class="t">Inverse model</span></span>
                     <span class="s">PARIS top-down CH&#8324;, N&#8322;O from atmospheric observations.</span>
+                    <span class="ms-ds-na"></span>
                     <span class="ms-ds-check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                   </button>
                 </div>
@@ -4083,7 +4114,7 @@ a.ug-go.alt:hover{color:var(--navy)}
                   <div class="ts-empty" id="tsEmpty">
                     <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
                     <b>No layers in the plot yet</b>
-                    <ol><li>Choose the dataset (left panel).</li>
+                    <ol><li>Choose the gas and dataset (left panel).</li>
                         <li>Select the layer (left panel).</li>
                         <li>Choose the area: pixel, region or whole image (left panel or above).</li>
                         <li>Click <b>Add to plot</b> on the left.</li></ol>
@@ -5539,11 +5570,11 @@ a.ug-go.alt:hover{color:var(--navy)}
           <div class="ug-step" data-step="sm-ts-dataset">
             <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugM1">
               <span class="ug-step-num">1</span><i class="bi bi-graph-up ug-step-ic" aria-hidden="true"></i>
-              <span class="ug-step-txt"><b>Check that Time series is on and choose a dataset</b><span>The analysis opens by default; then pick one of the three emission datasets.</span></span>
+              <span class="ug-step-txt"><b>Check that Time series is on and choose the gas and dataset</b><span>The analysis opens by default; then pick a gas, and one of the emission datasets that has it.</span></span>
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugM1">
-              <p>Open <b>Spatial Mapping</b> from the Main Menu. <b>Time series</b> opens by default: under <b>Choose an analysis</b>, at the top of the left panel, its tab shows <b>ON</b>, the panel lists the steps for the area and the plot, and the graph panel is open on the right. If it does not show ON, select it. Then, in <b>Step 1 &middot; Choose a dataset</b>, select one of the three cards. Tap a dataset to see its time span:</p>
+              <p>Open <b>Spatial Mapping</b> from the Main Menu. <b>Time series</b> opens by default: under <b>Choose an analysis</b>, at the top of the left panel, its tab shows <b>ON</b>, the panel lists the steps for the area and the plot, and the graph panel is open on the right. If it does not show ON, select it. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>, first pick the <b>gas</b> (a greenhouse gas or an air pollutant), then one of the dataset cards: each card shows the years it has for that gas, and a dataset without it is greyed out. Tap a dataset to see its time span:</p>
               <div class="ug-note"><i class="bi bi-exclamation-triangle"></i><span>The analysis tabs work as switches. Clicking <b>Time series</b> while it shows ON closes it: the graph panel and steps 3 and 4 disappear. Click it once more to bring them back.</span></div>
               <div class="ug-chips" role="group" aria-label="Datasets">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="1 km grid, 2015, 2016 and 2019. Every cell has its value: hover, restyle, compare and plot three-sample time series."><i class="bi bi-grid-3x3"></i>MapEIre</button>
@@ -5926,11 +5957,11 @@ a.ug-go.alt:hover{color:var(--navy)}
           <div class="ug-step" data-step="sm-cmp-dataset">
             <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugC1">
               <span class="ug-step-num">1</span><i class="bi bi-layout-split ug-step-ic" aria-hidden="true"></i>
-              <span class="ug-step-txt"><b>Switch on Compare and choose a dataset</b><span>MapEIre, EDGAR or the Inverse model.</span></span>
+              <span class="ug-step-txt"><b>Switch on Compare and choose the gas and dataset</b><span>A gas, then MapEIre, EDGAR or the Inverse model.</span></span>
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugC1">
-              <p>Open <b>Spatial Mapping</b> and, under <b>Choose an analysis</b> at the top of the left panel, select <b>Compare</b>. The <b>Comparison results</b> panel opens on the right of the map. Then, in <b>Step 1 &middot; Choose a dataset</b>, pick the source of both layers:</p>
+              <p>Open <b>Spatial Mapping</b> and, under <b>Choose an analysis</b> at the top of the left panel, select <b>Compare</b>. The <b>Comparison results</b> panel opens on the right of the map. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>, pick the gas and then the source of both layers:</p>
               <div class="ug-chips" role="group" aria-label="Datasets for comparison">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Compare two years, two months or two sectors of the same gas or air pollutant; for example, CH&#8324; from Agriculture in 2005 and in 2024, or NH&#8323; from manure management in 1990 and in 2022. Greenhouse gases cover 2000&ndash;2024 (also monthly), air pollutants 1970&ndash;2022 (monthly from 2000 for the sector totals and All sectors)."><i class="bi bi-layers"></i>EDGAR</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Compare two years, two inversion systems (ELRIS, InTEM, RHIME), two transport models (FLEXPART, NAME), or the prior against the posterior, for the same gas. The results also report how many cells differ by more than the models&rsquo; uncertainty."><i class="bi bi-broadcast"></i>Inverse model</button>
@@ -8052,6 +8083,24 @@ const MAPEIRE = (() => {
            get meta(){ return CAT; } };
 })();
 
+/* ------------- 4a'. Gas chosen in step 1 (Spatial Mapping window) -------------
+ * One gas key for the three datasets (EDGAR's keys; MapEIre's own codes for its other pollutants).
+ * Empty (the dashboard's raster bar): every dataset lists all its gases, as before. Set: each dataset's
+ * selectors offer only layers of that gas, and its gas field is filled with it. */
+const MAP_GAS = (() => {
+  const TO_MAPEIRE = { SO2: "SOx", PM25: "PM2_5" };          // the same species under MapEIre's codes
+  const FROM_MAPEIRE = Object.fromEntries(Object.entries(TO_MAPEIRE).map(([k, v]) => [v, k]));
+  let key = "";
+  return {
+    get key(){ return key; },
+    // the dataset's code for the chosen gas ("" = no gas chosen)
+    code(ds){ return !key ? "" : ds === "mapeire" ? (TO_MAPEIRE[key] || key) : key; },
+    // the shared key of a dataset's gas code
+    keyOf(ds, code){ return ds === "mapeire" ? (FROM_MAPEIRE[code] || code) : code; },
+    set(k){ if ((k || "") === key) return; key = k || ""; document.dispatchEvent(new Event("mapgas:change")); },
+  };
+})();
+
 /* ------------- 4b. MapEIre gridded emissions (Year/Sector/Pollutant), 1 km ------------- */
 (function mapeireOverlay(){
   const datasetSel = document.getElementById("mapDataset");
@@ -8094,7 +8143,10 @@ const MAPEIRE = (() => {
 
   // ---- cascading selectors: Year -> Sector -> Pollutant ----
   function resetSelectors(){
-    fill(yearSel, META.years.slice().reverse().map(y => [String(y), String(y)]), "Select year");
+    // A gas chosen in step 1: only the years with emissions of it
+    const g = MAP_GAS.code("mapeire");
+    const years = META.years.filter(y => !g || Object.keys(META.layers[y] || {}).some(s => withData(y, s).includes(g)));
+    fill(yearSel, years.slice().reverse().map(y => [String(y), String(y)]), "Select year");
     fill(sectorSel, [], "Select sector");
     fill(paramSel, [], "Select pollutant");
     yearSel.disabled = false; sectorSel.disabled = paramSel.disabled = true;
@@ -8103,9 +8155,11 @@ const MAPEIRE = (() => {
   // left out of the list, and a sector with no such pollutant in the year is left out too
   const withData = (year, sector) => Object.keys((META.layers[year] || {})[sector] || {})
     .filter(c => META.layers[year][sector][c].nonzero);
+  // ... and, with a gas chosen in step 1, only that pollutant
+  const withGas = (year, sector) => { const g = MAP_GAS.code("mapeire"); return withData(year, sector).filter(c => !g || c === g); };
   function fillSectors(){
     const keep = sectorSel.value, avail = Object.fromEntries(Object.keys(META.layers[yearSel.value] || {})
-      .filter(s => withData(yearSel.value, s).length).map(s => [s, true]));
+      .filter(s => withGas(yearSel.value, s).length).map(s => [s, true]));
     fill(sectorSel, Object.keys(avail).sort((a, b) => sectorAZ(sec(a).name, sec(b).name))
       .map(s => [s, `${sec(s).name}${sec(s).code ? " · " + sec(s).code : ""}`]), "Select sector");
     sectorSel.disabled = false;
@@ -8113,7 +8167,8 @@ const MAPEIRE = (() => {
   }
   // Pollutants with emissions in the chosen year and sector, grouped by pollutant group
   function fillPollutants(){
-    const keep = paramSel.value, codes = withData(yearSel.value, sectorSel.value);
+    const g = MAP_GAS.code("mapeire"), codes = withGas(yearSel.value, sectorSel.value);
+    const keep = g && codes.includes(g) ? g : paramSel.value;      // the step-1 gas is chosen at once
     paramSel.innerHTML = "";
     const ph = new Option("Select pollutant", ""); ph.disabled = true; ph.selected = true; paramSel.appendChild(ph);
     const order = META.groups, groups = {};
@@ -8462,6 +8517,9 @@ const EDGAR_UI = (() => {
     monthSel.value = "annual";
     gasSel.disabled = false;
     sectorSel.disabled = yearSel.disabled = monthSel.disabled = true;
+    // The gas chosen in step 1: set it, so the sectors of that gas are offered first
+    const g = MAP_GAS.code("edgar");
+    if (g && META.gases[g]) { gasSel.value = g; fillSectors(); }
   }
 
   // ---- grid ----
@@ -8741,7 +8799,11 @@ const EDGAR_UI = (() => {
     fillEstimates(modelSel.value === "Ensemble");
     refreshYears(); maybeLoad();
   });
-  transportSel.addEventListener("change", () => { gasSel.disabled = false; refreshYears(); maybeLoad(); });
+  transportSel.addEventListener("change", () => {
+    gasSel.disabled = false; refreshYears();
+    if (gasSel.value) yearSel.disabled = false;      // gas already set in step 1: the year is next
+    maybeLoad();
+  });
   gasSel.addEventListener("change", () => { refreshYears(); yearSel.disabled = false; maybeLoad(); });
   yearSel.addEventListener("change", () => { estimateSel.disabled = false; maybeLoad(); });
   // Prior / Posterior / Difference come from the same response: restyle only.
@@ -8803,7 +8865,10 @@ const EDGAR_UI = (() => {
     fill(modelSel, Object.keys(META.models).map(k => [k, k === "Ensemble" ? "Ensemble (mean of the systems)" : k]), "Select inverse model");
     [...modelSel.options].forEach(o => { if (o.value) o.title = META.models[o.value]; });
     fill(transportSel, [], "Select transport model");
-    fill(gasSel, Object.entries(META.gases).map(([k, g]) => [k, `${g.formula} · ${g.name}`]), "Select gas");
+    // A gas chosen in step 1: the only one offered, already selected (the years follow the run)
+    const g0 = MAP_GAS.code("inverse");
+    fill(gasSel, Object.entries(META.gases).filter(([k]) => !g0 || k === g0).map(([k, g]) => [k, `${g.formula} · ${g.name}`]), "Select gas");
+    if (g0 && META.gases[g0]) gasSel.value = g0;
     fill(yearSel, [], "Select year");
     estimateSel.value = "";
     fillEstimates(false);
@@ -9987,6 +10052,7 @@ function mapStateQuery(){
     lat: c.lat.toFixed(4), lng: c.lng.toFixed(4), z: String(map.getZoom()),
     ds: document.getElementById("mapDataset").value
   });
+  if (MAP_GAS.key) q.set("gas", MAP_GAS.key);                                           // gas chosen in step 1
   if (document.documentElement.classList.contains("ms-aq")) q.set("mode", "AirQuality");   // map window in Air Quality
   return q.toString();
 }
@@ -10038,6 +10104,8 @@ if (MAP_STANDALONE) (function mapWindow(){
   const rasterBar = document.querySelector("#mapPanel .raster-bar");
   const opacityEl = document.getElementById("rasterOpacity");
   document.getElementById("msStep2Inner").prepend(rasterBar);   // before the compare column B
+  // The dataset's gas fields are set from step 1 (gas, then dataset): hidden in step 2
+  ["rasterParam", "edgarGas", "invGas"].forEach(id => document.getElementById(id)?.closest(".raster-field")?.classList.add("ms-gas-field"));
   document.getElementById("msStep3Inner").appendChild(opacityEl.closest(".raster-opacity"));
   const steps = Object.fromEntries([...document.querySelectorAll("#mapSide .ms-step")].map(s => [s.dataset.step, s]));
   const [sum1, sum2, sum3, sum4] = ["msSum1", "msSum2", "msSum3", "msSum4"].map(id => document.getElementById(id));
@@ -10081,12 +10149,16 @@ if (MAP_STANDALONE) (function mapWindow(){
   renumberSteps();
   let hadLayer = null;
   let styleUI = null;                 // step 3 "Map style" (set up further down)
+  let gasUI = null;                   // step 1a: the gas (set up with the dataset cards)
 
   // Header summaries (shown when a step is collapsed) and the checkmark badges
   const optText = sel => { const o = sel.selectedOptions[0]; return o && o.value ? o.textContent.split(" · ")[0].trim() : ""; };
   function syncSteps(){
-    sum1.textContent = cards.find(c => c.dataset.ds === datasetSel.value)?.querySelector(".t").textContent || "";
-    steps[1].classList.add("is-done");
+    const dsName = cards.find(c => c.dataset.ds === datasetSel.value)?.querySelector(".t").textContent || "";
+    const gasName = gasUI ? gasUI.name() : "";
+    sum1.textContent = gasName ? `${gasName} · ${dsName}` : "Choose a gas first";
+    sum1.classList.toggle("empty", !gasName);
+    steps[1].classList.toggle("is-done", !!gasName);
     const group = rasterBar.querySelector(`.raster-group[data-dataset="${datasetSel.value}"]`);
     const parts = group ? [...group.querySelectorAll("select")].filter(s => !s.disabled).map(optText).filter(Boolean) : [];
     sum2.textContent = parts.length ? parts.join(" · ") : "Not selected yet";
@@ -10228,7 +10300,7 @@ if (MAP_STANDALONE) (function mapWindow(){
   // Step 2: a lock + "Select a … first" hint under each dropdown that is not available yet
   const article = w => /^[aeiou]/i.test(w) ? "an" : "a";
   rasterBar.querySelectorAll(".raster-group").forEach(group => {
-    const fields = [...group.querySelectorAll(".raster-field")];
+    const fields = [...group.querySelectorAll(".raster-field")].filter(f => !f.classList.contains("ms-gas-field"));
     fields.forEach((f, i) => {
       const sel = f.querySelector("select");
       const prev = fields[i - 1]?.querySelector("label").textContent.trim().toLowerCase();
@@ -10261,18 +10333,127 @@ if (MAP_STANDALONE) (function mapWindow(){
     c.tabIndex = on ? 0 : -1;
   });
   cards.forEach((c, i) => {
-    c.addEventListener("click", () => { pickDataset(c.dataset.ds); setOpen(steps[1], false); setOpen(steps[2], true); });
+    c.addEventListener("click", () => {
+      if (!gasUI.canPick(c.dataset.ds)) return;          // a gas first, and a dataset that has it
+      pickDataset(c.dataset.ds); setOpen(steps[1], false); setOpen(steps[2], true);
+    });
     c.addEventListener("keydown", e => {
       const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
       if (!d) return;
       e.preventDefault();
-      const next = cards[(i + d + cards.length) % cards.length];
-      next.focus(); pickDataset(next.dataset.ds);
+      for (let k = 1; k < cards.length; k++) {            // the next dataset that has the gas
+        const next = cards[(i + d * k + cards.length * k) % cards.length];
+        if (gasUI.has(next.dataset.ds)) { next.focus(); pickDataset(next.dataset.ds); break; }
+      }
     });
   });
   syncCards();
-  // Arriving with a dataset already picked on the dashboard: start on step 2
-  if (q.get("ds")) setOpen(steps[1], false);
+
+  // ---- Step 1a: the gas (greenhouse gas or air pollutant), then 1b: a dataset that has it ----
+  // The list joins the three catalogues; each dataset card says the years it has for the gas, or that
+  // it has none (then it cannot be picked). Changing the gas clears step 2 and fills the dataset's
+  // gas field (hidden here) with it. Kept per viewer; a link's ?gas= picks it too.
+  gasUI = (() => {
+    const sel = document.getElementById("msGas"), help = document.getElementById("msGasHelp");
+    const KEY = "inpact.mapGas", DS = { mapeire: "MapEIre", edgar: "EDGAR", inverse: "Inverse model" };
+    const GROUPS = ["Greenhouse gases", "Fluorinated gases", "Air pollutants · Gases", "Air pollutants · Particulate matter",
+                    "Heavy metals", "Persistent organic pollutants", "Other"];
+    const AP_GROUP = { "Acidifying gases": "Air pollutants · Gases", "Ozone precursors": "Air pollutants · Gases",
+                       "Particulate matter": "Air pollutants · Particulate matter" };
+    let GAS = {};                 // key -> { key, formula, name, group, years: { mapeire, edgar, inverse } }
+    let ready = false;
+
+    const span = ys => { const s = [...new Set(ys)].sort((a, b) => a - b);
+      return !s.length ? "" : s.length > 4 ? `${s[0]}–${s.at(-1)}` : s.length > 1 ? `${s.slice(0, -1).join(", ")} and ${s.at(-1)}` : String(s[0]); };
+    function build(M, E, I){
+      GAS = {};
+      const add = (key, formula, name, group) => (GAS[key] ||= { key, formula, name, group, years: {} });
+      if (E) Object.entries(E.gases).forEach(([k, g]) => {
+        const ys = g.family === "ap" ? (E.layers[`${k}|TOTAL`] || EDGAR_UI.family(E, k).years || []) : (EDGAR_UI.family(E, k).years || E.years || []);
+        if (ys.length) add(k, g.formula, g.name.replace(/\s*\(fossil\)$/, ""), g.group || "Greenhouse gases").years.edgar = ys;
+      });
+      if (M) Object.entries(M.pollutants).forEach(([c, p]) => {
+        const ys = M.years.filter(y => Object.values(M.layers[y] || {}).some(sec => sec[c]?.nonzero));
+        if (!ys.length) return;
+        const k = MAP_GAS.keyOf("mapeire", c), name = (p.label || c).replace(/\s*\([^)]*\)\s*$/, "");
+        const g = add(k, p.formula || c, name, AP_GROUP[p.group] || p.group || "Other");
+        g.years.mapeire = ys;
+        if (k === "CO2") g.name = name;                    // "Carbon dioxide" (EDGAR: fossil CO₂ only)
+      });
+      if (I) Object.entries(I.gases).forEach(([k, g]) => {
+        const ys = Object.entries(I.runs).filter(([rk]) => rk.endsWith(`|${k}`)).flatMap(([, r]) => r.years || []);
+        add(k, g.formula, g.name, "Greenhouse gases").years.inverse = ys;
+      });
+    }
+    function fillList(){
+      sel.innerHTML = "";
+      const ph = new Option("Select a gas or pollutant…", ""); ph.disabled = true; sel.appendChild(ph);
+      const order = g => (GROUPS.indexOf(g) + 1) || 99;
+      const byGroup = {};
+      Object.values(GAS).forEach(g => (byGroup[g.group] ||= []).push(g));
+      Object.keys(byGroup).sort((a, b) => order(a) - order(b)).forEach(grp => {
+        const og = document.createElement("optgroup"); og.label = grp;
+        byGroup[grp].forEach(g => {
+          const o = new Option(`${g.formula} · ${g.name}`, g.key);
+          o.title = "In " + Object.keys(DS).filter(d => g.years[d]).map(d => DS[d]).join(", ");
+          og.appendChild(o);
+        });
+        sel.appendChild(og);
+      });
+      sel.value = MAP_GAS.key && GAS[MAP_GAS.key] ? MAP_GAS.key : "";
+      sel.disabled = false;
+    }
+    const has = ds => !ready || !MAP_GAS.key || !!GAS[MAP_GAS.key]?.years[ds];
+    function syncCardsGas(){
+      const g = GAS[MAP_GAS.key];
+      cards.forEach(c => {
+        const ds = c.dataset.ds, ok = !g || !!g.years[ds], ys = g?.years[ds];
+        c.classList.toggle("has-gas", !!g);
+        c.classList.toggle("is-na", !!g && !ok);
+        c.classList.toggle("is-wait", ready && !g);
+        c.setAttribute("aria-disabled", String(!!g && !ok || (ready && !g)));
+        c.querySelector(".ms-ds-na").innerHTML = !g ? "" : ok
+          ? `${GRID_UI.esc(g.formula)}: ${GRID_UI.esc(span(ys))}`
+          : `<i class="bi bi-slash-circle" aria-hidden="true"></i>No ${GRID_UI.esc(g.formula)} in this dataset`;
+      });
+      const n = g ? cards.filter(c => g.years[c.dataset.ds]).length : 0;
+      help.textContent = !ready ? "" : !g ? "Choose a gas first: the datasets that have it can then be selected."
+        : `${n === 1 ? "One dataset has" : n + " datasets have"} ${g.formula}.`;
+      syncSteps();
+    }
+    function onGas(){
+      if (sel.value !== MAP_GAS.key && GAS[MAP_GAS.key]) sel.value = MAP_GAS.key;
+      try { localStorage.setItem(KEY, MAP_GAS.key); } catch (e) {}
+      syncCardsGas();
+      if (!MAP_GAS.key) return;
+      // the dataset in use lacks the gas: the first one that has it; else step 2 starts again with the gas
+      if (!has(datasetSel.value)) { const c = cards.find(x => has(x.dataset.ds)); if (c) { pickDataset(c.dataset.ds); return; } }
+      document.dispatchEvent(new Event("maplayers:clear"));
+    }
+    document.addEventListener("mapgas:change", onGas);
+    sel.addEventListener("change", () => MAP_GAS.set(sel.value));
+    function canPick(ds){
+      if (!ready) return true;
+      if (!MAP_GAS.key) { help.textContent = "Choose a gas first."; sel.focus(); flash(); return false; }
+      if (!has(ds)) { help.textContent = `${DS[ds]} has no ${GAS[MAP_GAS.key].formula}: choose another dataset or gas.`; flash(); return false; }
+      return true;
+    }
+    const flash = () => { help.classList.remove("ms-flash-txt"); void help.offsetWidth; help.classList.add("ms-flash-txt"); };
+
+    Promise.allSettled([MAPEIRE.catalog(), fetch("/api/edgar/").then(r => r.json()), fetch("/api/inverse/").then(r => r.json())])
+      .then(([m, e, i]) => {
+        const ok = r => r.status === "fulfilled" && r.value && r.value.ok !== false ? r.value : null;
+        build(ok(m), ok(e), ok(i));
+        ready = true;
+        // the gas of a shared link (?gas=), else the viewer's last one
+        let k = q.get("gas") || "";
+        if (!GAS[k]) { try { k = localStorage.getItem(KEY) || ""; } catch (err) { k = ""; } }
+        fillList();
+        if (GAS[k]) { MAP_GAS.set(k); if (q.get("gas") && has(datasetSel.value)) setOpen(steps[1], false); }
+        else { syncCardsGas(); setOpen(steps[1], true); setOpen(steps[2], false); }    // nothing chosen yet: the gas comes first
+      });
+    return { has, canPick, name: () => GAS[MAP_GAS.key] ? GAS[MAP_GAS.key].formula : "" };
+  })();
 
   // Step 3: teal fill of the slider track follows the value
   const syncOpacity = () => {
@@ -11896,7 +12077,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         if (!sector || !gas) return { missing: "Choose a sector and a pollutant above to add a MapEIre layer (the year only sets the map)." };
         return { dataset: "mapeire", gas, sector };
       }
-      return { missing: "Choose a dataset in step 1." };
+      return { missing: "Choose a gas and dataset in step 1." };
     }
     const mapeireYears = () => { const y = (MAPEIRE.meta?.years || []).map(String); return y.length > 1 ? `${y.slice(0, -1).join(", ")} and ${y.at(-1)}` : y.join(""); };
     function shortName(def){
@@ -12418,6 +12599,8 @@ if (MAP_STANDALONE) (function mapWindow(){
       };
       try {
         const d = l.def, keepYear = id => (ds() === d.dataset ? val(id) : "") || lastYear(l);
+        MAP_GAS.set(MAP_GAS.keyOf(d.dataset, d.gas));              // step 1: the layer's gas, then its dataset
+        await sleep(60);
         document.querySelector(`.ms-ds-card[data-ds="${d.dataset}"]`)?.click();
         await sleep(120);
         if (d.dataset === "edgar") {

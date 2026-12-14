@@ -317,18 +317,19 @@
       },
       {
         id: "dataset", phase: "Select the data", where: "map",
-        title: "Step 1 · Choose a dataset",
-        summary: "Pick one of three independent emission datasets (MapEIre, EDGAR or the Inverse model); this example uses MapEIre, the EPA national inventory on a 1 km grid.",
-        text: `<p>Three independent datasets describe Ireland&rsquo;s emissions:</p>
+        title: "Step 1 · Choose the gas and dataset",
+        summary: "First pick the gas (Methane, CH₄, here), then one of the datasets that has it (MapEIre, EDGAR or the Inverse model); this example uses MapEIre, the EPA national inventory on a 1 km grid.",
+        text: `<p>Start with the <b>gas</b>: a greenhouse gas or an air pollutant. Choose <b>CH&#8324; &middot; Methane</b>. Each dataset card then shows the years it has for that gas; a dataset without it is greyed out.</p>
+               <p>Three independent datasets describe Ireland&rsquo;s emissions:</p>
                <ul><li><b>MapEIre</b>: the EPA national inventory mapped on a 1&nbsp;km grid (2015, 2016, 2019).</li>
                    <li><b>EDGAR</b>: the European Commission&rsquo;s bottom-up inventory: greenhouse gases 2000&ndash;2024, and air pollutants (NO&#8339;, NH&#8323;, PM&#8322;.&#8325; and others) 1970&ndash;2022.</li>
                    <li><b>Inverse model</b>: top-down estimates derived from atmospheric measurements.</li></ul>
-               <p>Select <b>MapEIre</b>, the dataset with the finest spatial detail.</p>`,
+               <p>Then select <b>MapEIre</b>, the dataset with the finest spatial detail.</p>`,
         target: '[data-step="1"]', place: "right",
         prepare: c => c.openStep("msStep1Btn"),
-        task: "Select the MapEIre card.",
-        done: c => { const s = c.q("#mapDataset"); return !!s && s.value === "mapeire"; },
-        auto: c => c.click('.ms-ds-card[data-ds="mapeire"]')
+        task: "Set the gas to CH₄ · Methane, then select the MapEIre card.",
+        done: c => { const g = c.q("#msGas"), s = c.q("#mapDataset"); return !!g && g.value === "CH4" && !!s && s.value === "mapeire"; },
+        auto: async c => { await c.select("#msGas", "CH4"); await c.click('.ms-ds-card[data-ds="mapeire"]'); }
       },
       {
         id: "year", phase: "Select the data", where: "map",
@@ -348,20 +349,9 @@
         text: `<p>Sectors follow the <b>GNFR</b> classification used in European emission reporting. Choose <b>Agriculture &ndash; livestock &middot; GNFR K</b>: emissions from farmed animals, mainly digestion in cattle (enteric fermentation) and the storage of manure.</p>`,
         target: c => { const e = c.q("#rasterSector"); return e && e.closest(".raster-field"); }, place: "right",
         prepare: c => c.openStep("msStep2Btn"),
-        task: "Set Sector to Agriculture – livestock · GNFR K.",
+        task: "Set Sector to Agriculture – livestock · GNFR K. The CH₄ layer is then drawn on the map.",
         done: c => { const s = c.q("#rasterSector"); return !!s && s.value === "K_AgriLivestock"; },
         auto: c => c.select("#rasterSector", "K_AgriLivestock")
-      },
-      {
-        id: "pollutant", phase: "Select the data", where: "map",
-        title: "Step 2 · Select the layer: pollutant",
-        text: `<p>Choose <b>Methane (CH&#8324;)</b>. Pollutants marked &ldquo;no emission&rdquo; have no values for this sector. Livestock is Ireland&rsquo;s largest source of methane, so the map shows a clear pattern across the farming regions of the country.</p>
-               <p>As soon as the selection is complete, the layer is drawn on the map. Hover over any cell to read its value.</p>`,
-        target: c => { const e = c.q("#rasterParam"); return e && e.closest(".raster-field"); }, place: "right",
-        prepare: c => c.openStep("msStep2Btn"),
-        task: "Set Pollutant to Methane (CH₄).",
-        done: c => { const s = c.q("#rasterParam"); return !!s && s.value === "CH4"; },
-        auto: c => c.select("#rasterParam", "CH4")
       },
       {
         id: "area", phase: "Plot the time series", where: "map",
@@ -731,32 +721,31 @@
       },
       {
         id: "dataset", phase: "Choose the layers", where: "map",
-        title: "Step 1 · Choose the dataset",
-        summary: "Both layers always come from one dataset, so like is compared with like. Choose the Inverse model.",
+        title: "Step 1 · Choose the gas and dataset",
+        summary: "Both layers always come from one gas and one dataset, so like is compared with like. Choose CH₄, then the Inverse model.",
         text: `<p>Both layers come from the <b>same dataset</b> and the <b>same gas</b>, so the difference is meaningful. What you can vary depends on the dataset: the year, month or sector, or, for the inverse model, the inversion system, the transport model and the estimate.</p>
-               <p>Select <b>Inverse model</b>: top-down estimates from the PARIS project, derived from atmospheric measurements. Comparing two inversion systems shows how far independent estimates of the same emissions agree.</p>`,
+               <p>First set the gas to <b>CH&#8324; &middot; Methane</b>, then select <b>Inverse model</b>: top-down estimates from the PARIS project, derived from atmospheric measurements. Comparing two inversion systems shows how far independent estimates of the same emissions agree.</p>`,
         target: '[data-step="1"]', place: "right",
         prepare: c => c.openStep("msStep1Btn"),
-        task: "Select the Inverse model card.",
-        done: c => { const s = c.q("#mapDataset"); return !!s && s.value === "inverse"; },
-        auto: c => c.click('.ms-ds-card[data-ds="inverse"]')
+        task: "Set the gas to CH₄ · Methane, then select the Inverse model card.",
+        done: c => { const g = c.q("#msGas"), s = c.q("#mapDataset"); return !!g && g.value === "CH4" && !!s && s.value === "inverse"; },
+        auto: async c => { await c.select("#msGas", "CH4"); await c.click('.ms-ds-card[data-ds="inverse"]'); }
       },
       {
         id: "layerA", phase: "Choose the layers", where: "map",
         title: "Step 2 · Layer A: the reference",
-        summary: "Layer A is the reference that B is measured against: ELRIS · FLEXPART · CH₄ · 2024 · Posterior.",
-        text: `<p><b>Layer A</b> is the reference: every difference on the map is measured <b>from A</b>. Its drop-downs unlock one after another. Choose:</p>
+        summary: "Layer A is the reference that B is measured against: ELRIS · FLEXPART · 2024 · Posterior (CH₄, set in step 1).",
+        text: `<p><b>Layer A</b> is the reference: every difference on the map is measured <b>from A</b>. Its gas is the one chosen in step 1 (CH&#8324;); its drop-downs unlock one after another. Choose:</p>
                <ul><li><b>Inverse model</b>: ELRIS</li>
                    <li><b>Transport model</b>: FLEXPART, which simulates how air moves from the sources to the measuring stations</li>
-                   <li><b>Gas</b>: CH&#8324; &middot; Methane</li>
                    <li><b>Year</b>: 2024</li>
                    <li><b>Estimate</b>: Posterior, the emissions corrected by the atmospheric measurements</li></ul>`,
         tip: `As soon as layer A is complete, <b>layer B starts as a copy of it</b>. You then change only what you want to compare.`,
         target: c => { const e = c.q("#inverseFields"); return e && (e.closest(".raster-bar") || e); }, place: "right",
         prepare: c => c.openStep("msStep2Btn"),
-        task: "Set layer A to ELRIS · FLEXPART · CH₄ · 2024 · Posterior.",
+        task: "Set layer A to ELRIS · FLEXPART · 2024 · Posterior.",
         done: c => valsAre(c, CMP_A),
-        auto: async c => { for (const [id, v] of Object.entries(CMP_A)) await c.select("#" + id, v); }
+        auto: async c => { for (const [id, v] of Object.entries(CMP_A)) if (id !== "invGas") await c.select("#" + id, v); }
       },
       {
         id: "layerB", phase: "Choose the layers", where: "map",
