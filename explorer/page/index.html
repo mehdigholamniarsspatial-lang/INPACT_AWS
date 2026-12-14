@@ -2531,8 +2531,8 @@ html.map-standalone.ms-ts.ms-side-hidden #mapPanel{grid-template-columns:0 minma
 .ts-card-h{display:flex;align-items:center;gap:.4rem;margin:0 0 .55rem;font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--navy)}
 .ts-card-h > i{color:var(--teal);font-size:.85rem}
 .ts-right{margin-left:auto}
-.ts-county{flex:1 1 100%;height:31px;border:1px solid var(--teal);border-radius:7px;background:#fff;color:var(--navy);font-family:inherit;font-size:.78rem;font-weight:700;padding:.2rem .5rem;cursor:pointer}
-.ts-county:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.ts-county,.aqp-county{flex:1 1 100%;height:31px;border:1px solid var(--teal);border-radius:7px;background:#fff;color:var(--navy);font-family:inherit;font-size:.78rem;font-weight:700;padding:.2rem .5rem;cursor:pointer}
+.ts-county:focus-visible,.aqp-county:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
 .ts-chip{display:inline-flex;align-items:center;gap:.25rem;padding:.06rem .45rem;border-radius:999px;background:var(--grey-panel);color:var(--text-muted);font-size:.6rem;font-weight:700;letter-spacing:.01em;text-transform:none}
 .ts-seg{display:flex;width:100%}
 .ts-seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:.3rem;padding:.4rem .4rem}
@@ -2736,6 +2736,29 @@ html.map-standalone:not(.ms-aq) #map .ov-map-legend{display:none!important}
   box-shadow:0 1px 2px rgba(16,42,67,.05)}
 .ov-card-h{display:flex;align-items:center;gap:.45rem;margin:0;font-size:.9rem;font-weight:800;color:var(--navy)}
 .ov-card-h i{color:var(--teal)}
+/* Style / Plot tabs of the Air Quality right panel */
+.ov-results .cmp-res-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
+.aq-tabs{display:flex;gap:.25rem;padding:.45rem .8rem 0;background:var(--grey-panel);border-bottom:1px solid var(--grey-border)}
+.aq-tabs button{display:inline-flex;align-items:center;gap:.35rem;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;
+  background:none;font-family:inherit;font-size:.78rem;font-weight:800;color:var(--text-muted);padding:.4rem .9rem;margin-bottom:-1px;cursor:pointer}
+.aq-tabs button:hover{color:var(--navy)}
+.aq-tabs button[aria-selected="true"]{background:#fff;border-color:var(--grey-border);color:var(--navy)}
+.aq-tabs button[aria-selected="true"] i{color:var(--teal)}
+.aq-tabs button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.aq-tab-n{display:inline-flex;min-width:1.1rem;justify-content:center;padding:0 .3rem;border-radius:999px;background:var(--teal);color:#fff;font-size:.62rem}
+.aq-tab-n[hidden]{display:none}
+.aq-plot-body[hidden],#ovSettingsBody[hidden]{display:none!important}
+.aq-plot-body{display:flex;flex-direction:column;gap:.65rem;padding:.7rem .75rem 1rem;background:#F4F6F9}
+.aqp-pol{margin:0 0 .5rem;font-size:.78rem;color:var(--text-main);line-height:1.35}
+.aqp-pol b{color:var(--navy)}
+.aqp-add{display:flex;flex-wrap:wrap;gap:.4rem}
+.aqp-add .ts-btn:disabled{opacity:.45;cursor:not-allowed;background:#fff;color:#0B5563}
+.aqp-add .ts-btn.in{background:var(--teal-light)}
+.aqp-hint{margin:.45rem 0 0;font-size:.7rem;color:var(--text-muted);line-height:1.35}
+.aqp-hint:empty{display:none}
+.aqp-hint.warn{color:#8E2A1F}
+.aqp-maphint{margin:-.2rem 0 .5rem}
+html.map-standalone.ms-aq #map.aqp-drawing,html.map-standalone.ms-aq #map.aqp-drawing .leaflet-interactive{cursor:crosshair!important}
 @media (max-width:1279px){
   html.map-standalone.ms-aq #mapPanel{grid-template-columns:var(--ms-side-w) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(0,46%)}
   html.map-standalone.ms-aq.ms-side-hidden #mapPanel{grid-template-columns:0 minmax(0,1fr)}
@@ -3976,10 +3999,90 @@ a.ug-go.alt:hover{color:var(--navy)}
           <!-- Air Quality mode: symbology of the ticked overlay layers (filled by the script) -->
           <aside class="cmp-results ov-results ms-only" id="ovSettings" aria-label="Layer settings" hidden>
             <div class="cmp-res-head">
-              <div><div class="ms-kicker">Air Quality</div><div class="cmp-res-title">Layer settings</div></div>
+              <div><div class="ms-kicker">Air Quality</div><div class="cmp-res-title" id="ovResTitle">Layer settings</div></div>
+              <span class="ts-gas-pill" id="aqpGasPill" title="Pollutant of the layers in the plot" hidden></span>
             </div>
-            <div class="cmp-res-body ov-res-body" id="ovSettingsBody">
+            <!-- Two tabs (14 Dec 2026): Style (the layer settings, default) and Plot (the emission map's time series,
+                 as in the Time series view; its JPG adds the map with the ticked overlay layers) -->
+            <div class="aq-tabs" role="tablist" aria-label="Air Quality panel">
+              <button type="button" role="tab" id="aqTabStyle" aria-selected="true" aria-controls="ovSettingsBody" data-tab="style"><i class="bi bi-palette" aria-hidden="true"></i>Style</button>
+              <button type="button" role="tab" id="aqTabPlot" aria-selected="false" aria-controls="aqPlotBody" data-tab="plot" tabindex="-1"><i class="bi bi-graph-up" aria-hidden="true"></i>Plot<span class="aq-tab-n" id="aqpTabN" hidden>0</span></button>
+            </div>
+            <div class="cmp-res-body ov-res-body" id="ovSettingsBody" role="tabpanel" aria-labelledby="aqTabStyle">
               <p class="cmp-empty" id="ovSettingsEmpty">Tick a layer in the Layer Overlay list on the left to show it on the map and set its symbology here.</p>
+            </div>
+            <div class="cmp-res-body aq-plot-body" id="aqPlotBody" role="tabpanel" aria-labelledby="aqTabPlot" hidden>
+              <section class="ts-card" aria-labelledby="aqpLayerH">
+                <h4 class="ts-card-h" id="aqpLayerH"><i class="bi bi-layers"></i>Emission layer</h4>
+                <p class="aqp-pol" id="aqpPol">Tick the air pollutant emission map in the list on the left.</p>
+                <div class="aqp-add" id="aqpAdd" role="group" aria-label="Add the pollutant's national total to the plot">
+                  <button type="button" class="ts-btn" data-add="edgar" disabled><i class="bi bi-plus-lg"></i>EDGAR v8.1</button>
+                  <button type="button" class="ts-btn" data-add="mapeire" disabled><i class="bi bi-plus-lg"></i>MapEIre</button>
+                </div>
+                <p class="aqp-hint" id="aqpAddNote" aria-live="polite"></p>
+              </section>
+
+              <section class="ts-card" aria-labelledby="aqpAreaH">
+                <h4 class="ts-card-h" id="aqpAreaH"><i class="bi bi-geo-alt"></i>Area</h4>
+                <div class="cmp-seg ts-seg" role="radiogroup" aria-label="Area type" id="aqpWhere">
+                  <button type="button" role="radio" aria-checked="false" data-where="pixel"><i class="bi bi-crosshair2"></i>Pixel</button>
+                  <button type="button" role="radio" aria-checked="false" data-where="region"><i class="bi bi-bounding-box"></i>Region</button>
+                  <button type="button" role="radio" aria-checked="true" data-where="whole"><i class="bi bi-map"></i>Whole image</button>
+                </div>
+                <div class="ts-sub ts-x" id="aqpRegionTools" hidden>
+                  <span class="cmp-mode-lbl">Shape</span>
+                  <div class="cmp-seg" role="radiogroup" aria-label="Region shape" id="aqpShape">
+                    <button type="button" role="radio" aria-checked="true" data-shape="rect"><i class="bi bi-square"></i> Rectangle</button>
+                    <button type="button" role="radio" aria-checked="false" data-shape="poly"><i class="bi bi-pentagon"></i> Polygon</button>
+                    <button type="button" role="radio" aria-checked="false" data-shape="county"><i class="bi bi-geo"></i> County</button>
+                  </div>
+                  <button type="button" class="ts-btn ts-right ts-x" id="aqpDraw" aria-pressed="false"><i class="bi bi-pencil"></i><span>Draw</span></button>
+                  <select class="aqp-county ts-x" id="aqpCounty" aria-label="County" hidden><option value="">Choose a county…</option></select>
+                </div>
+                <div class="ts-loc" id="aqpLoc"><i class="bi bi-info-circle" aria-hidden="true"></i><span class="ts-loc-txt" id="aqpLocTxt"></span></div>
+                <div class="ts-sub ts-x" id="aqpAggBox">
+                  <span class="cmp-mode-lbl">Combine cells by</span>
+                  <div class="cmp-seg" role="radiogroup" aria-label="Combine the cells of the area by" id="aqpAgg">
+                    <button type="button" role="radio" aria-checked="true" data-agg="mean">Mean</button>
+                    <button type="button" role="radio" aria-checked="false" data-agg="median">Median</button>
+                    <button type="button" role="radio" aria-checked="false" data-agg="sum" title="Total of all the cells of the area">Sum</button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="ts-card" aria-label="Time series graph">
+                <div class="ts-bar">
+                  <label class="ts-switch off" id="aqpScaleBox" title="Tick at least two layers to scale them">
+                    <input type="checkbox" id="aqpScale" disabled><span class="tr" aria-hidden="true"></span>Scale to first layer</label>
+                  <label class="ts-incmap off" id="aqpMapBox" title="Tick the emission map to include it in the image">
+                    <input type="checkbox" id="aqpMap" disabled>Include map</label>
+                  <div class="ts-export" role="group" aria-label="Download the graph">
+                    <button type="button" id="aqpPng" title="Download the graph as a PNG image" disabled><i class="bi bi-image"></i>PNG</button>
+                    <select id="aqpDpi" aria-label="Image resolution" title="Resolution of the image" disabled>
+                      <option value="90">90 dpi</option><option value="200">200 dpi</option><option value="300" selected>300 dpi</option>
+                    </select>
+                    <button type="button" class="csv" id="aqpCsv" title="Download the values as CSV" aria-label="Download the values as CSV" disabled><i class="bi bi-filetype-csv"></i></button>
+                  </div>
+                </div>
+                <p class="aqp-hint aqp-maphint" id="aqpMapHint" hidden><i class="bi bi-image" aria-hidden="true"></i> The JPG holds the emission map of the area (as styled now) with the ticked overlay layers drawn on it, the graph and a key.</p>
+                <div class="ts-chart">
+                  <canvas id="aqpChart" role="img" aria-label="Time series graph"></canvas>
+                  <div class="ts-empty" id="aqpEmpty">
+                    <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+                    <b>No layers in the plot yet</b>
+                    <ol><li>Tick the air pollutant emission map (left panel) and choose the pollutant.</li>
+                        <li>Choose the area: pixel, region or whole image (above).</li>
+                        <li>Add EDGAR v8.1 or MapEIre to the plot (above).</li></ol>
+                  </div>
+                </div>
+                <p class="cmp-note" id="aqpNote"></p>
+              </section>
+
+              <section class="ts-card" aria-labelledby="aqpListH">
+                <h4 class="ts-card-h" id="aqpListH"><i class="bi bi-stack"></i>Layers in the plot <span class="ts-chip" id="aqpCount">0</span>
+                  <button type="button" class="ts-link ts-right ts-x" id="aqpClear" hidden>Remove all</button></h4>
+                <ul class="ts-list" id="aqpList" aria-label="Layers in the plot"></ul>
+              </section>
             </div>
           </aside>
           <!-- Compare mode: statistics of the difference map -->
@@ -13901,6 +14004,7 @@ if (MAP_STANDALONE) (function mapWindow(){
 // with the same id. The server lists what was built (/api/overlays/); an entry with no data is
 // shown as unavailable. Ticked layers are drawn on their own canvas pane above the emission layers,
 // classified and coloured here (Equal Interval / Quantile / Natural Breaks), with a live legend.
+const AQ_LINK = {};       // the Air Quality modules (overlays, emission map, plot) share state through this
 if (MAP_STANDALONE) (function overlayLayers(){
   const { esc, fmtVal, palette } = GRID_UI;
   // Defaults shared by the point / polygon layers (each layer overrides what it needs)
@@ -15260,6 +15364,69 @@ if (MAP_STANDALONE) (function overlayLayers(){
       .setContent(popupHtml(rows, esc(d.name[i] || "Unnamed road"), esc(`${s.cfg.name} · ${s.cfg.what}`)))
       .openOn(map);
   }
+
+  // ---- For the Air Quality Plot tab's JPG: the ticked layers' features as styled now, drawn on another
+  //      canvas (proj: lat, lng -> x, y on it; f: symbol size factor), and their legends ----
+  const shownLayers = () => states.filter(s => s.on && s.lines && s.data);
+  function drawTo(ctx, proj, f){
+    const ringsOf = (ll, out) => {
+      if (!ll || !ll.length) return out;
+      if (ll[0].lat != null) out.push(ll); else ll.forEach(x => ringsOf(x, out));
+      return out;
+    };
+    const trace = (ring, close) => {
+      ring.forEach((p, j) => { const [x, y] = proj(p.lat, p.lng); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      if (close) ctx.closePath();
+    };
+    ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+    shownLayers().forEach(s => {
+      const items = s.lines.filter(ly => ly._ovIn).sort((a, b) => (a instanceof L.CircleMarker) - (b instanceof L.CircleMarker));
+      items.forEach(ly => {
+        const o = ly.options;
+        ctx.beginPath();
+        if (ly instanceof L.CircleMarker){
+          const ll = ly.getLatLng(), [x, y] = proj(ll.lat, ll.lng), r = Math.max(o.radius || 4, 1) * f;
+          switch (o.shape){
+            case "square":   ctx.rect(x - r * .88, y - r * .88, r * 1.76, r * 1.76); break;
+            case "triangle": ctx.moveTo(x, y - r * 1.15); ctx.lineTo(x + r * 1.05, y + r * .8); ctx.lineTo(x - r * 1.05, y + r * .8); ctx.closePath(); break;
+            case "diamond":  ctx.moveTo(x, y - r * 1.2); ctx.lineTo(x + r * 1.2, y); ctx.lineTo(x, y + r * 1.2); ctx.lineTo(x - r * 1.2, y); ctx.closePath(); break;
+            default:         ctx.arc(x, y, r, 0, Math.PI * 2);
+          }
+          if (o.fill !== false){ ctx.globalAlpha = o.fillOpacity ?? .2; ctx.fillStyle = o.fillColor || o.color; ctx.fill(); }
+        } else {
+          const poly = ly instanceof L.Polygon;
+          ringsOf(ly.getLatLngs(), []).forEach(r => trace(r, poly));
+          if (poly && o.fill !== false){ ctx.globalAlpha = o.fillOpacity ?? .2; ctx.fillStyle = o.fillColor || o.color; ctx.fill("evenodd"); }
+        }
+        if (o.stroke !== false && o.weight > 0){
+          ctx.globalAlpha = o.opacity ?? 1; ctx.strokeStyle = o.color; ctx.lineWidth = o.weight * f; ctx.stroke();
+        }
+      });
+    });
+    ctx.restore();
+  }
+  function legendOf(s){
+    const sym = s.sym, where = s.county ? ` · County ${s.county.name}` : "";
+    if (!isFeat(s)){
+      const colours = classColours(s, s.cls.k), { f, rows } = legendParts(s, colours), nd = noDataColour(s);
+      const items = rows.filter(r => !isNone(r.colour)).map(r => ({ colour: r.colour, text: r.text, kind: "line" }));
+      if (sym.nodata && !isNone(nd)) items.push({ colour: nd, text: "No data", kind: "line" });
+      return { name: s.cfg.name, sub: `${f.label} (${f.unit}), ${METHODS[sym.method]}${where}`, items };
+    }
+    const k = featKinds(s), kind = k.point ? "point" : k.line && !k.poly ? "line" : "poly";
+    if (sym.mode !== "unique")
+      return { name: s.cfg.name, sub: `Single symbol${where}`, items: isNone(sym.colour) ? [] : [{ colour: sym.colour, text: s.cfg.what, kind, shape: sym.shape }] };
+    const hidden = new Set(sym.hidden), f = s.data.fields[sym.field] || { label: sym.field };
+    const items = (s.cats || featCategories(s)).filter(c => !hidden.has(c.key) && !isNone(c.colour))
+      .map(c => ({ colour: c.colour, text: c.label, kind, shape: sym.shape }));
+    return { name: s.cfg.name, sub: `${f.label}${where}`, items };
+  }
+  AQ_LINK.overlays = {
+    shown: () => shownLayers().map(s => s.cfg.name),
+    drawTo,
+    legends: () => shownLayers().map(legendOf),
+    credits: () => shownLayers().map(s => s.cfg.about?.cite).filter(Boolean),
+  };
 })();
 
 /* ------------- 4g. Air Quality: air pollutant emission map (Pollutant · Year · Source) -------------
@@ -15943,7 +16110,7 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
     if (aboutEl) aboutEl.replaceWith(el); else ovView.appendChild(el);
     aboutEl = el;
   }
-  function refreshPanels(){ syncCard(); buildAbout(); syncHead(); }
+  function refreshPanels(){ syncCard(); buildAbout(); syncHead(); document.dispatchEvent(new Event("aqr:change")); }
 
   // ---- hover: the cell's value and its share of the national total ----
   function cellValue(lat, lng){
@@ -15976,6 +16143,739 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
   const watch = () => { if (root.classList.contains("ms-aq")) load(); else hideTip(); };
   new MutationObserver(watch).observe(root, { attributes: true, attributeFilter: ["class"] });
   watch();
+
+  // ---- For the Air Quality Plot tab: the chosen pollutant, its series per source, and the export
+  //      query of the map as drawn now (palette, scale, value filter) ----
+  AQ_LINK.emission = {
+    ready: () => !!(E || M),
+    // the pollutant chosen in the list (the map may be off) and the map on screen (null when off)
+    get sel(){ const p = POL[st.pol]; return p ? { key: p.key, formula: p.formula, name: p.name, edgar: p.edgar, mapeire: p.mapeire, note: p.note } : null; },
+    get current(){
+      if (!current || !st.on) return null;
+      const p = POL[current.pol];
+      return { src: current.src, pol: p.key, formula: p.formula, name: p.name, year: current.year,
+               label: `${p.formula} · ${current.year} · ${SRC_NAME[current.src]} (${SRC_GRID[current.src]}, all sectors)` };
+    },
+    srcName: src => SRC_NAME[src],
+    srcGrid: src => SRC_GRID[src],
+    // /api/map/timeseries/ query of a source's national total of the pollutant
+    seriesDef: (key, src) => { const p = POL[key]; return p && p[src] ? { dataset: src, gas: p[src], sector: "TOTAL" } : null; },
+    exportQuery(){
+      if (!current || !st.on) return null;
+      const p = POL[current.pol], s = scaleOf(), q = new URLSearchParams(current.src === "edgar"
+        ? { dataset: "edgar", gas: p.edgar, sector: "TOTAL", year: current.year, month: "annual" }
+        : { dataset: "mapeire", parameter: p.mapeire, sector: "TOTAL", year: current.year });
+      q.set("palette", st.sym.ramp);
+      if (st.sym.reverse) q.set("reverse", "1");
+      if (st.sym.scale === "linear") q.set("cscale", "linear");
+      q.set("bg", "0");                                   // cells with no emission are not drawn (as on the map)
+      if (st.sym.inv) { const cut = confCut(); if (cut != null) q.set("rlo", String(cut * (1 + 1e-9))); }
+      else if (s) {
+        if (filt.a > 0) q.set("rlo", String(fVal(s, filt.a)));
+        if (filt.b < FN) q.set("rhi", String(fVal(s, filt.b)));
+      }
+      return q;
+    },
+  };
+})();
+
+/* ------------- 4h. Air Quality: Style / Plot tabs of the right panel -------------
+ * Style (the default tab): the layer settings, as before. Plot: the time series of the emission map's
+ * pollutant, as in the Time series view: the national total (all sectors) of EDGAR v8.1 and / or MapEIre
+ * over a pixel, a region (rectangle, polygon or county) or the whole image, combined by mean, median or sum
+ * (/api/map/timeseries/, sector TOTAL). PNG: the graph. JPG ("Include map"): the emission map of the area
+ * as styled now (/api/map/export/jpeg/, its X-Map-Frame header places it) with the ticked overlay layers
+ * drawn on it, clipped to the region, beside the graph and a key with the overlay legends. */
+if (MAP_STANDALONE) (function aqPlot(){
+  const $ = id => document.getElementById(id);
+  const panel = $("ovSettings"), styleBody = $("ovSettingsBody"), body = $("aqPlotBody");
+  if (!panel || !styleBody || !body || typeof Chart === "undefined") return;
+  const { esc, fmtVal } = GRID_UI;
+  const root = document.documentElement;
+  const tabs = [...panel.querySelectorAll(".aq-tabs [role=tab]")];
+  const titleEl = $("ovResTitle"), tabN = $("aqpTabN"), gasPill = $("aqpGasPill");
+  const polEl = $("aqpPol"), addBtns = [...$("aqpAdd").querySelectorAll("[data-add]")], addNote = $("aqpAddNote");
+  const whereBtns = [...$("aqpWhere").querySelectorAll("[data-where]")], shapeBtns = [...$("aqpShape").querySelectorAll("[data-shape]")];
+  const regionTools = $("aqpRegionTools"), drawBtn = $("aqpDraw"), countySel = $("aqpCounty");
+  const locEl = $("aqpLoc"), locTxt = $("aqpLocTxt"), aggBox = $("aqpAggBox"), aggBtns = [...$("aqpAgg").querySelectorAll("[data-agg]")];
+  const scaleEl = $("aqpScale"), scaleBox = $("aqpScaleBox"), mapEl = $("aqpMap"), mapBox = $("aqpMapBox"), mapHint = $("aqpMapHint");
+  const pngBtn = $("aqpPng"), dpiSel = $("aqpDpi"), csvBtn = $("aqpCsv");
+  const chartCv = $("aqpChart"), emptyEl = $("aqpEmpty"), noteEl = $("aqpNote");
+  const listEl = $("aqpList"), countEl = $("aqpCount"), clearBtn = $("aqpClear");
+  const COLOURS = ["#0E8C8A", "#E8A33D", "#16324F", "#B2182B", "#6A4C93", "#2166AC"];
+  const SRC_LONG = { edgar: "EDGAR v8.1 air pollutants (EC JRC)", mapeire: "MapEIre (EPA Research Report 317)" };
+  const KEY = "inpact.aqPlot";
+  map.createPane("aqpPane").style.zIndex = 460;            // above the overlay layers
+  const LINE = { pane: "aqpPane", color: "#0B5563", weight: 2, interactive: false };
+  const marks = L.layerGroup();
+  let countyList = null;                                   // Promise of Map(name -> county), from /api/map/counties/
+
+  const st = { tab: "style", where: "whole", shape: "rect", agg: "mean", loc: null, saved: {}, drawMode: false, drag: null, poly: null,
+               layers: [], nextId: 1, pol: null, chart: null, cache: new Map(), areaWarn: "", busy: false };
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY)) || {};
+    if (["pixel", "region", "whole"].includes(s.where)) st.where = s.where;
+    if (["rect", "poly", "county"].includes(s.shape)) st.shape = s.shape;
+    if (["mean", "median", "sum"].includes(s.agg)) st.agg = s.agg;
+    if (s.map === false) mapEl.checked = false; else mapEl.checked = true;
+  } catch (e) { mapEl.checked = true; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ where: st.where, shape: st.shape, agg: st.agg, map: mapEl.checked })); } catch (e) {} };
+  const E = () => AQ_LINK.emission, O = () => AQ_LINK.overlays;
+  const inAq = () => root.classList.contains("ms-aq");
+  const live = () => inAq() && st.tab === "plot";
+  const lngTxt = (v, d) => `${Math.abs(v).toFixed(d)}°${v < 0 ? "W" : "E"}`;
+
+  // ---- tabs ----
+  function setTab(t, focus){
+    st.tab = t;
+    tabs.forEach(b => {
+      const on = b.dataset.tab === t;
+      b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    });
+    styleBody.hidden = t !== "style"; body.hidden = t !== "plot";
+    titleEl.textContent = t === "plot" ? "Time series plot" : "Layer settings";
+    if (t !== "plot") setDraw(false);
+    syncAll();
+  }
+  tabs.forEach((b, i) => {
+    b.addEventListener("click", () => setTab(b.dataset.tab));
+    b.addEventListener("keydown", e => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      setTab(tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length].dataset.tab, true);
+    });
+  });
+  // » on a layer (or its name) opens its settings: show the Style tab
+  document.addEventListener("click", e => { if (e.target.closest?.("#ovList .ov-open, #aqrOpen")) setTab("style"); });
+
+  // ---- layer card: the emission map's pollutant, one button per source ----
+  const polName = () => st.layers[0] ? `${st.layers[0].formula}` : "";
+  function syncLayerCard(){
+    const sel = E()?.sel, cur = E()?.current;
+    if (!sel) {
+      polEl.textContent = E()?.ready() ? "Choose an air pollutant in the emission map row on the left." : "Loading the pollutant list…";
+      addBtns.forEach(b => { b.disabled = true; });
+      addNote.textContent = "";
+      return;
+    }
+    polEl.innerHTML = `<b>${esc(sel.formula)} · ${esc(sel.name)}</b>: national total, all sectors, every year of the source.`
+      + `<br><small>${cur ? `On the map: ${esc(cur.label)}` : "The emission map is off: tick it on the left to include it in the JPG."}</small>`;
+    addBtns.forEach(b => {
+      const src = b.dataset.add, has = !!sel[src], inPlot = st.layers.some(l => l.pol === sel.key && l.src === src);
+      b.disabled = !has || inPlot;
+      b.classList.toggle("in", inPlot);
+      b.innerHTML = `<i class="bi ${inPlot ? "bi-check2" : "bi-plus-lg"}" aria-hidden="true"></i>${esc(E().srcName(src))}${inPlot ? " in the plot" : ""}`;
+      b.title = !has ? `${E().srcName(src)} has no ${sel.formula}` : inPlot ? "Already in the plot"
+        : `Add the ${E().srcName(src)} ${sel.formula} national total (${E().srcGrid(src)}) to the plot`;
+    });
+    addNote.classList.toggle("warn", false);
+    addNote.textContent = st.pol && st.pol !== sel.key && st.layers.length
+      ? `The plot holds ${polName()}: adding ${sel.formula} replaces its layers (one pollutant per plot).`
+      : sel.note || "";
+  }
+  function add(src){
+    const sel = E()?.sel, def = sel && E().seriesDef(sel.key, src);
+    if (!def) return;
+    if (st.pol !== sel.key) st.layers = [];
+    st.pol = sel.key;
+    const used = new Set(st.layers.map(l => l.colour));
+    const l = { id: st.nextId++, pol: sel.key, formula: sel.formula, name: sel.name, src, def,
+                short: `${sel.formula} · ${E().srcName(src)}`, colour: COLOURS.find(c => !used.has(c)) || COLOURS[0],
+                on: true, data: null, error: "", req: "" };
+    st.layers.push(l);
+    load(l); syncAll();
+  }
+  addBtns.forEach(b => b.addEventListener("click", () => add(b.dataset.add)));
+  clearBtn.addEventListener("click", () => { st.layers = []; st.pol = null; syncAll(); });
+
+  // ---- data ----
+  const locReady = () => st.where === "whole" || !!st.loc;
+  function query(def){
+    const q = new URLSearchParams({ ...def, where: st.where, agg: st.agg }), L0 = st.loc;
+    if (st.where === "pixel") { q.set("lat", L0.lat.toFixed(5)); q.set("lng", L0.lng.toFixed(5)); }
+    else if (st.where === "region") regionParams(q);
+    return q;
+  }
+  function regionParams(q){
+    const L0 = st.loc;
+    if (L0.type === "county") q.set("county", L0.name);
+    else if (L0.type === "rect") ["s", "w", "n", "e"].forEach(k => q.set(k, L0[k].toFixed(4)));
+    else q.set("poly", L0.pts.map(([a, b]) => `${a.toFixed(4)},${b.toFixed(4)}`).join(";"));
+  }
+  function load(l){
+    if (!locReady()) { l.data = null; l.error = ""; l.req = ""; return; }
+    const url = `/api/map/timeseries/?${query(l.def)}`;
+    l.req = url; l.error = "";
+    if (!st.cache.has(url)) {
+      const p = fetch(url).then(async r => {
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || j.ok === false) throw new Error(j.detail || `HTTP ${r.status}`);
+        return j;
+      });
+      p.catch(() => st.cache.delete(url));
+      st.cache.set(url, p);
+    }
+    st.cache.get(url).then(j => { if (l.req === url) { l.data = j; l.error = ""; syncAll(); } })
+      .catch(err => { if (l.req === url) { l.data = null; l.error = err.message || "The series could not be loaded."; syncAll(); } });
+  }
+  const refetchAll = () => { st.layers.forEach(l => { l.data = null; load(l); }); syncAll(); };
+  const visible = () => st.layers.filter(l => l.on && l.data && (l.data.values || []).some(v => v != null));
+  const finite = a => a.filter(v => v != null && Number.isFinite(v));
+
+  // ---- graph ----
+  function scales(vis){
+    const scaling = scaleEl.checked && vis.length > 1, ref = vis[0];
+    vis.forEach(l => {
+      l.tf = { a: 1, b: 0, sc: false };
+      if (!scaling || l === ref) return;
+      const v = finite(l.data.values), r = finite(ref.data.values);
+      const lo = Math.min(...v), hi = Math.max(...v), rl = Math.min(...r), rh = Math.max(...r);
+      const a = hi > lo ? (rh - rl) / (hi - lo) : 1;
+      l.tf = { a, b: rl - a * lo, sc: true };
+    });
+    return scaling;
+  }
+  const scaleTxt = tf => `× ${fmtVal(tf.a)} ${tf.b < 0 ? "−" : "+"} ${fmtVal(Math.abs(tf.b))}`;
+  function config(exp){
+    const vis = visible(), scaling = scales(vis), ref = vis[0];
+    const mixed = !scaling && new Set(vis.map(l => l.data.unit)).size > 1;
+    const xs = [], datasets = vis.map(l => {
+      const { a, b, sc } = l.tf, d = l.data;
+      xs.push(...d.t);
+      return {
+        label: `${l.short}${mixed ? ` [${d.unit}]` : ""}${sc ? " (scaled)" : ""}`, _l: l,
+        data: d.t.map((x, j) => ({ x, y: d.values[j] == null ? null : a * d.values[j] + b, raw: d.values[j], label: d.labels[j] })),
+        borderColor: l.colour, backgroundColor: l.colour, borderWidth: exp ? 2.2 : 2, borderDash: sc ? [6, 3] : [],
+        pointRadius: d.t.length > 60 ? 0 : (exp ? 2.8 : 2.4), pointHoverRadius: 4, tension: 0, clip: 6,
+        ...(d.sparse ? { pointRadius: exp ? 5 : 4.5, pointHoverRadius: 6, pointBorderColor: "#fff", pointBorderWidth: 1.5,
+                         segment: { borderDash: c => c.p1.parsed.x - c.p0.parsed.x > 1.5 ? [3, 4] : (sc ? [6, 3] : undefined) } } : {}),
+      };
+    });
+    let xmin = Math.floor(Math.min(...xs)), xmax = Math.ceil(Math.max(...xs));
+    if (!(xmax > xmin)) { xmin -= 1; xmax += 1; }
+    const span = xmax - xmin, step = span > 16 ? 4 : span > 8 ? 2 : 1, fs = exp ? 11 : 9;
+    const yTitle = !ref ? "" : scaling ? `${ref.data.unit} (scaled to ${ref.short})` : mixed ? "Value (units in the legend)" : ref.data.unit;
+    const grid = { color: "rgba(22,50,79,.07)" };
+    return {
+      type: "line", data: { datasets },
+      options: {
+        responsive: !exp, maintainAspectRatio: false, animation: false,
+        ...(exp ? { devicePixelRatio: exp.dpr } : {}),
+        layout: { padding: exp ? { top: 4, right: 18, bottom: 26, left: 6 } : { top: 2 } },
+        interaction: { mode: "nearest", axis: "x", intersect: false },
+        plugins: {
+          legend: { position: "bottom",
+            labels: { boxWidth: 16, boxHeight: 3, padding: exp ? 12 : 8, font: { size: exp ? 11 : 9.5 }, color: "#2B3A4A" },
+            onClick: exp ? null : (e, item) => { const l = datasets[item.datasetIndex]._l; if (l) { l.on = false; syncAll(); } } },
+          title: { display: !!exp, text: exp?.title, align: "start", color: "#16324F", font: { size: 16, weight: "700" }, padding: { bottom: 2 } },
+          subtitle: { display: !!exp, text: exp?.subtitle, align: "start", color: "#5B6B7A", font: { size: 11 }, padding: { bottom: 12 } },
+          tooltip: { callbacks: {
+            title: items => items[0]?.raw.label || "",
+            label: it => { const l = it.dataset._l, r = it.raw.raw;
+              return `${l.short}: ${r == null ? "no data" : `${fmtVal(r)} ${l.data.unit}`}${l.tf.sc ? ` (plotted ${scaleTxt(l.tf)})` : ""}`; } } },
+        },
+        scales: {
+          x: { type: "linear", min: xmin, max: xmax, grid, title: { display: !!exp, text: "Year", font: { size: fs } },
+               ticks: { stepSize: step, callback: v => String(Math.round(v)), font: { size: fs }, color: "#4A5A6A" } },
+          y: { grid, title: { display: true, text: yTitle, font: { size: fs } },
+               ticks: { font: { size: fs }, color: "#4A5A6A", callback: v => fmtVal(v), maxTicksLimit: 7 } },
+        },
+      },
+      plugins: exp ? [{
+        id: "aqpPaper",
+        beforeDraw(c){ const { ctx, width, height } = c; ctx.save(); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, width, height); ctx.restore(); },
+        afterDraw(c){
+          if (!exp.source) return;
+          const { ctx, height } = c; ctx.save();
+          ctx.fillStyle = "#6B7B8A"; ctx.font = "10px 'Source Sans 3', Arial, sans-serif"; ctx.textBaseline = "bottom";
+          ctx.fillText(exp.source, 8, height - 6); ctx.restore();
+        },
+      }] : [],
+    };
+  }
+
+  // ---- texts ----
+  function locationText(){
+    const L0 = st.loc;
+    if (st.where === "whole") return `Whole image (all Ireland cells), ${st.agg} of the cells`;
+    if (st.where === "pixel") return L0 ? `Pixel at ${L0.lat.toFixed(3)}°N, ${lngTxt(L0.lng, 3)}` : "Pixel";
+    if (!L0) return "Region";
+    return (L0.type === "county" ? `County ${L0.name}` : L0.type === "rect" ? `Rectangle ${L0.s.toFixed(2)}–${L0.n.toFixed(2)}°N, ${lngTxt(L0.w, 2)} to ${lngTxt(L0.e, 2)}`
+      : `Polygon of ${L0.pts.length} points`) + `, ${st.agg} of the cells`;
+  }
+  const fileArea = () => st.where === "region" && st.loc?.type === "county" ? `county_${st.loc.name.replace(/\W+/g, "_")}` : st.where;
+  const plotTitle = () => `${st.layers[0]?.formula || ""} time series · ${st.where === "pixel" ? "pixel" : st.where === "region" ? "region" : "whole image"}`;
+  const sourceText = vis => "Source: " + [...new Set(vis.map(l => SRC_LONG[l.src]))].join("; ") + " · Ireland GHG Policy Impact Explorer";
+  function periodInfo(vis){
+    const lab = new Map();
+    vis.forEach(l => l.data.t.forEach((x, j) => { if (l.data.values[j] != null && !lab.has(x)) lab.set(x, l.data.labels[j]); }));
+    const xs = [...lab.keys()].sort((a, b) => a - b);
+    return xs.length ? `${lab.get(xs[0])} – ${lab.get(xs.at(-1))} (${xs.length} ${xs.length === 1 ? "year" : "years"})` : "–";
+  }
+  const aggText = l => st.where === "pixel" ? (l.data?.fallback ? "the cell at the point" : "one cell")
+    : l.data?.fallback ? "region smaller than one cell: the cell at its centre"
+    : `${st.agg} of ${l.data ? l.data.n_cells : "…"} cells`;
+
+  // ---- panel ----
+  function syncAll(){
+    syncLayerCard(); syncArea(); syncMarks(); render();
+  }
+  function render(){
+    if (st.chart) { st.chart.destroy(); st.chart = null; }
+    const vis = visible(), n = st.layers.length;
+    emptyEl.hidden = vis.length > 0;
+    emptyEl.querySelector("b").textContent = !n ? "No layers in the plot yet"
+      : !locReady() ? (st.where === "pixel" ? "Click a cell on the map to draw the plot"
+                       : st.shape === "county" ? "Choose a county to draw the plot" : "Draw a region on the map to draw the plot")
+      : st.layers.some(l => l.on && !l.data && !l.error) ? "Loading the time series…"
+      : st.layers.some(l => l.on) ? "No values for this area" : "No layer is ticked";
+    if (vis.length && !body.hidden) st.chart = new Chart(chartCv, config());
+    else scales(vis);
+    const first = st.layers[0];
+    gasPill.hidden = !first || st.tab !== "plot";
+    if (first) gasPill.innerHTML = `<i class="bi bi-droplet-half" aria-hidden="true"></i>${esc(first.formula)} · ${esc(first.name)}`;
+    tabN.hidden = !n; tabN.textContent = String(n);
+    countEl.textContent = String(n);
+    clearBtn.hidden = !n;
+    pngBtn.disabled = dpiSel.disabled = csvBtn.disabled = !vis.length || st.busy;
+    scaleEl.disabled = vis.length < 2;
+    scaleBox.classList.toggle("off", vis.length < 2);
+    scaleBox.title = vis.length < 2 ? "Tick at least two layers to scale them" : "Map every other layer's minimum–maximum onto the first ticked layer";
+    syncMapBox();
+    const notes = [];
+    if (vis.some(l => l.data.fallback)) notes.push(st.where === "pixel" ? "The point is outside the cells: the nearest cell is used." : "The region is smaller than one cell: the cell at its centre is used.");
+    if (st.where === "pixel" && new Set(vis.map(l => l.src)).size > 1) notes.push("EDGAR (0.1°) and MapEIre (1 km) cells differ in size.");
+    if (vis.some(l => l.data.sparse)) notes.push("MapEIre has three years (2015, 2016, 2019): a dashed segment spans the years without data.");
+    noteEl.textContent = notes.join(" ");
+    listEl.innerHTML = n ? st.layers.map(l => {
+      const sc = l.tf?.sc && l.on && vis.includes(l);
+      return `<li class="${l.on ? "" : "off"}">
+        <input type="checkbox" data-on="${l.id}" ${l.on ? "checked" : ""} aria-label="Show ${esc(l.short)} on the graph">
+        <span class="ts-sw" style="background:${sc ? `repeating-linear-gradient(90deg,${l.colour} 0 5px,transparent 5px 8px)` : l.colour}"></span>
+        <span class="nm"><b>${esc(l.short)}</b><small>National total, all sectors · ${esc(aggText(l))}${l.data ? ` · ${esc(l.data.unit)}` : ""}</small>
+          ${l.error ? `<small class="warn"><i class="bi bi-exclamation-triangle"></i> ${esc(l.error)}</small>` : ""}
+          ${sc ? `<span class="ts-tags"><span class="ts-tag sc" title="Plotted as value ${esc(scaleTxt(l.tf))}">Scale ${esc(scaleTxt(l.tf))}</span></span>` : ""}</span>
+        <span></span>
+        <button type="button" class="ts-rm" data-rm="${l.id}" title="Remove from the plot" aria-label="Remove ${esc(l.short)} from the plot"><i class="bi bi-trash3"></i></button>
+      </li>`;
+    }).join("") : `<li class="ts-list-empty">Layers you add with the <b>EDGAR v8.1</b> and <b>MapEIre</b> buttons above appear here. Tick or untick them to show or hide them on the graph.</li>`;
+    listEl.querySelectorAll("[data-on]").forEach(c => c.addEventListener("change", () => {
+      const l = st.layers.find(x => x.id === +c.dataset.on); if (l) { l.on = c.checked; syncAll(); }
+    }));
+    listEl.querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", () => {
+      st.layers = st.layers.filter(x => x.id !== +b.dataset.rm);
+      if (!st.layers.length) st.pol = null;
+      syncAll();
+    }));
+  }
+  function syncMapBox(){
+    const vis = visible(), cur = E()?.current, ok = vis.length > 0 && !!cur;
+    mapEl.disabled = !ok || st.busy;
+    mapBox.classList.toggle("off", !ok);
+    mapBox.title = !cur ? "Tick the air pollutant emission map (left panel) to include it in the image"
+      : "Add the emission map of the area, with the ticked overlay layers, beside the graph (JPG)";
+    const withMap = ok && mapEl.checked;
+    if (!st.busy) pngBtn.innerHTML = `<i class="bi bi-image"></i>${withMap ? "JPG" : "PNG"}`;
+    pngBtn.title = withMap ? "Download the map (with the overlay layers), the graph and a key as a JPG" : "Download the graph as a PNG image";
+    mapHint.hidden = !withMap;
+  }
+  scaleEl.addEventListener("change", () => syncAll());
+  mapEl.addEventListener("change", () => { save(); syncMapBox(); });
+
+  // ---- area ----
+  function syncArea(){
+    whereBtns.forEach(b => b.setAttribute("aria-checked", String(b.dataset.where === st.where)));
+    shapeBtns.forEach(b => b.setAttribute("aria-checked", String(b.dataset.shape === st.shape)));
+    aggBtns.forEach(b => b.setAttribute("aria-checked", String(b.dataset.agg === st.agg)));
+    const region = st.where === "region", county = st.shape === "county";
+    regionTools.hidden = !region;
+    drawBtn.hidden = county; countySel.hidden = !county;
+    if (region && county && !countyList) loadCounties().catch(() => {});
+    drawBtn.setAttribute("aria-pressed", String(st.drawMode));
+    drawBtn.querySelector("span").textContent = st.drawMode ? "Cancel" : st.loc && region ? "Redraw" : "Draw";
+    aggBox.hidden = st.where === "pixel";
+    const L0 = st.loc;
+    let txt, cls = L0 ? "set" : "";
+    if (st.where === "whole") { txt = "Whole image: every cell of the source in Ireland."; cls = "set"; }
+    else if (st.where === "pixel") txt = L0 ? `Pixel at <b>${L0.lat.toFixed(3)}°N, ${lngTxt(L0.lng, 3)}</b>. Click another cell to move it.` : "Click a cell on the map.";
+    else if (st.drawMode && st.shape === "rect") { txt = "Press and drag on the map to draw the rectangle. <kbd>Esc</kbd> cancels."; cls = "drawing"; }
+    else if (st.drawMode) {
+      const k = st.poly?.pts.length || 0;
+      txt = `Click on the map to add points (${k}); double-click, <kbd>Enter</kbd> or click the first point to finish. <kbd>Backspace</kbd> removes the last point, <kbd>Esc</kbd> cancels.`;
+      cls = "drawing";
+    }
+    else if (L0) txt = esc(locationText().replace(/, (mean|median|sum) of the cells$/, ""));
+    else txt = county ? "Choose a county in the list." : `Click <b>Draw</b>, then ${st.shape === "rect" ? "drag a rectangle" : "click the points of a polygon"} on the map.`;
+    if (st.areaWarn) { txt = esc(st.areaWarn); cls = "warn"; }
+    locTxt.innerHTML = txt;
+    locEl.className = `ts-loc ${cls}`;
+  }
+  function setWhere(w){
+    if (w === st.where) return;
+    setDraw(false);
+    st.where = w; st.loc = st.saved[w] || null; st.areaWarn = "";
+    save(); refetchAll();
+  }
+  whereBtns.forEach(b => b.addEventListener("click", () => setWhere(b.dataset.where)));
+  shapeBtns.forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.shape === st.shape) return;
+    st.shape = b.dataset.shape; st.areaWarn = "";
+    setDraw(false);
+    save(); syncAll();
+  }));
+  aggBtns.forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.agg === st.agg) return;
+    st.agg = b.dataset.agg; save(); refetchAll();
+  }));
+  function setLoc(loc){ st.loc = st.saved[st.where] = loc; st.areaWarn = ""; refetchAll(); }
+
+  // map marks: the area of the plot (Plot tab of the Air Quality view only)
+  function syncMarks(){
+    marks.clearLayers();
+    if (!live() || !st.loc || st.where === "whole" || st.drawMode) { if (map.hasLayer(marks)) map.removeLayer(marks); return; }
+    const L0 = st.loc, area = { ...LINE, dashArray: "6 4", fillColor: "#0E8C8A", fillOpacity: 0.1 };
+    if (st.where === "pixel") {
+      const seen = new Set();
+      st.layers.forEach(l => { const c = l.data?.cell; if (c && !seen.has(String(c))) { seen.add(String(c)); marks.addLayer(L.rectangle(c, { ...LINE, fill: false, dashArray: "4 3" })); } });
+      marks.addLayer(L.circleMarker([L0.lat, L0.lng], { pane: "aqpPane", radius: 5, color: "#fff", weight: 2, fillColor: "#0B5563", fillOpacity: 1, interactive: false }));
+    } else if (L0.type === "county") {
+      marks.addLayer(L.polygon(L0.rings.map(r => [r]), { ...LINE, color: "#fff", weight: 5, opacity: 0.85, fill: false }));
+      marks.addLayer(L.polygon(L0.rings.map(r => [r]), { ...area, dashArray: null, weight: 2.4, fillOpacity: 0.08 }));
+    } else marks.addLayer(L0.type === "rect" ? L.rectangle([[L0.s, L0.w], [L0.n, L0.e]], area) : L.polygon(L0.pts, area));
+    marks.addTo(map);
+  }
+
+  // drawing: rectangle drag, polygon clicks, pixel click (Plot tab only)
+  function clearDraft(){
+    if (st.drag) { map.removeLayer(st.drag.rect); st.drag = null; }
+    if (st.poly) { [st.poly.line, st.poly.rubber, st.poly.dots].forEach(x => map.removeLayer(x)); st.poly = null; }
+  }
+  function setDraw(on){
+    if (st.shape === "county" || st.where !== "region") on = false;
+    if (!on && !st.drawMode && !st.drag && !st.poly) return;
+    clearDraft();
+    st.drawMode = on;
+    $("map").classList.toggle("aqp-drawing", on);
+    map.dragging[on && st.shape === "rect" ? "disable" : "enable"]();
+    map.boxZoom[on ? "disable" : "enable"]();
+    map.doubleClickZoom[on && st.shape === "poly" ? "disable" : "enable"]();
+    if (on && st.shape === "poly")
+      st.poly = { pts: [], line: L.polyline([], LINE).addTo(map), rubber: L.polyline([], { ...LINE, dashArray: "4 4", opacity: 0.7 }).addTo(map), dots: L.layerGroup().addTo(map) };
+    syncArea(); syncMarks();
+  }
+  drawBtn.addEventListener("click", () => setDraw(!st.drawMode));
+  function addVertex(ll){
+    const P = st.poly, cur = map.latLngToContainerPoint(ll);
+    if (P.pts.length) {
+      if (map.latLngToContainerPoint(P.pts.at(-1)).distanceTo(cur) < 5) return;
+      if (P.pts.length >= 3 && map.latLngToContainerPoint(P.pts[0]).distanceTo(cur) < 10) return finishPoly();
+    }
+    P.pts.push(ll); P.line.setLatLngs(P.pts);
+    P.dots.addLayer(L.circleMarker(ll, { pane: "aqpPane", radius: P.pts.length === 1 ? 5.5 : 3.5, color: "#0B5563", weight: 2,
+                                         fillColor: P.pts.length === 1 ? "#E8A33D" : "#fff", fillOpacity: 1, interactive: false }));
+    syncArea();
+  }
+  function finishPoly(){
+    const pts = st.poly?.pts || [];
+    if (pts.length < 3) { st.areaWarn = "A polygon needs at least three points."; return syncArea(); }
+    const loc = { type: "poly", pts: pts.map(p => [p.lat, p.lng]) };
+    setDraw(false); setLoc(loc);
+  }
+  map.on("click", e => {
+    if (!live()) return;
+    if (st.drawMode && st.shape === "poly") addVertex(e.latlng);
+    else if (st.where === "pixel") setLoc({ lat: e.latlng.lat, lng: e.latlng.lng });
+  });
+  map.on("dblclick", () => { if (live() && st.poly) finishPoly(); });
+  map.on("mousedown", e => {
+    if (!live() || !st.drawMode || st.shape !== "rect") return;
+    st.drag = { start: e.latlng, rect: L.rectangle([e.latlng, e.latlng], { ...LINE, dashArray: "6 4", fillColor: "#0E8C8A", fillOpacity: 0.14 }).addTo(map) };
+  });
+  map.on("mousemove", e => {
+    if (st.drag) st.drag.rect.setBounds(L.latLngBounds(st.drag.start, e.latlng));
+    const P = st.poly;
+    if (P && P.pts.length) P.rubber.setLatLngs([P.pts.at(-1), e.latlng, ...(P.pts.length >= 2 ? [P.pts[0]] : [])]);
+  });
+  document.addEventListener("mouseup", () => {
+    if (!st.drag) return;
+    const b = st.drag.rect.getBounds();
+    map.removeLayer(st.drag.rect); st.drag = null;
+    if (b.getNorth() - b.getSouth() < 0.02 || b.getEast() - b.getWest() < 0.02) {
+      st.areaWarn = "Too small: press and drag on the map to draw the rectangle."; return syncArea();
+    }
+    setDraw(false);
+    setLoc({ type: "rect", s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast() });
+  });
+  document.addEventListener("keydown", e => {
+    if (!live() || !st.drawMode) return;
+    if (e.key === "Escape") setDraw(false);
+    else if (st.poly && e.key === "Enter") { e.preventDefault(); finishPoly(); }
+    else if (st.poly && e.key === "Backspace" && st.poly.pts.length && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) {
+      e.preventDefault();
+      st.poly.pts.pop(); st.poly.line.setLatLngs(st.poly.pts);
+      const dots = st.poly.dots.getLayers(); if (dots.length) st.poly.dots.removeLayer(dots.at(-1));
+      st.poly.rubber.setLatLngs([]); syncArea();
+    }
+  });
+
+  // counties
+  function loadCounties(){
+    if (!countyList) countyList = fetch("/api/map/counties/").then(r => r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))
+      .then(j => {
+        const list = j.counties || [];
+        list.forEach(c => countySel.add(new Option(`County ${c.name}`, c.name)));
+        return new Map(list.map(c => [c.name, c]));
+      })
+      .catch(err => { countyList = null; st.areaWarn = "The county list could not be loaded."; syncArea(); throw err; });
+    return countyList;
+  }
+  countySel.addEventListener("change", async () => {
+    const name = countySel.value;
+    if (!name) return;
+    const c = (await loadCounties()).get(name);
+    if (!c) return;
+    setLoc({ type: "county", name: c.name, rings: c.rings });
+    const [s0, w0, n0, e0] = c.bbox;
+    map.flyToBounds([[s0, w0], [n0, e0]], { padding: [30, 30], duration: 0.6, maxZoom: 9 });
+  });
+
+  // ---- downloads ----
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = bytes => { let c = 0xFFFFFFFF; for (const b of bytes) c = CRC[(c ^ b) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function pngWithDpi(buf, dpi){
+    const src = new Uint8Array(buf), parts = [src.subarray(0, 8)];
+    const ppm = Math.round(dpi / 0.0254), phys = new Uint8Array(21), dv = new DataView(phys.buffer);
+    dv.setUint32(0, 9); phys.set([0x70, 0x48, 0x59, 0x73], 4); dv.setUint32(8, ppm); dv.setUint32(12, ppm); phys[16] = 1;
+    dv.setUint32(17, crc32(phys.subarray(4, 17)));
+    for (let p = 8; p < src.length;) {
+      const len = new DataView(src.buffer, src.byteOffset + p, 4).getUint32(0), type = String.fromCharCode(...src.subarray(p + 4, p + 8));
+      const chunk = src.subarray(p, p + 12 + len);
+      if (type !== "pHYs") parts.push(chunk);
+      if (type === "IHDR") parts.push(phys);
+      p += 12 + len;
+    }
+    return new Blob(parts, { type: "image/png" });
+  }
+  function jpegWithDpi(buf, dpi){
+    const b = new Uint8Array(buf);
+    if (b[2] === 0xFF && b[3] === 0xE0 && String.fromCharCode(...b.subarray(6, 10)) === "JFIF") {
+      b[13] = 1; b[14] = dpi >> 8; b[15] = dpi & 255; b[16] = dpi >> 8; b[17] = dpi & 255;
+    }
+    return new Blob([b], { type: "image/jpeg" });
+  }
+  function download(blob, name){
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  // A Chart.js graph drawn off screen (w × h CSS px at dpi)
+  async function chartImage(w, h, exp){
+    const box = document.createElement("div");
+    box.style.cssText = `position:fixed;left:-20000px;top:0;width:${w}px;height:${h}px`;
+    const cv = document.createElement("canvas");
+    cv.width = w; cv.height = h; cv.style.width = w + "px"; cv.style.height = h + "px";
+    box.appendChild(cv); document.body.appendChild(box);
+    const chart = new Chart(cv, config(exp));
+    return { cv, done(){ chart.destroy(); box.remove(); } };
+  }
+  async function exportImage(){
+    const vis = visible();
+    if (!vis.length) return;
+    st.busy = true; render();
+    const label = pngBtn.innerHTML;
+    pngBtn.innerHTML = '<i class="bi bi-hourglass-split"></i>…';
+    noteEl.textContent = "";
+    try {
+      if (mapEl.checked && E()?.current) await exportWithMap(vis);
+      else await exportPng(vis);
+    } catch (err) {
+      noteEl.textContent = `The image could not be made: ${err.message}`;
+    } finally {
+      st.busy = false; pngBtn.innerHTML = label; render();
+    }
+  }
+  async function exportPng(vis){
+    const dpi = +dpiSel.value, W = 960, H = 560;
+    const g = await chartImage(W, H, { dpr: dpi / 96, title: plotTitle(), subtitle: locationText()
+      + (scaleEl.checked && vis.length > 1 ? " · layers scaled to the reference layer (min–max)" : ""), source: sourceText(vis) });
+    try {
+      const blob = await new Promise(r => g.cv.toBlob(r, "image/png"));
+      download(pngWithDpi(await blob.arrayBuffer(), dpi), `air_quality_time_series_${vis[0].pol}_${fileArea()}_${dpi}dpi.png`);
+    } finally { g.done(); }
+  }
+
+  // Web Mercator (the server draws the map in it; any scale, only ratios are used)
+  const mx = lng => lng * Math.PI / 180, my = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+  async function exportWithMap(vis){
+    const dpi = +dpiSel.value, dpr = dpi / 96;
+    const CW = 1600, CH = 720, MW = 960;                      // as the Time series JPG: map 60%, graph and key 40%
+    const GX = MW + 14, GY = 14, GW = CW - MW - 28, GH = 410;
+    const q = E().exportQuery();
+    if (st.where === "region" && st.loc) { q.set("region", "1"); regionParams(q); }
+    const r = await fetch(`/api/map/export/jpeg/?${q}`);
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.detail || `HTTP ${r.status}`); }
+    let fr = null;
+    try { fr = JSON.parse(r.headers.get("X-Map-Frame") || "null"); } catch (e) { fr = null; }
+    const mapImg = await createImageBitmap(await r.blob());
+    const g = await chartImage(GW, GH, { dpr, title: plotTitle(), subtitle: locationText()
+      + (scaleEl.checked && vis.length > 1 ? " · scaled to the reference layer" : ""), source: "" });
+    try {
+      const out = document.createElement("canvas");
+      out.width = Math.round(CW * dpr); out.height = Math.round(CH * dpr);
+      const ctx = out.getContext("2d");
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, CW, CH);
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(mapImg, 0, 0, MW, CH);
+      if (fr) drawOverlays(ctx, fr, MW / fr.W);
+      ctx.drawImage(g.cv, GX, GY, GW, GH);
+      ctx.strokeStyle = "#DDE4EA"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(MW + 0.5, 24); ctx.lineTo(MW + 0.5, CH - 24); ctx.stroke();
+      const IY = GY + GH + 10;
+      drawInfo(ctx, GX, IY, GW, CH - IY - 16, vis);
+      const blob = await new Promise(res => out.toBlob(res, "image/jpeg", 0.93));
+      download(jpegWithDpi(await blob.arrayBuffer(), dpi),
+        `air_quality_map_${vis[0].pol}_${fileArea()}_${dpi}dpi.jpg`);
+    } finally { g.done(); mapImg.close?.(); }
+  }
+  // The ticked overlay layers on the map image: inside the map frame, and inside the region when there is one
+  function drawOverlays(ctx, fr, k){
+    const x0 = mx(fr.west), x1 = mx(fr.east), y0 = my(fr.south), y1 = my(fr.north);
+    const proj = (lat, lng) => [(fr.l + (mx(lng) - x0) / (x1 - x0) * fr.w) * k, (fr.t + (y1 - my(lat)) / (y1 - y0) * fr.h) * k];
+    const L0 = st.loc, region = st.where === "region" && L0;
+    const ringsOf = () => L0.type === "county" ? L0.rings : L0.type === "rect"
+      ? [[[L0.s, L0.w], [L0.s, L0.e], [L0.n, L0.e], [L0.n, L0.w]]] : [L0.pts];
+    const path = () => {
+      ctx.beginPath();
+      ringsOf().forEach(ring => { ring.forEach(([la, ln], j) => { const [x, y] = proj(la, ln); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); });
+    };
+    // symbols at the scale of the image: as on the map at the zoom it would need, kept legible
+    const pxDeg = fr.w * k / (fr.east - fr.west), screenDeg = 256 * 2 ** map.getZoom() / 360;
+    const f = Math.min(0.8, Math.max(0.35, pxDeg / screenDeg));
+    const ov = O();
+    ctx.save();
+    ctx.beginPath(); ctx.rect(fr.l * k, fr.t * k, fr.w * k, fr.h * k); ctx.clip();
+    if (region) { path(); ctx.clip("evenodd"); }
+    if (ov) ov.drawTo(ctx, proj, f);
+    ctx.restore();
+    ctx.save();
+    if (region && ov && ov.shown().length) {          // the region's boundary again, above the overlay features
+      ctx.lineJoin = "round";
+      path(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 10 * k; ctx.stroke();
+      path(); ctx.strokeStyle = "#000"; ctx.lineWidth = 5 * k; ctx.stroke();
+    }
+    if (st.where === "pixel" && L0) {                 // the pixel of the plot
+      const [x, y] = proj(L0.lat, L0.lng);
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = "#0B5563"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.strokeStyle = "#0B5563"; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function wrapText(ctx, text, width){
+    const lines = []; let line = "";
+    String(text).split(/\s+/).filter(Boolean).forEach(w => {
+      const t = line ? `${line} ${w}` : w;
+      if (ctx.measureText(t).width <= width || !line) line = t; else { lines.push(line); line = w; }
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+  function infoRows(vis){
+    const cur = E()?.current, ov = O(), legends = ov ? ov.legends() : [];
+    const units = [...new Set(vis.map(l => l.data.unit))].join("; ");
+    const notes = [
+      scaleEl.checked && vis.length > 1 ? "Dashed lines are scaled to the reference layer (minimum–maximum)." : "",
+      vis.some(l => l.data.sparse) ? "MapEIre has the years 2015, 2016 and 2019 only." : "",
+      st.where === "pixel" && new Set(vis.map(l => l.src)).size > 1 ? "EDGAR (0.1°) and MapEIre (1 km) cells differ in size." : "",
+    ].filter(Boolean).join(" ");
+    const cites = ov ? ov.credits() : [];
+    return [
+      ["Map", { text: cur ? `${cur.label}${st.where === "region" ? " · the cells of the region, colours fitted to them" : ""}` : "–" }],
+      ...(legends.length ? [["Overlays", { legends }]] : []),
+      ["Graph", { lines: vis.map(l => ({ colour: l.colour, dashed: !!l.tf?.sc, text: `${l.short} — national total, all sectors` })) }],
+      ["Area", { text: locationText() }],
+      ["Period", { text: periodInfo(vis) }],
+      ["Units", { text: units }],
+      ...(notes ? [["Notes", { text: notes }]] : []),
+      ["Sources", { text: [...new Set(vis.map(l => SRC_LONG[l.src]).concat(cur ? [SRC_LONG[cur.src]] : []))].join("; ")
+        + (cites.length ? `. Overlays: ${cites.join(" ")}` : "") }],
+      ["Produced", { text: `Ireland GHG Policy Impact Explorer · ${new Date().toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric" })}` }],
+    ];
+  }
+  // "About this figure": the rows above, at the largest font that fits; overlay legends as wrapped swatches
+  function drawInfo(ctx, x, y, w, h, vis){
+    const FONT = "'Source Sans 3', Arial, sans-serif", pad = 14, rows = infoRows(vis);
+    const layout = (fs, draw) => {
+      const keyW = fs * 5.6, vx = x + pad + keyW, valW = w - 2 * pad - keyW, lh = fs * 1.3, sw = fs * 0.9;
+      let cy = y + pad;
+      if (draw) { ctx.fillStyle = "#16324F"; ctx.font = `700 ${fs + 4}px ${FONT}`; ctx.fillText("About this figure", x + pad, cy); }
+      cy += (fs + 4) * 1.35 + 6;
+      rows.forEach(([k, v]) => {
+        if (draw) { ctx.fillStyle = "#3A4A5A"; ctx.font = `700 ${fs}px ${FONT}`; ctx.fillText(k, x + pad, cy); }
+        ctx.font = `${fs}px ${FONT}`;
+        if (v.lines) v.lines.forEach(it => {
+          if (draw) {
+            ctx.save(); ctx.strokeStyle = it.colour; ctx.lineWidth = 2.4; ctx.setLineDash(it.dashed ? [4, 2.5] : []);
+            ctx.beginPath(); ctx.moveTo(vx, cy + fs * 0.6); ctx.lineTo(vx + fs * 1.4, cy + fs * 0.6); ctx.stroke(); ctx.restore();
+          }
+          wrapText(ctx, it.text, valW - fs * 1.9).forEach(t => { if (draw) { ctx.fillStyle = "#2B3A4A"; ctx.fillText(t, vx + fs * 1.9, cy); } cy += lh; });
+        });
+        else if (v.legends) v.legends.forEach(lg => {
+          ctx.font = `600 ${fs}px ${FONT}`;
+          wrapText(ctx, `${lg.name} · ${lg.sub}`, valW).forEach(t => { if (draw) { ctx.fillStyle = "#2B3A4A"; ctx.fillText(t, vx, cy); } cy += lh; });
+          ctx.font = `${fs * 0.92}px ${FONT}`;
+          let cx = vx;
+          lg.items.forEach(it => {
+            const tw = ctx.measureText(it.text).width, iw = sw + 4 + tw + fs * 0.9;
+            if (cx > vx && cx + iw > vx + valW) { cx = vx; cy += lh; }
+            if (draw) {
+              ctx.save(); ctx.fillStyle = it.colour; ctx.strokeStyle = it.colour;
+              const sy = cy + fs * 0.12;
+              if (it.kind === "line") { ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(cx, sy + sw / 2); ctx.lineTo(cx + sw, sy + sw / 2); ctx.stroke(); }
+              else if (it.kind === "point") { ctx.beginPath(); ctx.arc(cx + sw / 2, sy + sw / 2, sw / 2.4, 0, Math.PI * 2); ctx.fill(); }
+              else { ctx.globalAlpha = .75; ctx.fillRect(cx, sy, sw, sw); ctx.globalAlpha = 1; ctx.lineWidth = 1; ctx.strokeRect(cx + .5, sy + .5, sw - 1, sw - 1); }
+              ctx.restore();
+              ctx.fillStyle = "#2B3A4A"; ctx.fillText(it.text, cx + sw + 4, cy);
+            }
+            cx += iw;
+          });
+          if (lg.items.length) cy += lh;
+        });
+        else wrapText(ctx, v.text, valW).forEach(t => { if (draw) { ctx.fillStyle = "#2B3A4A"; ctx.fillText(t, vx, cy); } cy += lh; });
+        cy += fs * 0.35;
+      });
+      return cy - y + pad;
+    };
+    ctx.save();
+    ctx.textBaseline = "top";
+    let fs = 14;
+    for (; fs > 6; fs -= 0.5) if (layout(fs, false) <= h) break;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 8);
+    ctx.fillStyle = "#FAFCFD"; ctx.fill(); ctx.strokeStyle = "#B9C4CE"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    layout(fs, true);
+    ctx.restore();
+  }
+  function csv(){
+    const times = new Map(), vis = st.layers.filter(l => l.data);
+    vis.forEach(l => l.data.t.forEach((x, j) => { if (!times.has(x)) times.set(x, l.data.labels[j]); }));
+    const xs = [...times.keys()].sort((a, b) => a - b), q = v => `"${String(v).replace(/"/g, '""')}"`;
+    const rows = [["Pollutant", `${vis[0]?.formula || ""} · ${vis[0]?.name || ""} (national total, all sectors)`], ["Area", locationText()], [],
+      ["Year", ...vis.map(l => `${l.short} (${l.data.unit})`)],
+      ...xs.map(x => [times.get(x), ...vis.map(l => { const j = l.data.t.indexOf(x); return j >= 0 && l.data.values[j] != null ? l.data.values[j] : ""; })])];
+    download(new Blob(["﻿" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv" }),
+      `air_quality_time_series_${vis[0]?.pol || ""}_${fileArea()}.csv`);
+  }
+  pngBtn.addEventListener("click", exportImage);
+  csvBtn.addEventListener("click", csv);
+
+  // ---- follow the emission map and the view ----
+  ["aqr:change", "aqr:off", "aqr:sync"].forEach(ev => document.addEventListener(ev, () => { syncLayerCard(); syncMapBox(); }));
+  new MutationObserver(() => { if (!inAq()) setDraw(false); syncMarks(); })
+    .observe(root, { attributes: true, attributeFilter: ["class"] });
+  syncAll();
 })();
 
 // Open straight into the Policy Timeline when the page is loaded with #policy...
