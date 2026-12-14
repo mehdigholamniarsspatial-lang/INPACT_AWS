@@ -82,9 +82,9 @@
     const d = await waitFor(mapDoc, 20000);
     if (!d) throw new Error("The Spatial Mapping workspace did not load. Please check your connection and try again.");
     if (!STANDALONE && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });   // the workspace fills the screen
-    // Raster Layer view (not Air Quality), and the layer panel open
+    // Raster Layer view (not Air Quality), and the layer panel open; the Air Quality tour keeps its own view
     const ras = d.getElementById("msMapping");
-    if (ras && ras.getAttribute("aria-pressed") !== "true") { await tap(ras); await sleep(300); }
+    if (tourMode() !== "aq" && ras && ras.getAttribute("aria-pressed") !== "true") { await tap(ras); await sleep(300); }
     return d;
   }
 
@@ -1035,6 +1035,474 @@
                    <li>With <b>EDGAR</b> or <b>MapEIre</b>, compare two years of one sector.</li></ul>`,
         finish: [
           { label: "Open User Guide 3.2", icon: "bi-book", primary: true, run: () => { if (!STANDALONE && window.activateTab) { window.activateTab("guide"); location.hash = "#guide/mapping/compare"; } else window.open("/#guide/mapping/compare", "_blank"); } },
+          { label: "Time series tour", icon: "bi-graph-up", run: () => setTimeout(() => api.start("mapping-timeseries"), 50) }
+        ]
+      }
+    ]
+  };
+
+  /* ---------- Spatial Mapping: the Air Quality view (recorded workflow, 14 Dec 2026) ----------
+     Example: sulphur dioxide (SO₂) emissions in 2016 from EDGAR v8.1, with the OpenStreetMap health facilities
+     of County Dublin on top; then the SO₂ time series of a rectangle drawn over Dublin, exported as one JPG.
+     Change the example in AQ; the map hook used to draw and move the rectangle is window.inpactAqPlot
+     (index.html, "4h" Plot tab). */
+  const AQ = {
+    pol: "SO2", year: "2016", palette: "plasma", paletteName: "Plasma", fromT: 4,
+    layer: "osm_health_facilities", county: "Dublin", cls: "pharmacy", colour: "#E6007E", size: "11",
+    draw: [53.05, -6.35, 53.45, -5.75],      // the rectangle as first drawn (s, w, n, e): half of it over the sea
+    move: [0.10, -0.35]                      // then dragged onto Dublin (dLat, dLng)
+  };
+  const aqView = c => c.pressed("#msAirQuality");
+  const aqp = c => { const d = c.doc(), w = d && d.defaultView; return (w && w.inpactAqPlot) || null; };
+  const aqState = c => { const p = aqp(c); try { return p ? p.state() : null; } catch (e) { return null; } };
+  const aqTabIs = (c, t) => c.pressed(t === "plot" ? "#aqTabPlot" : "#aqTabStyle");
+  async function aqTab(c, t) {
+    const b = await c.wait(() => c.q(t === "plot" ? "#aqTabPlot" : "#aqTabStyle"), 8000);
+    if (b && !aqTabIs(c, t)) { await tap(b); await sleep(350); }
+  }
+  const aqSym = c => c.q(`#ov-${AQ.layer}-sym`);
+  const aqBox = c => c.q(`#ovList input.ov-on[aria-controls="ov-${AQ.layer}-sym"]`);
+  const aqShp = c => c.q("#ovList details.ov-shp");
+  const cardOpen = el => !!el && !el.hidden && !el.classList.contains("collapsed");
+  // open a settings card of the Style tab (its header button), once the layer is on
+  async function openCard(c, get, what) {
+    await aqTab(c, "style");
+    const e = await c.wait(() => { const x = get(c); return x && !x.hidden && x; }, 10000);
+    if (!e) throw new Error(`The settings of ${what} appear once the layer is ticked on the left.`);
+    if (e.classList.contains("collapsed")) { await tap(e.querySelector(".ov-card-h")); await sleep(400); }
+    revealEl(e);
+  }
+  const aqLo = c => { const t = c.q("#aqrSym .ms-rs-val.lo"); return t ? parseFloat(t.textContent.replace(/,/g, "")) : NaN; };
+  const swatchOf = c => { const g = c.q(`#ov-${AQ.layer}-sym [data-catcol="${AQ.cls}"] circle`); return g ? (g.getAttribute("fill") || "").toUpperCase() : ""; };
+  const plotHas = (c, src) => { const s = aqState(c); return !!s && s.layers.some(l => l.src === src && l.pol === AQ.pol); };
+  const plotReady = (c, src) => { const s = aqState(c); return !!s && s.layers.some(l => l.src === src && l.pol === AQ.pol && l.ready); };
+  // the series loads once the area is set (the whole map, a pixel or a region drawn)
+  const areaSet = c => { const s = aqState(c); return !!s && (s.where === "whole" || !!s.loc); };
+  async function plotWait(c, src) {
+    if (!areaSet(c)) return;
+    if (!await c.wait(() => plotReady(c, src) || (aqState(c) || { layers: [] }).layers.some(l => l.src === src && l.error), 25000))
+      throw new Error("The time series is still loading. Please try again in a moment.");
+  }
+  const isRect = c => { const s = aqState(c); return !!s && s.where === "region" && !!s.loc && s.loc.type === "rect"; };
+  let aqMoveFrom = "";                       // the rectangle when the "move" step opened: moved once it differs
+  async function aqAddSrc(c, src) {
+    await aqTab(c, "plot");
+    if (!plotHas(c, src)) await c.click(`#aqpAdd [data-add="${src}"]`);
+    await plotWait(c, src);
+  }
+
+  TOURS["mapping-airquality"] = {
+    title: "Spatial Mapping: air quality",
+    icon: "bi-wind",
+    eyebrow: "Air Quality tour",
+    summary: "Map 2016 SO₂ emissions with Dublin's health facilities on top, style both layers, then plot the SO₂ time series of a region and export it with its maps.",
+    minutes: 9,
+    requireMode: "aq",
+    steps: [
+      {
+        id: "intro", phase: "Overview",
+        title: "Air pollution and the places people use",
+        text: `<p>The <b>Air Quality</b> view of Spatial Mapping places an <b>air pollutant emission map</b> under layers of the places where people live, learn and are cared for: health centres, pharmacies, schools and, for Dublin, measured road-level air quality.</p>
+               <p>This walkthrough maps <b>sulphur dioxide (SO&#8322;) in 2016</b> with the <b>health facilities of County Dublin</b>, then follows the SO&#8322; emissions of a region over time:</p>
+               <ul class="gt-outline">
+                 <li><i class="bi bi-check2-circle"></i>Open the Air Quality view</li>
+                 <li><i class="bi bi-check2-circle"></i>Map a pollutant and a year</li>
+                 <li><i class="bi bi-check2-circle"></i>Add a health layer on top</li>
+                 <li><i class="bi bi-check2-circle"></i>Style the emission map and the health layer</li>
+                 <li><i class="bi bi-check2-circle"></i>Plot the emissions of a region you draw</li>
+                 <li><i class="bi bi-check2-circle"></i>Download the figure: two maps, the graph and a key</li>
+               </ul>`,
+        tip: `Each step highlights the control to use. Use it yourself, or just press <b>Next</b>: a step you have not done is performed for you. One step can save a file to your computer.`
+      },
+      {
+        id: "open", phase: "Getting started", where: "page", pageOnly: true,
+        title: "Open the Spatial Mapping section",
+        text: `<p><b>Spatial Mapping</b> is the dashboard&rsquo;s map workspace. Its <b>Raster Layer</b> view maps greenhouse gas emissions; its <b>Air Quality</b> view, used here, maps air pollutants together with health and education layers.</p>`,
+        target: menuItem("mapping"), place: menuSide,
+        prepare: menuPrep,
+        task: "Click the title of panel 2, Spatial Environmental Mapping (or Spatial Mapping in the menu).",
+        done: () => tabActive("mapping"),
+        auto: async () => { await ensureMapping(); }
+      },
+      {
+        id: "aqview", phase: "Getting started", where: "map", noKeep: true,
+        title: "Switch to the Air Quality view",
+        summary: "The Air Quality button above the map swaps the panels: Layer Overlay on the left, the layer settings and the plot on the right.",
+        text: `<p>Click <b>Air Quality</b> in the toolbar above the map. The workspace rearranges into three areas:</p>
+               <ul><li><b>Layer Overlay</b> (left): the air pollutant emission map and the layers you can place on top of it.</li>
+                   <li><b>The map</b> (centre), with a legend for each layer shown.</li>
+                   <li><b>Layer settings</b> (right), in two tabs: <b>Style</b> and <b>Plot</b>.</li></ul>`,
+        tip: `<b>Back to Raster Layer</b>, at the top of the left panel, returns to the greenhouse gas maps. Your Air Quality layers are kept for when you come back.`,
+        target: "#msAirQuality", place: "bottom",
+        task: "Click Air Quality in the toolbar above the map.",
+        done: aqView,
+        auto: async c => { if (!aqView(c)) { await c.click("#msAirQuality"); await sleep(500); } }
+      },
+      {
+        id: "emission", phase: "Map an air pollutant", where: "map",
+        title: "Show the emission map",
+        summary: "Tick Emission map: the national emissions of one air pollutant, all sectors together, drawn under the other layers.",
+        text: `<p>The <b>Emission map</b> shows where one air pollutant is emitted, all sectors together, for a year you choose. It is drawn <b>under</b> the overlay layers, so you can see which communities and services sit in the areas of highest emissions.</p>
+               <p>Tick <b>Emission map</b>.</p>`,
+        target: "#aqr .aqr-card", place: "right",
+        task: "Tick Emission map.",
+        done: c => { const b = c.q("#aqrOn"); return !!b && b.checked; },
+        auto: async c => {
+          const b = await c.wait(() => { const e = c.q("#aqrOn"); return e && !e.disabled && e; }, 12000);
+          if (!b) throw new Error("The list of pollutants is still loading. Please try again in a moment.");
+          if (!b.checked) { await tap(b); await sleep(600); }
+        }
+      },
+      {
+        id: "pollutant", phase: "Map an air pollutant", where: "map",
+        title: "Choose the pollutant: sulphur dioxide",
+        summary: "The list holds the air pollutants, particulate matter, heavy metals and persistent organic pollutants of EDGAR and MapEIre. Choose SO₂.",
+        text: `<p>The <b>Pollutant</b> list groups every substance of the two air pollutant datasets: nitrogen oxides, sulphur dioxide, ammonia and other <b>air pollutants</b>, <b>particulate matter</b> (PM&#8322;.&#8325;, PM&#8321;&#8320;, black carbon), <b>heavy metals</b> and <b>persistent organic pollutants</b>.</p>
+               <p>Choose <b>SO&#8322; &middot; Sulphur dioxide</b>, which comes mainly from burning coal, peat and heavy oil in power plants, industry and homes.</p>`,
+        target: "#aqr .aqr-f-pol", place: "right",
+        task: "Set Pollutant to SO₂ · Sulphur dioxide.",
+        done: c => { const e = c.q("#aqrPol"); return !!e && e.value === AQ.pol; },
+        auto: c => c.select("#aqrPol", AQ.pol)
+      },
+      {
+        id: "year", phase: "Map an air pollutant", where: "map",
+        title: "Choose the year and the source",
+        summary: "Choose 2016. EDGAR v8.1 (0.1° grid) covers 1970–2022; MapEIre (1 km grid) covers 2015, 2016 and 2019.",
+        text: `<p>Set <b>Year</b> to <b>2016</b>. The two buttons below choose the <b>source</b> of the map:</p>
+               <ul><li><b>EDGAR</b> v8.1 (European Commission JRC): a 0.1&deg; grid, about 7 &times; 11 km, every year from 1970 to 2022.</li>
+                   <li><b>MapEIre</b> (EPA): a 1 km grid with much finer local detail, for 2015, 2016 and 2019.</li></ul>
+               <p>Keep <b>EDGAR</b>. The line under the card gives Ireland&rsquo;s national total for the year: about 33,800 tonnes of SO&#8322; in 2016.</p>`,
+        tip: `Hover over the map to read the emissions of any grid cell.`,
+        target: c => [c.q("#aqr .aqr-f-yr"), c.q("#aqrSrc")].filter(Boolean), place: "right",
+        task: "Set Year to 2016 and keep EDGAR as the source.",
+        done: c => { const y = c.q("#aqrYear"); return !!y && y.value === AQ.year && c.pressed('#aqrSrc [data-src="edgar"]'); },
+        auto: async c => {
+          await c.select("#aqrYear", AQ.year);
+          if (!c.pressed('#aqrSrc [data-src="edgar"]')) await c.click('#aqrSrc [data-src="edgar"]');
+          await sleep(500);
+        }
+      },
+      {
+        id: "reset", phase: "Map an air pollutant", where: "map",
+        title: "See the whole country",
+        summary: "Reset View zooms back to the whole of Ireland, to see the pattern of SO₂ emissions across the country.",
+        text: `<p>Press <b>Reset View</b> to see the whole of Ireland. The highest SO&#8322; emissions stand out around large combustion sources, such as power stations and heavy industry, and in the main towns.</p>`,
+        target: "#msResetView", place: "bottom",
+        task: "Press Reset View.",
+        auto: async c => { await c.click("#msResetView"); await sleep(900); }
+      },
+      {
+        id: "shapefiles", phase: "Add a health layer", where: "map",
+        title: "Open the Shapefile layers",
+        summary: "Health and education layers (points and building outlines) are folded under Shapefile layers. Open it.",
+        text: `<p>Below <b>Google Air View</b>, the measured road-level air quality of Dublin, the point and outline layers are grouped under <b>Shapefile layers</b>:</p>
+               <ul><li><b>Health locations</b>: HSE health centres, health facility outlines and health facilities by dispensing status.</li>
+                   <li><b>Schools &amp; education</b>: school points and school grounds.</li></ul>
+               <p>Click <b>Shapefile layers</b> to open the list.</p>`,
+        target: c => aqShp(c), place: "right",
+        task: "Click Shapefile layers to open it.",
+        done: c => { const d = aqShp(c); return !!d && d.open; },
+        auto: async c => {
+          const d = await c.wait(() => aqShp(c), 10000);
+          if (!d) throw new Error("The layer list is still loading. Please try again in a moment.");
+          if (!d.open) { await tap(d.querySelector("summary")); await sleep(400); }
+        }
+      },
+      {
+        id: "health", phase: "Add a health layer", where: "map",
+        title: "Show the health facilities",
+        summary: "Tick Health facilities (dispensing status): pharmacies, doctors, dentists and clinics from OpenStreetMap, drawn above the emission map.",
+        text: `<p>Tick <b>Health facilities (dispensing status)</b>. It shows the healthcare places mapped in <b>OpenStreetMap</b>, about 3,700 in Ireland: pharmacies, doctors, dentists, clinics and others, as points and building outlines.</p>
+               <p>The points appear above the emission map, and the layer&rsquo;s legend joins the map. Its settings card opens on the right.</p>`,
+        tip: `Every layer has an <b>About this dataset</b> note in its settings card: read it to know who mapped the features, when and what they leave out.`,
+        target: c => { const b = aqBox(c); return b && b.closest(".ov-item"); }, place: "right",
+        prepare: async c => { const d = aqShp(c); if (d && !d.open) { await tap(d.querySelector("summary")); await sleep(350); } },
+        task: "Tick Health facilities (dispensing status).",
+        done: c => { const b = aqBox(c); return !!b && b.checked; },
+        auto: async c => { const b = aqBox(c); if (!b) throw new Error("Open Shapefile layers first."); if (!b.checked) { await tap(b); await sleep(1500); } }
+      },
+      {
+        id: "styletab", phase: "Style the layers", where: "map",
+        title: "The Style tab: one card per layer",
+        summary: "The right panel's Style tab holds a settings card for each layer shown: the emission map first, then the overlay layers.",
+        text: `<p>The right panel has two tabs. <b>Style</b>, open by default, holds one <b>settings card</b> for each layer on the map: the emission map first, then each overlay layer you ticked. One card is open at a time; click a card&rsquo;s title to open it.</p>
+               <p>Make sure <b>Style</b> is selected.</p>`,
+        target: "#ovSettings .aq-tabs", place: "left",
+        task: "Select the Style tab.",
+        done: c => aqTabIs(c, "style"),
+        auto: c => aqTab(c, "style")
+      },
+      {
+        id: "emcard", phase: "Style the layers", where: "map",
+        title: "Open the Emission map settings",
+        summary: "Click Emission map: its card shows the cell statistics, the colour palette, the value filter, the scale and the opacity.",
+        text: `<p>Click <b>Emission map</b> to open its card. It gives the statistics of the cells shown, then the same style controls as the Compare map: a <b>colour palette</b> with a Reverse box, a value <b>Filter</b>, a <b>Log</b> or <b>Linear</b> scale and the <b>opacity</b>.</p>`,
+        target: "#aqrSym", place: "left",
+        prepare: c => aqTab(c, "style"),
+        task: "Click Emission map in the Style tab.",
+        done: c => aqTabIs(c, "style") && cardOpen(c.q("#aqrSym")),
+        auto: c => openCard(c, x => x.q("#aqrSym"), "the emission map")
+      },
+      {
+        id: "palette", phase: "Style the layers", where: "map",
+        title: "Choose a colour palette",
+        summary: "Click the palette bar and choose Plasma: a perceptually uniform palette that stays readable in grey and for colour-blind readers.",
+        text: `<p>Click the palette bar and choose <b>Plasma</b>. Like Viridis, it is <b>perceptually uniform</b>: equal steps in emissions look like equal steps in colour, and it stays readable when printed in grey or seen with colour-blindness.</p>
+               <p>The map and its legend are recoloured at once.</p>`,
+        target: ["#aqrCpPop", "#aqrCp"], place: "left",
+        prepare: c => openCard(c, x => x.q("#aqrSym"), "the emission map"),
+        task: "Open the palette list and choose Plasma.",
+        done: c => { const n = c.q("#aqrCpBtn .nm"); return !!n && n.textContent.trim().startsWith(AQ.paletteName); },
+        auto: async c => {
+          const pop = c.q("#aqrCpPop");
+          if (pop && pop.hidden) await c.click("#aqrCpBtn");
+          const opt = await c.wait(() => c.q(`#aqrCpOpt-${AQ.palette}`), 5000);
+          if (!opt) throw new Error("The palette list did not open. Click the palette bar and choose Plasma.");
+          await tap(opt.querySelector(".bar") || opt); await sleep(400);
+        }
+      },
+      {
+        id: "filter", phase: "Style the layers", where: "map",
+        title: "Hide the cells of low emissions",
+        summary: `Drag the left handle of the Filter until it reads about ${AQ.fromT} t: cells below it are no longer coloured, so the main sources stand out.`,
+        text: `<p>The <b>Filter</b> sets the range of values coloured on the map. Drag its <b>left handle</b> to the right until it reads about <b>${AQ.fromT} t</b>: the many cells of very low SO&#8322; emissions are no longer coloured, and the overlay points stay readable on top of the main sources.</p>
+               <p>The colours, the legend scale and the statistics do not change: only what is drawn.</p>`,
+        tip: `The small box at the right end of the Filter is the <b>reverse filter</b>: it hides a percentage of the cells with the lowest emissions instead of a range of values.`,
+        target: c => { const e = c.q("#aqrSym .ms-bgrow"); return e; }, place: "left",
+        prepare: async c => {
+          await openCard(c, x => x.q("#aqrSym"), "the emission map");
+          const inv = c.q("#aqrRsInv"); if (inv && inv.checked && !inv.disabled) { await tap(inv); await sleep(300); }
+        },
+        task: `Drag the left handle of the Filter to about ${AQ.fromT} t.`,
+        done: c => { const inv = c.q("#aqrRsInv"); return !!inv && !inv.checked && aqLo(c) >= AQ.fromT * 0.85; },
+        auto: async c => {
+          const mn = c.q("#aqrSym .aqr-rs-min");
+          if (!mn || mn.disabled) throw new Error("Show the emission map first.");
+          await fxBefore(mn);
+          // move the handle step by step until the value it shows reaches the target (the scale depends on the data)
+          for (let v = +mn.value; v <= 1000; v += 10) {
+            mn.value = String(v); mn.dispatchEvent(new (mn.ownerDocument.defaultView.Event)("input", { bubbles: true }));
+            if (aqLo(c) >= AQ.fromT) break;
+            await sleep(12);
+          }
+          await sleep(400);
+        }
+      },
+      {
+        id: "hfcard", phase: "Style the layers", where: "map",
+        title: "Open the health facilities settings",
+        summary: "Click the title of the Health facilities card: it opens its filter, symbols, classes and About this dataset.",
+        text: `<p>Click <b>Health facilities (dispensing status)</b> to open its card; the emission map&rsquo;s card folds. An overlay card offers:</p>
+               <ul><li>a <b>county filter</b>;</li>
+                   <li>the <b>symbology</b>: one symbol for every feature, or <b>Unique Values</b>, a colour for each class of a field (here the type of amenity);</li>
+                   <li>the <b>symbol size</b>, outline and opacity, and <b>About this dataset</b>.</li></ul>`,
+        target: c => aqSym(c), place: "left",
+        prepare: c => aqTab(c, "style"),
+        task: "Click the title of the Health facilities (dispensing status) card.",
+        done: c => aqTabIs(c, "style") && cardOpen(aqSym(c)),
+        auto: c => openCard(c, aqSym, "Health facilities (dispensing status)")
+      },
+      {
+        id: "county", phase: "Style the layers", where: "map",
+        title: "Show only County Dublin",
+        summary: "Filter by county: choose County Dublin to show only its health facilities (about 1,100 of them).",
+        text: `<p>Under <b>Filter by county</b>, choose <b>County Dublin</b>. Only the facilities in Dublin stay on the map, about 1,100 of the 3,700 in the country. The list gives each county&rsquo;s number of features.</p>`,
+        tip: `<b>Clear</b>, beside the list, shows every county again.`,
+        target: c => { const e = c.q(`#ov-${AQ.layer}-county`); return e && (e.closest(".ov-filter") || e); }, place: "left",
+        prepare: c => openCard(c, aqSym, "Health facilities (dispensing status)"),
+        task: "Choose County Dublin in Filter by county.",
+        done: c => { const e = c.q(`#ov-${AQ.layer}-county`); return !!e && e.value === AQ.county; },
+        auto: c => c.select(`#ov-${AQ.layer}-county`, AQ.county)
+      },
+      {
+        id: "colour", phase: "Style the layers", where: "map",
+        title: "Give pharmacies their own colour",
+        summary: "Click the symbol of Pharmacy in the class list and choose magenta (#E6007E) in the colour palette.",
+        text: `<p>With <b>Unique Values</b>, each class of the field has its own colour, listed under <b>Classes &middot; Amenity</b> with the number of features. Click the round symbol of <b>Pharmacy</b>: a palette opens beside it.</p>
+               <p>Choose the bright <b>magenta</b> (#E6007E) of the top row of colours, so that pharmacies stand out from the other facilities and from the emission colours.</p>`,
+        tip: `Untick a class to hide it. <b>Reset</b>, in the palette, returns a class to its scheme colour.`,
+        target: c => { const sw = c.q(`#ov-${AQ.layer}-sym [data-catcol="${AQ.cls}"]`); return [sw && sw.closest("li"), c.q(".ov-cpop:not([hidden])")].filter(Boolean); },
+        place: "left",
+        prepare: c => openCard(c, aqSym, "Health facilities (dispensing status)"),
+        task: "Click the Pharmacy symbol and choose magenta (#E6007E).",
+        done: c => swatchOf(c) === AQ.colour,
+        auto: async c => {
+          const sw = await c.wait(() => c.q(`#ov-${AQ.layer}-sym [data-catcol="${AQ.cls}"]`), 6000);
+          if (!sw) throw new Error("The class list appears once the layer is drawn. Try again in a moment.");
+          await tap(sw);
+          const cell = await c.wait(() => c.q(`.ov-cpop:not([hidden]) [data-c="${AQ.colour}"]`), 4000);
+          if (!cell) throw new Error("The colour palette did not open. Click the Pharmacy symbol.");
+          await sleep(500); await tap(cell); await sleep(700);
+          const x = c.q(".ov-cpop:not([hidden]) [data-x]"); if (x) x.click();
+        }
+      },
+      {
+        id: "size", phase: "Style the layers", where: "map",
+        title: "Enlarge the symbols",
+        summary: `Drag Size from 8 to ${AQ.size} px, so the facility points read clearly over the emission map.`,
+        text: `<p>Drag <b>Size</b> from 8 to <b>${AQ.size} px</b>. Larger points read more easily over the coloured cells of the emission map, and in the downloaded figure.</p>`,
+        target: c => { const e = c.q(`#ov-${AQ.layer}-size`); return e && (e.closest(".ov-f") || e); }, place: "left",
+        prepare: async c => { await openCard(c, aqSym, "Health facilities (dispensing status)"); const e = c.q(`#ov-${AQ.layer}-size`); if (e) revealEl(e); },
+        task: `Set Size to ${AQ.size} px.`,
+        done: c => { const e = c.q(`#ov-${AQ.layer}-size`); return !!e && e.value === AQ.size; },
+        auto: async c => { const e = c.q(`#ov-${AQ.layer}-size`); if (!e) throw new Error("Open the Health facilities card first."); await setVal(e, AQ.size); await sleep(500); }
+      },
+      {
+        id: "plottab", phase: "Plot a region", where: "map",
+        title: "The Plot tab",
+        summary: "Plot draws the time series of the emission map's pollutant, from EDGAR and MapEIre, for a pixel, a region or the whole map.",
+        text: `<p>Select the <b>Plot</b> tab. It draws the <b>time series</b> of the emission map&rsquo;s pollutant (here SO&#8322;, all sectors) over every year of its sources, as the Time series analysis does for greenhouse gases:</p>
+               <ul><li><b>Emission layer</b>: add EDGAR v8.1 and MapEIre to the graph.</li>
+                   <li><b>Area</b>: one grid cell (Pixel), a <b>Region</b> you draw or choose, or the whole map.</li>
+                   <li>The <b>graph</b>, its downloads and the list of <b>layers in the plot</b>.</li></ul>`,
+        target: "#ovSettings .aq-tabs", place: "left",
+        task: "Select the Plot tab.",
+        done: c => aqTabIs(c, "plot"),
+        auto: c => aqTab(c, "plot")
+      },
+      {
+        id: "mapeire", phase: "Plot a region", where: "map",
+        title: "Add MapEIre to the plot",
+        summary: "Press + MapEIre: the EPA's 1 km SO₂ national totals (2015, 2016 and 2019) are added to the graph.",
+        text: `<p>The <b>Emission layer</b> card names the pollutant of the emission map, SO&#8322;. Each button adds one source of it to the graph, all sectors together. Press <b>+ MapEIre</b>.</p>
+               <p>MapEIre has three years, 2015, 2016 and 2019, so its line has three points.</p>`,
+        target: c => { const e = c.q("#aqpAdd"); return e && (e.closest(".ts-card") || e); }, place: "left",
+        prepare: c => aqTab(c, "plot"),
+        task: "Press + MapEIre.",
+        done: c => plotHas(c, "mapeire"),
+        auto: c => aqAddSrc(c, "mapeire")
+      },
+      {
+        id: "region", phase: "Plot a region", where: "map",
+        title: "Choose a region: a rectangle",
+        summary: "Under Area, select Region, then the Rectangle shape: the graph will follow the emissions inside the area you draw.",
+        text: `<p>Under <b>Area</b>, select <b>Region</b>, then the <b>Rectangle</b> shape. A region can also be a <b>Polygon</b> of points you click, or a <b>County</b> chosen from a list.</p>
+               <p>Two buttons now appear on the map, under the zoom buttons: a <b>rectangle</b> and a <b>polygon</b>. They start drawing directly on the map.</p>`,
+        target: c => { const e = c.q("#aqpWhere"); return e && (e.closest(".ts-card") || e); }, place: "left",
+        prepare: c => aqTab(c, "plot"),
+        task: "Select Region, then Rectangle.",
+        done: c => { const s = aqState(c); return !!s && s.where === "region" && s.shape === "rect"; },
+        auto: async c => {
+          await c.click('#aqpWhere [data-where="region"]');
+          if (!c.pressed('#aqpShape [data-shape="rect"]')) await c.click('#aqpShape [data-shape="rect"]');
+        }
+      },
+      {
+        id: "draw", phase: "Plot a region", where: "map",
+        title: "Draw the rectangle on the map",
+        summary: "Click the rectangle button on the map, then press and drag on the map from one corner to the other.",
+        text: `<p>Click the <b>rectangle</b> button on the map (it turns teal while drawing), then <b>press and drag</b> on the map from one corner of the area to the other. Release the mouse: the rectangle stays on the map and the graph shows the SO&#8322; of its cells, combined by their <b>mean</b>.</p>
+               <p>Draw it over the Dublin area.</p>`,
+        tip: `<b>Esc</b> cancels the drawing. <b>Combine cells by</b> (under the area) switches from the mean to the median or the sum of the cells.`,
+        target: c => c.q("#map .map-draw"), place: "right",
+        prepare: async c => {
+          await aqTab(c, "plot");
+          const s = aqState(c); if (s && (s.where !== "region" || s.shape !== "rect")) { await c.click('#aqpWhere [data-where="region"]'); if (!c.pressed('#aqpShape [data-shape="rect"]')) await c.click('#aqpShape [data-shape="rect"]'); }
+        },
+        task: "Click the rectangle button on the map, then drag a rectangle over Dublin.",
+        done: isRect,
+        auto: async c => {
+          const p = aqp(c); if (!p) throw new Error("Open the Plot tab of the Air Quality view first.");
+          const [s, w, n, e] = AQ.draw;
+          p.fit([[s - 0.25, w - 0.6], [n + 0.25, e + 0.3]]); await sleep(1000);     // the Dublin area, so the drawing is seen
+          if (!aqState(c).drawing) { await c.click('#map .map-draw [data-shape="rect"]'); await sleep(300); }
+          await p.drawRect(s, w, n, e);
+          await sleep(300); p.fit(); await sleep(1000);
+        }
+      },
+      {
+        id: "edgar", phase: "Plot a region", where: "map",
+        title: "Add EDGAR to the plot",
+        summary: "Press + EDGAR v8.1: its SO₂ series for the same rectangle joins the graph, every year from 1970 to 2022.",
+        text: `<p>Press <b>+ EDGAR v8.1</b>. Its SO&#8322; series for the same rectangle joins the graph, with every year from <b>1970 to 2022</b>, so you can follow how SO&#8322; emissions changed as coal, peat and heavy oil gave way to natural gas and lower-sulphur fuels.</p>`,
+        target: c => { const e = c.q("#aqpAdd"); return e && (e.closest(".ts-card") || e); }, place: "left",
+        prepare: c => aqTab(c, "plot"),
+        task: "Press + EDGAR v8.1.",
+        done: c => plotHas(c, "edgar"),
+        auto: c => aqAddSrc(c, "edgar")
+      },
+      {
+        id: "move", phase: "Plot a region", where: "map",
+        title: "Move the rectangle: drag it",
+        summary: "Half of the rectangle lies over the sea. Drag it onto Dublin: the graph is redrawn for its new place.",
+        text: `<p>A drawn rectangle or polygon can be <b>moved</b>: point at it (the cursor becomes a cross of arrows), press and <b>drag</b> it to a new place. When you release it, the graph is redrawn for the new area.</p>
+               <p>Half of this rectangle lies over the sea, where there are few emission cells. Drag it west, onto <b>Dublin</b>.</p>`,
+        target: c => c.q("#map"), place: "left",
+        prepare: async c => {
+          await aqTab(c, "plot");
+          const s = aqState(c); aqMoveFrom = s && s.loc ? JSON.stringify(s.loc) : "";
+          const p = aqp(c); if (p) { p.fit(); await sleep(900); }
+        },
+        task: "Drag the rectangle west, onto Dublin.",
+        done: c => { const s = aqState(c); return isRect(c) && !!aqMoveFrom && JSON.stringify(s.loc) !== aqMoveFrom; },
+        auto: async c => {
+          const p = aqp(c); if (!p || !isRect(c)) throw new Error("Draw the rectangle first (previous step).");
+          await p.moveBy(AQ.move[0], AQ.move[1]); await sleep(300); p.fit();
+          await plotWait(c, "edgar");
+        }
+      },
+      {
+        id: "graph", phase: "Plot a region", where: "map",
+        title: "Read the graph",
+        summary: "One line per source: the mean of the rectangle's cells, year by year. The dashed line marks 2016, the year of the emission map.",
+        text: `<p>The graph shows one line per source: the <b>mean SO&#8322; of the cells</b> in the rectangle, year by year. Hover over a point to read its value.</p>
+               <ul><li>The <b>dashed line</b> marks <b>2016</b>, the year of the emission map: change the map&rsquo;s year on the left and it moves with it.</li>
+                   <li>EDGAR and MapEIre differ in grid and method, so their values need not match. Compare their <b>trends</b>, or tick <b>Scale to first layer</b> to put them on one footing.</li></ul>`,
+        target: c => { const e = c.q("#aqpChart"); return e && (e.closest(".ts-card") || e); }, place: "left",
+        prepare: async c => { await aqTab(c, "plot"); await c.wait(() => plotReady(c, "edgar"), 15000); const e = c.q("#aqpChart"); if (e) revealEl(e); }
+      },
+      {
+        id: "remove", phase: "Plot a region", where: "map",
+        title: "Remove a layer from the plot",
+        summary: "Layers in the plot lists each line. Remove SO₂ · MapEIre with its bin button, to keep the long EDGAR series.",
+        text: `<p><b>Layers in the plot</b> lists the lines of the graph. Each has a box to hide it for a moment and a <b>bin</b> button to remove it.</p>
+               <p>Remove <b>SO&#8322; &middot; MapEIre</b> with its bin button: the figure keeps the full EDGAR series, from 1970 to 2022.</p>`,
+        tip: `<b>Remove all</b>, at the top of the list, empties the plot.`,
+        target: c => { const e = c.q("#aqpList"); return e && (e.closest(".ts-card") || e); }, place: "left",
+        prepare: async c => { await aqTab(c, "plot"); const e = c.q("#aqpList"); if (e) revealEl(e); },
+        task: "Press the bin button of SO₂ · MapEIre.",
+        done: c => !plotHas(c, "mapeire") && plotHas(c, "edgar"),
+        auto: async c => {
+          const b = [...(c.doc()?.querySelectorAll("#aqpList [data-rm]") || [])].find(x => /MapEIre/.test(x.getAttribute("aria-label") || ""));
+          if (b) { await tap(b); await sleep(500); }
+        }
+      },
+      {
+        id: "incmap", phase: "Download the figure", where: "map",
+        title: "Include the maps in the image",
+        summary: "Tick Include map: the download becomes a JPG with two maps of the region, the graph and a key.",
+        text: `<p>Tick <b>Include map</b>, above the graph. The download button then reads <b>JPG</b>, and the image holds:</p>
+               <ul><li>the <b>emission map</b> of the region, as you styled it (Plasma, low cells hidden);</li>
+                   <li>a second map with the <b>overlay layers</b>, the health facilities, on the satellite base map, clipped to the region;</li>
+                   <li>the <b>graph</b>, marked with the map&rsquo;s year, and a <b>key</b> with the legends and sources.</li></ul>`,
+        tip: `Untick it to download the graph alone, as a PNG.`,
+        target: c => { const e = c.q("#aqpMapBox"); return e && (e.closest(".ts-bar") || e); }, place: "left",
+        prepare: c => aqTab(c, "plot"),
+        task: "Tick Include map.",
+        done: c => { const e = c.q("#aqpMap"); return !!e && e.checked; },
+        auto: async c => { const e = c.q("#aqpMap"); if (e && !e.checked && !e.disabled) { await tap(e); await sleep(300); } }
+      },
+      {
+        id: "jpg", phase: "Download the figure", where: "map", noReplay: true,
+        title: "Download the JPG",
+        summary: "Choose the resolution (300 dpi by default) and press JPG: the figure is saved to your computer.",
+        text: `<p>The list beside the button sets the resolution: <b>300 dpi</b> (default) for print, 90 or 200 dpi for a lighter file. Press <b>JPG</b>.</p>
+               <p>The figure is prepared on the server and saved to your computer, normally in the Downloads folder. The CSV button beside it saves the values of the graph.</p>`,
+        target: c => { const e = c.q("#aqpPng"); return e && (e.closest(".ts-export") || e); }, place: "left",
+        prepare: c => aqTab(c, "plot"),
+        task: "Press JPG (optional).",
+        auto: c => c.click("#aqpPng")
+      },
+      {
+        id: "finish", phase: "Done",
+        title: "Air quality map complete",
+        text: `<p>You have mapped 2016 SO&#8322; emissions, placed Dublin&rsquo;s health facilities on top, styled both layers, followed the SO&#8322; of a region you drew and moved, and saved the figure.</p>
+               <p><b>Next, try this:</b></p>
+               <ul><li>Choose <b>NO&#8339;</b> or <b>PM&#8322;.&#8325;</b> and tick <b>Google Air View</b> to compare emissions with road-level concentrations measured in Dublin.</li>
+                   <li>Switch the source to <b>MapEIre</b> for 1 km detail around schools or health centres.</li>
+                   <li>Choose <b>County</b> as the region to plot a whole county.</li></ul>`,
+        finish: [
+          { label: "Open User Guide 3.3", icon: "bi-book", primary: true, run: () => { if (!STANDALONE && window.activateTab) { window.activateTab("guide"); location.hash = "#guide/mapping/airquality"; } else window.open("/#guide/mapping/airquality", "_blank"); } },
           { label: "Time series tour", icon: "bi-graph-up", run: () => setTimeout(() => api.start("mapping-timeseries"), 50) }
         ]
       }
@@ -2079,10 +2547,10 @@
       : st.i === n - 1 ? `<i class="bi bi-check2"></i><span>Finish</span>` : `<span>Next</span><i class="bi bi-arrow-right"></i>`;
   }
 
-  // Tours of one analysis (requireTs, or requireMode: "compare"): switch it back on if it was closed
+  // Tours of one analysis (requireTs, or requireMode: "compare" | "aq"): switch it back on if it was closed
   // (true when it had to be). A step with noKeep (the step that switches it on) is left alone.
-  const MODE_TAB = { ts: "#msTabTs", compare: "#msTabCompare" };
-  const MODE_NAME = { ts: "Time series", compare: "Compare" };
+  const MODE_TAB = { ts: "#msTabTs", compare: "#msTabCompare", aq: "#msAirQuality" };
+  const MODE_NAME = { ts: "Time series", compare: "Compare", aq: "The Air Quality view" };
   const tourMode = () => (st.tour ? (st.tour.requireTs ? "ts" : st.tour.requireMode) : null);
   async function keepTsOn(step) {
     const mode = tourMode();
@@ -2100,7 +2568,9 @@
     try {
       if (await keepTsOn(step)) {
         ui.msg.classList.add("info");
-        ui.msg.textContent = `${MODE_NAME[tourMode()]} was switched off, which closes its panel. The tour has switched it back on, as the next steps need it.`;
+        ui.msg.textContent = tourMode() === "aq"
+          ? "The Air Quality view was closed. The tour has opened it again, as the next steps need it."
+          : `${MODE_NAME[tourMode()]} was switched off, which closes its panel. The tour has switched it back on, as the next steps need it.`;
         st.last = "";
       }
     } finally { tsFixing = false; }
@@ -2358,7 +2828,8 @@
     { tour: "dashboard", page: "dashboard" },
     { tour: "trend", page: "trend" },
     { tour: "mapping-timeseries", page: "mapping", subsection: "Build a time series" },
-    { tour: "mapping-compare", page: "mapping", subsection: "Compare two maps" }
+    { tour: "mapping-compare", page: "mapping", subsection: "Compare two maps" },
+    { tour: "mapping-airquality", page: "mapping", subsection: "Air Quality" }
   ];
   const STORE_PK_SUB = "inpact.tour.pickerSub";          // last sub-tab chosen, per page
   const pkTours = pageId => {
@@ -2560,9 +3031,11 @@
     fab.type = "button"; fab.className = "gt-fab";
     fab.innerHTML = `<i class="bi bi-signpost-split"></i><span>Guided tour: time series</span>`;
     fab.title = "Start the step-by-step walkthrough of a Spatial Mapping time series";
-    // The tour of the analysis now on: Compare when its tab shows ON, otherwise Time series
-    const fabTour = () => (mapDoc() && ctx.pressed("#msTabCompare") ? "mapping-compare" : "mapping-timeseries");
-    const fabLabel = () => { const t = fabTour() === "mapping-compare" ? "compare" : "time series"; const s = fab.querySelector("span"); if (s && s.textContent !== "Guided tour: " + t) s.textContent = "Guided tour: " + t; };
+    // The tour of the view or analysis now on: Air Quality in its view, Compare when its tab shows ON, otherwise Time series
+    const fabTour = () => (!mapDoc() ? "mapping-timeseries" : ctx.pressed("#msAirQuality") ? "mapping-airquality"
+      : ctx.pressed("#msTabCompare") ? "mapping-compare" : "mapping-timeseries");
+    const FAB_NAME = { "mapping-airquality": "air quality", "mapping-compare": "compare", "mapping-timeseries": "time series" };
+    const fabLabel = () => { const t = FAB_NAME[fabTour()]; const s = fab.querySelector("span"); if (s && s.textContent !== "Guided tour: " + t) s.textContent = "Guided tour: " + t; };
     setInterval(() => { if (fab.classList.contains("on")) fabLabel(); }, 1500);
     fab.addEventListener("click", () => { const id = fabTour(); start(id, resumeAt(id)); });
     document.body.appendChild(fab);

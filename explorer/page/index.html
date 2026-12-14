@@ -5202,6 +5202,7 @@ a.ug-go.alt:hover{color:var(--navy)}
           <button type="button" class="ug-go" data-tour-start="dashboard"><i class="bi bi-compass"></i>Explorer Dashboard overview (8 min)</button>
           <button type="button" class="ug-go alt" data-tour-start="mapping-timeseries"><i class="bi bi-graph-up"></i>Spatial Mapping time series</button>
           <button type="button" class="ug-go alt" data-tour-start="mapping-compare"><i class="bi bi-layout-split"></i>Spatial Mapping compare</button>
+          <button type="button" class="ug-go alt" data-tour-start="mapping-airquality"><i class="bi bi-wind"></i>Spatial Mapping air quality</button>
           <button type="button" class="ug-go alt" data-tour-start="trend"><i class="bi bi-activity"></i>Trend Analysis</button>
         </div>
       </div>
@@ -6283,6 +6284,17 @@ a.ug-go.alt:hover{color:var(--navy)}
       <!-- ---------- 3.3 Air Quality ---------- -->
       <div class="ug-sub" data-sub="airquality" id="ugSubAq" role="tabpanel" hidden>
 
+        <!-- Interactive walkthrough of this subsection (tour "mapping-airquality" in tour.js) -->
+        <div class="gt-launch">
+          <span class="gt-pk-ic"><i class="bi bi-signpost-split"></i></span>
+          <div class="t"><b>Interactive walkthrough: air quality, about 9 minutes</b>
+            <span>Follow a complete Air Quality analysis on the live workspace using a real example, <b>sulphur dioxide in 2016 with the health facilities of County Dublin</b>: map the pollutant, add the health layer, style both layers, plot the SO&#8322; of a rectangle you draw and move, and download the figure with its two maps. Use it yourself, or press <b>Next</b> and a step you have not done is performed for you before the tour moves on (downloads are left to you). Press <b>Auto-play</b> to watch every step being performed for you. Auto-play moves at a calm pace: each step stays 5 seconds and the cards fade softly from one to the next; type the seconds per step in the box on the <b>Auto-play</b> button, and press <b>Pause</b> at any moment to take over.</span></div>
+          <div class="b">
+            <button type="button" class="ug-go" data-tour-start="mapping-airquality"><i class="bi bi-play-fill"></i>Start the walkthrough</button>
+            <span class="gt-ap ug-ap"><button type="button" class="ug-go alt" data-tour-start="mapping-airquality" data-tour-autoplay><i class="bi bi-play-circle"></i>Auto-play it</button><label class="gt-delay" title="Seconds each step stays on screen during Auto-play. Type a value, then press Auto-play (or Enter)"><i class="bi bi-stopwatch" aria-hidden="true"></i><input type="number" min="1" max="30" step="1" value="5" inputmode="numeric" aria-label="Auto-play delay for each step, in seconds"><span>s</span></label></span>
+          </div>
+        </div>
+
         <div class="ug-video-card">
           <div class="ug-video" data-yt="yVHg0S2j3yg" data-title="INPACT Explorer: Spatial Mapping Air Quality tutorial">
             <button type="button" class="ug-poster" aria-label="Play the Spatial Mapping Air Quality video"
@@ -6305,6 +6317,13 @@ a.ug-go.alt:hover{color:var(--navy)}
             <div class="ug-idea"><b>Each layer has its own settings.</b><span>Every ticked layer gets a settings card on the right: what is shown, colours, classes, symbols, opacity and a county filter. Your choices are remembered in this browser.</span></div>
             <div class="ug-idea"><b>Know the source before you interpret.</b><span>Each layer comes from a different provider, period and method. <b>About this dataset</b> explains what a layer measures, where it comes from and what it cannot tell you.</span></div>
           </div>
+        </div>
+
+        <!-- The walkthrough as text: filled from the tour definition, so the guide and the tour always match -->
+        <div class="ug-card">
+          <h3 class="ug-card-title"><i class="bi bi-list-ol"></i>Worked example, step by step</h3>
+          <p class="ug-card-lead">The example maps <b>SO&#8322; in 2016 (EDGAR v8.1)</b> with the <b>health facilities of County Dublin</b>, then plots the SO&#8322; of a rectangle over Dublin. Read it as a checklist, or press <b>Show me</b> on any step: the walkthrough opens at that step and sets up the earlier ones for you.</p>
+          <div data-tour-outline="mapping-airquality"><p class="ug-card-lead">Loading the steps&hellip;</p></div>
         </div>
 
         <div class="ug-steps-head">
@@ -7108,7 +7127,7 @@ a.ug-go.alt:hover{color:var(--navy)}
 <script src="/static/explorer/trend/plot-style.js?v=20261128e"></script>
 <script src="/static/explorer/trend/trend-chart.js?v=20261209g"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
-<script src="/static/explorer/tour/tour.js?v=20261213b" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261214c" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261209a" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261213b" defer></script>
@@ -16755,6 +16774,38 @@ if (MAP_STANDALONE) (function aqPlot(){
       st.poly.rubber.setLatLngs([]); syncArea();
     }
   });
+
+  // For the guided tour (tour.js, "mapping-airquality"): the Plot tab's state, and a rectangle drawn or
+  // moved through the same map handlers a mouse uses, step by step, so the viewer sees it happen.
+  const tourPause = ms => new Promise(r => setTimeout(r, ms));
+  window.inpactAqPlot = {
+    state: () => ({ tab: st.tab, where: st.where, shape: st.shape, drawing: !!st.drawMode, loc: st.loc ? { ...st.loc } : null,
+                    layers: st.layers.map(l => ({ src: l.src, pol: l.pol, ready: !!l.data, error: l.error })) }),
+    // drag from the south-west to the north-east corner (the Draw mode of the rectangle must be on)
+    async drawRect(s, w, n, e, ms = 900){
+      if (!live() || !st.drawMode || st.shape !== "rect") return false;
+      const a = L.latLng(s, w), K = 14;
+      map.fire("mousedown", { latlng: a, originalEvent: { button: 0 } });
+      for (let i = 1; i <= K; i++) { map.fire("mousemove", { latlng: L.latLng(s + (n - s) * i / K, w + (e - w) * i / K) }); await tourPause(ms / K); }
+      document.dispatchEvent(new MouseEvent("mouseup"));
+      return st.loc?.type === "rect";
+    },
+    // press on the drawn rectangle or polygon and drag it by (dLat, dLng)
+    async moveBy(dl, dg, ms = 900){
+      const shape = marks.getLayers().find(x => x.options.className === "map-draw-move");
+      if (!live() || !shape) return false;
+      const c = shape.getBounds().getCenter(), K = 14, noop = () => {};
+      shape.fire("mousedown", { latlng: c, originalEvent: { button: 0, preventDefault: noop, stopPropagation: noop } });
+      for (let i = 1; i <= K; i++) { map.fire("mousemove", { latlng: L.latLng(c.lat + dl * i / K, c.lng + dg * i / K) }); await tourPause(ms / K); }
+      document.dispatchEvent(new MouseEvent("mouseup"));
+      return true;
+    },
+    // the map shows the given bounds, or else the region (with a margin around it)
+    fit(b){
+      if (!b && st.loc && st.loc.type !== "county" && st.where === "region") b = st.loc.type === "rect" ? [[st.loc.s, st.loc.w], [st.loc.n, st.loc.e]] : st.loc.pts;
+      if (b) map.flyToBounds(b, { padding: [60, 60], duration: 0.8 });
+    },
+  };
 
   // counties
   function loadCounties(){
