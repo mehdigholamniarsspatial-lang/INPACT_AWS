@@ -1767,6 +1767,20 @@ html.map-standalone .ov-about{margin-top:auto;padding:.1rem .9rem .2rem;border-t
 .ov-body{padding:.7rem .9rem 1rem}
 .ov-group{font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);margin:.2rem 0 .4rem}
 .ov-list{list-style:none;margin:0 0 .6rem;padding:0}
+/* "Shapefile layers": health and school point / outline layers, folded under one heading */
+.ov-shp{border:1px solid var(--grey-border);border-radius:10px;background:#fff;margin:.2rem 0 .6rem}
+.ov-shp-h{display:flex;align-items:center;gap:.45rem;padding:.55rem .7rem;cursor:pointer;list-style:none;
+  font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--navy);border-radius:10px}
+.ov-shp-h::-webkit-details-marker{display:none}
+.ov-shp-h:hover{background:var(--grey-panel)}
+.ov-shp-h:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.ov-shp-h .bi-bounding-box{color:var(--teal)}
+.ov-shp-chev{font-size:.75rem;color:var(--text-muted);transition:transform .15s}
+.ov-shp[open] > .ov-shp-h .ov-shp-chev{transform:rotate(90deg)}
+.ov-shp[open] > .ov-shp-h{border-bottom:1px solid var(--grey-border);border-radius:10px 10px 0 0}
+.ov-shp-n{margin-left:auto;font-size:.64rem;font-weight:700;letter-spacing:0;text-transform:none;color:var(--teal);
+  background:var(--teal-light);padding:.05rem .45rem;border-radius:999px}
+.ov-shp-body{padding:.55rem .6rem .1rem}
 /* County filter in a layer's settings card (layers whose features lie in more than one county) */
 .ov-filter{border:1px solid var(--grey-border);border-radius:8px;background:var(--grey-panel);padding:.5rem .6rem .55rem;margin:0}
 .ov-filter[hidden]{display:none}
@@ -1807,6 +1821,12 @@ html.map-standalone .ov-about{margin-top:auto;padding:.1rem .9rem .2rem;border-t
 .aqr-stats{display:grid;grid-template-columns:auto 1fr;gap:.15rem .6rem;margin:.1rem 0 0;font-size:.7rem}
 .aqr-stats dt{color:var(--text-muted);font-weight:600}
 .aqr-stats dd{margin:0;color:var(--navy);font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+/* Emission map's Map style card: the compare map's palette picker, filter and opacity rows */
+.aqr-style .ms-pal{margin:0}
+.aqr-style .raster-opacity{margin-top:0}
+.aqr-style .ms-style-reset{justify-self:start;margin:0}
+.aqr-filt-note{margin:.35rem 0 0;font-size:.66rem;line-height:1.35;color:var(--text-muted)}
+.aqr-scale-f .aqr-scale{max-width:12rem}
 .aqr-row{display:flex;gap:.4rem;align-items:stretch;min-width:0}
 .aqr-f{position:relative;display:flex;flex-direction:column;justify-content:center;min-width:0;margin:0;
   border:1px solid var(--grey-border);border-radius:7px;background:var(--grey-panel);padding:.16rem .5rem .1rem;cursor:pointer}
@@ -14003,13 +14023,34 @@ if (MAP_STANDALONE) (function overlayLayers(){
   function renderList(){
     listEl.innerHTML = "";
     states.forEach(s => { s.aboutEl?.remove(); s.aboutEl = aboutEl(s); if (s.aboutEl) ovView.appendChild(s.aboutEl); });
+    // Google Air View (group "Air Quality") stays in the open, right under the emission map; the
+    // point / outline layers (health, schools) sit in one "Shapefile layers" section, folded at first
+    // (opened when one of its layers is ticked, and kept as the viewer leaves it).
     const groups = [...new Set(states.map(s => s.cfg.group))];
+    const SHP_KEY = "inpact.ovShpOpen";
+    let shp = null;
     groups.forEach(g => {
       const h = document.createElement("p"); h.className = "ov-group"; h.textContent = g;
       const ul = document.createElement("ul"); ul.className = "ov-list";
-      states.filter(s => s.cfg.group === g).forEach(s => ul.appendChild(itemEl(s)));
-      listEl.append(h, ul);
+      const inG = states.filter(s => s.cfg.group === g);
+      inG.forEach(s => ul.appendChild(itemEl(s)));
+      if (g === "Air Quality") { listEl.append(h, ul); return; }
+      if (!shp) {
+        shp = document.createElement("details"); shp.className = "ov-shp";
+        let open = false; try { open = localStorage.getItem(SHP_KEY) === "1"; } catch (e) {}
+        shp.open = open || states.some(s => s.cfg.group !== "Air Quality" && s.on);
+        shp.innerHTML = `<summary class="ov-shp-h"><i class="bi bi-chevron-right ov-shp-chev" aria-hidden="true"></i>` +
+          `<i class="bi bi-bounding-box" aria-hidden="true"></i><span>Shapefile layers</span><span class="ov-shp-n"></span></summary>` +
+          `<div class="ov-shp-body"></div>`;
+        shp.addEventListener("toggle", () => { try { localStorage.setItem(SHP_KEY, shp.open ? "1" : "0"); } catch (e) {} });
+        listEl.append(shp);
+      }
+      shp.querySelector(".ov-shp-body").append(h, ul);
     });
+    if (shp) {
+      const n = states.filter(s => s.cfg.group !== "Air Quality").length;
+      shp.querySelector(".ov-shp-n").textContent = `${n} layer${n === 1 ? "" : "s"}`;
+    }
   }
 
   function itemEl(s){
@@ -15040,9 +15081,16 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
   } catch (e) { /* defaults */ }
   if (!palette.PALETTES.seq[st.sym.ramp]) st.sym.ramp = SYM_DEFAULT.ramp;
   if (!["log", "linear"].includes(st.sym.scale)) st.sym.scale = "log";
-  if (!["fixed", "layer"].includes(st.sym.range)) st.sym.range = "fixed";
+  st.sym.range = "fixed";          // colours always on the source's fixed scale (the Range choice was removed)
   st.sym.opacity = Math.min(Math.max(+st.sym.opacity || 75, 10), 100);
   st.sym.reverse = st.sym.reverse === true;
+  st.sym.inv = st.sym.inv === true;
+  st.sym.conf = Math.min(Math.max(Math.round(+st.sym.conf) || 10, 0), 99);
+  // Value filter (as the compare map's): two handles on the colour scale (slider positions 0..FN, log10
+  // on log scales); cells outside are not drawn, colours unchanged. Reverse filter (inv): one handle,
+  // the % of cells with the smallest emissions that are hidden. Reset when the pollutant or source changes.
+  const FN = 1000;
+  let filt = { key: "", a: 0, b: FN };
 
   let current = null;              // { src, pol, year, layer } on the map
   let edgarCells = null;           // { group, rects, pos: Map(grid index -> value index), g }
@@ -15224,9 +15272,33 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
     }
     return c.layer._own;
   }
+  // ---- value filter: slider ends, positions <-> values, and the reverse filter's cut value ----
+  const fEnds = s => st.sym.scale === "log" ? [Math.log10(s.lo), Math.log10(s.hi)] : [0, s.hi];
+  const fPos = (s, v) => {
+    const [a, b] = fEnds(s), x = st.sym.scale === "log" ? Math.log10(Math.max(v, 1e-300)) : v;
+    return Math.min(Math.max((x - a) / ((b - a) || 1), 0), 1) * FN;
+  };
+  const fVal = (s, p) => { const [a, b] = fEnds(s), x = a + (b - a) * p / FN; return st.sym.scale === "log" ? 10 ** x : x; };
+  // Reverse filter: the largest value among the conf% smallest non-zero cells (cells ≤ it are hidden)
+  function confCut(c = current){
+    if (!c || !st.sym.inv || !(st.sym.conf > 0)) return null;
+    const k = `${st.sym.conf}`;
+    if (c.layer._cut?.k === k) return c.layer._cut.v;
+    const pos = Array.from(c.layer.values).filter(v => v > 0).sort((a, b) => a - b);
+    const n = Math.round(pos.length * st.sym.conf / 100);
+    c.layer._cut = { k, v: n > 0 ? pos[n - 1] : null, n };
+    return c.layer._cut.v;
+  }
+  function hidden(v, s){
+    if (st.sym.inv) { const cut = confCut(); return cut != null && v <= cut; }
+    if (filt.a <= 0 && filt.b >= FN) return false;
+    const p = fPos(s, v);
+    return p < filt.a || p > filt.b;
+  }
   // 0..1 position of a value on the colour ramp (null: not drawn)
   function tOf(v, s){
     if (!(v > 0)) return null;
+    if (hidden(v, s)) return null;
     if (st.sym.scale === "linear") return Math.min(v / s.hi, 1);
     const lo = Math.log10(s.lo), hi = Math.log10(s.hi);
     return hi > lo ? (Math.log10(Math.min(Math.max(v, s.lo), s.hi)) - lo) / (hi - lo) : .5;
@@ -15252,6 +15324,7 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
       if (my !== token || !st.on) return;
       removeLayer();
       current = { src, pol: p.key, year, layer };
+      if (filt.key !== `${src}|${p.key}`) filt = { key: `${src}|${p.key}`, a: 0, b: FN };   // new units: filter off
       if (layer.all_zero || !scaleOf(current)) {
         setStatus(`${esc(label)}: no emission is assigned to any cell, so there is nothing to map.`, true);
         current = null; refreshPanels(); return;
@@ -15349,38 +15422,59 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
     return ctrl;
   }
 
-  // ---- "Map style" card in the right panel (like the overlay layers' symbology cards) ----
+  // ---- "Map style" card in the right panel: the same controls as the compare map's Map style
+  //      (palette picker + Reverse box, value Filter + reverse-filter box, opacity, Reset), plus Log / Linear ----
+  const DEFAULT_OPACITY = SYM_DEFAULT.opacity;
+  let cp = null;                   // palette picker elements
   function buildCard(){
-    const rampGroups = {};
-    Object.entries(palette.PALETTES.seq).forEach(([pid, p]) => { (rampGroups[p.group || "Palettes"] ||= []).push([pid, p.name]); });
-    const rampOpts = Object.entries(rampGroups).map(([g, ps]) => `<optgroup label="${esc(g)}">${
-      ps.map(([pid, name]) => `<option value="${esc(pid)}">${esc(name)}</option>`).join("")}</optgroup>`).join("");
     symEl = document.createElement("div");
-    symEl.className = "ov-sym collapsed"; symEl.id = "aqrSym"; symEl.hidden = true;
+    symEl.className = "ov-sym collapsed aqr-style"; symEl.id = "aqrSym"; symEl.hidden = true;
     symEl.innerHTML = `
       <button type="button" class="ov-card-h" aria-expanded="false" title="Show or fold this layer's settings">
         <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>Emission map<i class="bi bi-chevron-double-right ov-chev" aria-hidden="true"></i></button>
       <dl class="aqr-stats" data-stats></dl>
-      <div class="ov-f"><label for="aqrRamp">Colour ramp</label>
-        <div class="ov-ramp-row">
-          <select class="form-select form-select-sm" id="aqrRamp" data-k="ramp">${rampOpts}</select>
-          <label class="ov-rev"><input type="checkbox" data-k="reverse">Reverse</label>
+      <div class="ms-pal aqr-pal">
+        <div class="ms-pal-head"><span class="ms-pal-lbl" id="aqrPalLbl">Colour palette</span><span class="ms-pal-for">for values: low → high</span></div>
+        <div class="ms-cp" id="aqrCp">
+          <div class="ms-cp-row">
+            <button type="button" class="ms-cp-btn" id="aqrCpBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="aqrCpPop" title="Choose a colour palette">
+              <span class="bar" aria-hidden="true"></span><span class="nm"></span><span class="more"></span>
+              <i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+            <input type="checkbox" class="ms-cp-rev" id="aqrRev" data-k="reverse" aria-label="Reverse colours" title="Reverse colours">
+          </div>
+          <div class="ms-cp-pop" id="aqrCpPop" hidden>
+            <div class="ms-cp-search"><i class="bi bi-search" aria-hidden="true"></i>
+              <input type="search" placeholder="Search palettes" aria-label="Search palettes" aria-controls="aqrCpList" autocomplete="off" spellcheck="false"></div>
+            <ul class="ms-cp-list" id="aqrCpList" role="listbox" aria-labelledby="aqrPalLbl"></ul>
+            <p class="ms-cp-none" hidden>No palette matches.</p>
+          </div>
         </div>
-        <div class="ov-ramp" aria-hidden="true"></div></div>
-      <div class="ov-2">
-        <div class="ov-f"><span class="ov-lbl" id="aqrScaleLbl">Scale</span>
-          <div class="aqr-scale" role="group" aria-labelledby="aqrScaleLbl">
-            <button type="button" data-scale="log" title="Logarithmic: shows the low and the high cells">Log</button>
-            <button type="button" data-scale="linear" title="Linear: only the highest cells stand out">Linear</button></div></div>
-        <div class="ov-f"><span class="ov-lbl" id="aqrRangeLbl">Range</span>
-          <div class="aqr-scale" role="group" aria-labelledby="aqrRangeLbl">
-            <button type="button" data-range="fixed" title="The same colours in every year of the source, so years compare directly">All years</button>
-            <button type="button" data-range="layer" title="Stretched to this map's own cells (1st – 99.5th percentile)">This map</button></div></div>
+        <div class="ms-bgrow">
+          <span class="ms-bgrow-lbl" id="aqrRsLbl">Filter</span>
+          <div class="ms-rs" role="group" aria-labelledby="aqrRsLbl">
+            <span class="ms-rs-val lo">–</span>
+            <div class="ms-rs-track">
+              <div class="ms-rs-fill"></div>
+              <input type="range" class="aqr-rs-min" min="0" max="${FN}" step="1" value="0" aria-label="Show values from (minimum)">
+              <input type="range" class="aqr-rs-max" min="0" max="${FN}" step="1" value="${FN}" aria-label="Show values up to (maximum)">
+            </div>
+            <span class="ms-rs-val hi">–</span>
+          </div>
+          <input type="checkbox" class="ms-cp-rev" id="aqrRsInv" data-k="inv" aria-label="Reverse filter: hide a % of the cells with the lowest emissions"
+                 title="Reverse filter: hide a % of the cells with the lowest emissions">
+        </div>
+        <p class="aqr-filt-note" aria-live="polite"></p>
       </div>
-      <div class="ov-f"><label for="aqrOpacity">Layer opacity <span data-out="opacity"></span></label>
-        <input type="range" id="aqrOpacity" data-k="opacity" min="10" max="100" step="5"></div>
-      <div class="ov-legend aqr-leg" aria-live="polite"></div>
-      <p class="ov-credit" data-credit></p>`;
+      <div class="ov-f aqr-scale-f"><span class="ov-lbl" id="aqrScaleLbl">Scale</span>
+        <div class="aqr-scale" role="group" aria-labelledby="aqrScaleLbl">
+          <button type="button" data-scale="log" title="Logarithmic: shows the low and the high cells">Log</button>
+          <button type="button" data-scale="linear" title="Linear: only the highest cells stand out">Linear</button></div></div>
+      <div class="raster-opacity aqr-opacity">
+        <label for="aqrOpacity">Opacity <span data-out="opacity"></span></label>
+        <input type="range" class="form-range" id="aqrOpacity" data-k="opacity" min="10" max="100" step="5" aria-label="Emission map opacity">
+      </div>
+      <button type="button" class="ms-style-reset" data-reset title="${esc(palette.PALETTES.seq[SYM_DEFAULT.ramp]?.name || "Default palette")}, not reversed, log scale, no filter, opacity ${DEFAULT_OPACITY}%">
+        <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset to default</button>`;
     settingsBody.prepend(symEl);
     const h = symEl.querySelector(".ov-card-h");
     h.addEventListener("click", () => {
@@ -15388,50 +15482,165 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
       const fold = !symEl.classList.contains("collapsed");
       symEl.classList.toggle("collapsed", fold); h.setAttribute("aria-expanded", String(!fold));
     });
-    symEl.querySelector("#aqrRamp").value = st.sym.ramp;
-    symEl.querySelector('[data-k="reverse"]').checked = st.sym.reverse;
-    symEl.querySelector("#aqrOpacity").value = st.sym.opacity;
+    const opEl = symEl.querySelector("#aqrOpacity");
+    opEl.value = st.sym.opacity;
+    // checkboxes (Reverse, reverse filter) and the opacity slider
     const onInput = e => {
       const k = e.target.dataset.k; if (!k) return;
-      st.sym[k] = e.target.type === "checkbox" ? e.target.checked : k === "opacity" ? +e.target.value : e.target.value;
-      save();
       if (k === "opacity") {
-        syncCard();
+        st.sym.opacity = +e.target.value; save(); syncCard();
         if (!current) return;
         if (current.src === "mapeire") grid?.setOpacity(st.sym.opacity / 100); else paint();
-      } else restyle();
+        return;
+      }
+      if (e.type !== "change") return;
+      st.sym[k] = e.target.checked; save(); restyle();
     };
     symEl.addEventListener("input", onInput);
     symEl.addEventListener("change", onInput);
     symEl.addEventListener("click", e => {
-      const b = e.target.closest("[data-scale],[data-range]"); if (!b) return;
-      if (b.dataset.scale) st.sym.scale = b.dataset.scale; else st.sym.range = b.dataset.range;
+      if (e.target.closest("[data-reset]")) {
+        st.sym = { ...SYM_DEFAULT, inv: false, conf: 10 }; opEl.value = st.sym.opacity;
+        filt = { ...filt, a: 0, b: FN }; save(); restyle(); return;
+      }
+      const b = e.target.closest("[data-scale]"); if (!b || b.dataset.scale === st.sym.scale) return;
+      st.sym.scale = b.dataset.scale; filt = { ...filt, a: 0, b: FN };    // positions change meaning: filter off
       save(); restyle();
     });
+    buildPicker(); buildFilter();
     syncCard();
+  }
+
+  // Palette picker: a button with the current gradient; the grouped, searchable list opens under it
+  function buildPicker(){
+    const root = symEl.querySelector("#aqrCp");
+    cp = { root, btn: root.querySelector(".ms-cp-btn"), pop: root.querySelector(".ms-cp-pop"),
+           list: root.querySelector(".ms-cp-list"), search: root.querySelector("input[type=search]"), none: root.querySelector(".ms-cp-none") };
+    const isOpen = () => !cp.pop.hidden;
+    const opts = () => [...cp.list.querySelectorAll('[role="option"]')];
+    const grad = id => `linear-gradient(to right, ${Array.from({ length: 9 }, (_, i) => palette.seqColour(id, i / 8, st.sym.reverse)).join(",")})`;
+    const setAct = o => {
+      opts().forEach(x => x.classList.toggle("active", x === o));
+      if (o) { cp.search.setAttribute("aria-activedescendant", o.id); o.scrollIntoView({ block: "nearest" }); }
+      else cp.search.removeAttribute("aria-activedescendant");
+    };
+    function fill(){
+      const term = cp.search.value.trim().toLowerCase();
+      let group = null, html = "", n = 0;
+      Object.entries(palette.PALETTES.seq).forEach(([id, p]) => {
+        if (term && !`${p.name} ${p.group || ""} ${p.note || ""} ${id}`.toLowerCase().includes(term)) return;
+        if (p.group !== group) { group = p.group; html += `<li class="grp" role="presentation">${esc(group || "")}</li>`; }
+        n++;
+        html += `<li role="option" id="aqrCpOpt-${esc(id)}" data-id="${esc(id)}" aria-selected="${id === st.sym.ramp}">
+            <span class="bar" style="background:${grad(id)}" aria-hidden="true"></span>
+            <span class="nm">${esc(p.name)}${p.note ? `<small>${esc(p.note)}</small>` : ""}</span>
+            <i class="bi bi-check-lg ck" aria-hidden="true"></i></li>`;
+      });
+      cp.list.innerHTML = html; cp.none.hidden = n > 0;
+      setAct(opts().find(o => o.dataset.id === st.sym.ramp) || opts()[0]);
+    }
+    const open = () => {
+      if (isOpen()) return;
+      cp.search.value = ""; fill(); cp.pop.hidden = false; cp.btn.setAttribute("aria-expanded", "true");
+      cp.search.focus({ preventScroll: true }); cp.pop.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    };
+    const close = focus => { if (!isOpen()) return; cp.pop.hidden = true; cp.btn.setAttribute("aria-expanded", "false"); if (focus) cp.btn.focus(); };
+    const choose = id => { st.sym.ramp = id; save(); close(true); restyle(); };
+    cp.close = close;
+    cp.btn.addEventListener("click", () => isOpen() ? close(false) : open());
+    cp.btn.addEventListener("keydown", e => { if (e.key === "ArrowDown") { e.preventDefault(); open(); } });
+    cp.list.addEventListener("click", e => { const o = e.target.closest('[role="option"]'); if (o) choose(o.dataset.id); });
+    cp.list.addEventListener("mousemove", e => { const o = e.target.closest('[role="option"]'); if (o && !o.classList.contains("active")) setAct(o); });
+    cp.search.addEventListener("input", fill);
+    cp.search.addEventListener("keydown", e => {
+      const os = opts(), i = os.findIndex(o => o.classList.contains("active"));
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault(); if (os.length) setAct(os[(i + (e.key === "ArrowDown" ? 1 : -1) + os.length) % os.length]);
+      } else if (e.key === "Enter") { e.preventDefault(); if (os[i]) choose(os[i].dataset.id); }
+      else if (e.key === "Escape") { e.preventDefault(); close(true); }
+    });
+    document.addEventListener("pointerdown", e => { if (isOpen() && !e.target.closest("#aqrCp")) close(false); });
+    cp.sync = () => {
+      const p = palette.PALETTES.seq[st.sym.ramp];
+      cp.btn.querySelector(".bar").style.background = grad(st.sym.ramp);
+      cp.btn.querySelector(".nm").textContent = (p?.name || st.sym.ramp) + (st.sym.reverse ? " (reversed)" : "");
+      cp.btn.querySelector(".more").textContent = `${Object.keys(palette.PALETTES.seq).length} palettes`;
+      if (isOpen()) fill();
+    };
+  }
+
+  // Value filter: two handles (min / max) on the colour scale, or one (% of the lowest cells hidden) when reversed
+  let rs = null;
+  function buildFilter(){
+    const box = symEl.querySelector(".ms-rs");
+    rs = { box, track: box.querySelector(".ms-rs-track"), min: box.querySelector(".aqr-rs-min"), max: box.querySelector(".aqr-rs-max"),
+           lo: box.querySelector(".ms-rs-val.lo"), hi: box.querySelector(".ms-rs-val.hi"), inv: symEl.querySelector("#aqrRsInv"),
+           note: symEl.querySelector(".aqr-filt-note"), timer: 0 };
+    const paintTrack = () => {
+      rs.track.style.setProperty("--a", (+rs.min.value / FN * 100) + "%");
+      rs.track.style.setProperty("--b", (+rs.max.value / FN * 100) + "%");
+      rs.min.style.zIndex = +rs.min.value > FN - 50 ? 3 : 2;      // keep the min handle reachable at the right end
+    };
+    rs.paint = paintTrack;
+    const slide = which => {
+      if (!current) return;
+      if (st.sym.inv) {                         // reverse filter: % of the lowest cells (one handle)
+        st.sym.conf = Math.round(+rs.max.value / FN * 99);
+        rs.min.value = 0; paintTrack(); rs.lo.textContent = "0%"; rs.hi.textContent = st.sym.conf + "%";
+      } else {
+        let a = +rs.min.value, b = +rs.max.value;
+        if (a > b - 1) { if (which === "min") a = rs.min.value = b - 1; else b = rs.max.value = a + 1; }
+        filt = { ...filt, a, b }; paintTrack();
+        const s = scaleOf(); rs.lo.textContent = fmtVal(fVal(s, a)); rs.hi.textContent = fmtVal(fVal(s, b));
+      }
+      clearTimeout(rs.timer);                   // redraw at most every ~30 ms while dragging
+      rs.timer = setTimeout(() => { if (st.sym.inv) save(); paint(); syncNote(); }, 30);
+    };
+    rs.min.addEventListener("input", () => slide("min"));
+    rs.max.addEventListener("input", () => slide("max"));
+  }
+  function syncNote(){
+    if (!rs) return;
+    let t = "";
+    if (current && st.sym.inv && st.sym.conf > 0) {
+      confCut(); const k = current.layer._cut;
+      if (k?.v != null) t = `Hiding the ${st.sym.conf}% of cells with the lowest emissions (≤ ${fmtVal(k.v)} ${totalUnit(current)}, ${k.n.toLocaleString("en-IE")} cells)`;
+    }
+    rs.note.textContent = t; rs.note.hidden = !t;
+  }
+  function syncFilter(){
+    if (!rs) return;
+    const s = current ? scaleOf() : null, off = !s;
+    rs.box.classList.toggle("is-off", off);
+    rs.min.disabled = rs.max.disabled = off;
+    rs.inv.checked = st.sym.inv; rs.inv.disabled = off;
+    rs.track.classList.toggle("inv", st.sym.inv);
+    rs.min.hidden = st.sym.inv;
+    rs.max.setAttribute("aria-label", st.sym.inv ? "Share of cells with the lowest emissions to hide (%)" : "Show values up to (maximum)");
+    if (off) { rs.lo.textContent = rs.hi.textContent = "–"; rs.min.value = 0; rs.max.value = FN; rs.paint(); syncNote(); return; }
+    if (st.sym.inv) {
+      rs.min.value = 0; rs.max.value = Math.round(st.sym.conf / 99 * FN);
+      rs.lo.textContent = "0%"; rs.hi.textContent = st.sym.conf + "%";
+    } else {
+      rs.min.value = filt.a; rs.max.value = filt.b;
+      rs.lo.textContent = fmtVal(fVal(s, filt.a)); rs.hi.textContent = fmtVal(fVal(s, filt.b));
+    }
+    rs.paint(); syncNote();
   }
   function syncCard(){
     if (!symEl) return;
+    const op = symEl.querySelector("#aqrOpacity");
     symEl.querySelector('[data-out="opacity"]').textContent = `${st.sym.opacity}%`;
-    symEl.querySelector(".ov-ramp").innerHTML = Array.from({ length: 16 }, (_, i) => `<span style="background:${colour(i / 15)}"></span>`).join("");
+    op.style.setProperty("--pct", ((st.sym.opacity - 10) / 90 * 100) + "%");
+    symEl.querySelector("#aqrRev").checked = st.sym.reverse;
     symEl.querySelectorAll("[data-scale]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.scale === st.sym.scale)));
-    symEl.querySelectorAll("[data-range]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.range === st.sym.range)));
-    const c = current, p = POL[st.pol], src = srcInfo(st.src);
+    cp?.sync(); syncFilter();
+    const c = current, p = POL[st.pol];
     symEl.querySelector("[data-stats]").innerHTML = p && st.src ? `
       <dt>Pollutant</dt><dd>${esc(p.formula)} · ${esc(p.name)}</dd>
       <dt>Year · source</dt><dd>${esc(st.year)} · ${esc(SRC_NAME[st.src])} (${esc(SRC_GRID[st.src])})</dd>
       ${c ? `<dt>Ireland total</dt><dd>${fmtVal(c.layer.total)} ${esc(totalUnit(c))}</dd>
              <dt>Cells with emissions</dt><dd>${(c.layer.nonzero_cells ?? 0).toLocaleString("en-IE")}</dd>` : ""}` : "";
-    const leg = symEl.querySelector(".aqr-leg");
-    if (c) {
-      const s = scaleOf(), [t0, t1, t2] = ticks(s);
-      leg.innerHTML = `<div class="aqr-unit">${esc(cellUnit(c))}</div>
-        <div class="aqr-bar" style="background:${gradient("to right")}"></div>
-        <div class="aqr-ticks"><span>${t0}</span><span>${t1}</span><span>${t2}</span></div>
-        <p class="ov-credit" style="margin-top:.3rem">${esc(scaleNote(c))}; cells with no emission are not drawn.</p>`;
-    } else leg.innerHTML = "";
-    symEl.querySelector("[data-credit]").innerHTML = st.src
-      ? `Source: ${esc(src.dataset || SRC_NAME[st.src])}${src.credit ? `, ${esc(src.credit)}` : ""}${src.url ? ` · <a href="${esc(src.url)}" target="_blank" rel="noopener">data</a>` : ""}` : "";
   }
 
   // ---- "About this dataset" (under the list, while this layer is active), per source and pollutant ----
