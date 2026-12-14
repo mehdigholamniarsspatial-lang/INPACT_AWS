@@ -2758,6 +2758,19 @@ html.map-standalone:not(.ms-aq) #map .ov-map-legend{display:none!important}
 .aqp-hint:empty{display:none}
 .aqp-hint.warn{color:#8E2A1F}
 .aqp-maphint{margin:-.2rem 0 .5rem}
+/* Region drawing tools on the map (rectangle, polygon) and a drawn region that can be dragged */
+#map .map-draw[hidden]{display:none}
+#map .leaflet-top.leaflet-left:has(.map-draw:not([hidden])){z-index:1001}   /* above a tall legend on a short map */
+#map .map-draw button{display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:0;
+  border-bottom:1px solid #ccc;background:#fff;color:#16324F;font-size:1rem;cursor:pointer}
+#map .map-draw button:last-child{border-bottom:0}
+#map .map-draw button:hover{background:#F2FBFA}
+#map .map-draw button.on{color:#0E8C8A;box-shadow:inset 3px 0 0 #0E8C8A}
+#map .map-draw button.drawing{background:#0E8C8A;color:#fff;box-shadow:none}
+#map .map-draw button:focus-visible{outline:2px solid #0E8C8A;outline-offset:-2px}
+#map path.map-draw-move{cursor:move}
+#map.map-draw-moving,#map.map-draw-moving *{cursor:move!important}
+#map.ts-drawing,#map.ts-drawing *,#map.aqp-drawing,#map.aqp-drawing *,#map.map-draw-moving,#map.map-draw-moving *{user-select:none;-webkit-user-select:none}
 html.map-standalone.ms-aq #map.aqp-drawing,html.map-standalone.ms-aq #map.aqp-drawing .leaflet-interactive{cursor:crosshair!important}
 @media (max-width:1279px){
   html.map-standalone.ms-aq #mapPanel{grid-template-columns:var(--ms-side-w) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(0,46%)}
@@ -10164,6 +10177,76 @@ ptUpdateCrossLink();
 const MAP_HOME = { center: [53.35, -8.0], zoom: 7 };
 const MAP_STANDALONE = document.documentElement.classList.contains("map-standalone");
 
+/* Region drawing tools on the map (14 Dec 2026): when a view's area is a Region with the Rectangle or
+ * Polygon shape (Time series, Air Quality Plot tab), a rectangle and a polygon button show on the map
+ * under the zoom buttons. A button picks that shape and starts drawing (again: cancels). The drawn
+ * rectangle or polygon can then be dragged on the map to move it; the view uses its new place.
+ * Each view registers { want() -> null | { shape, drawing }, pick(shape) }; the first that wants the
+ * tools drives them. */
+const MAP_DRAW = (() => {
+  const owners = [];
+  let el = null, btns = [];
+  function build(){
+    const Ctl = L.Control.extend({
+      options: { position: "topleft" },
+      onAdd(){
+        const d = L.DomUtil.create("div", "leaflet-bar map-draw");
+        d.setAttribute("role", "group"); d.setAttribute("aria-label", "Draw the region on the map");
+        d.innerHTML = `<button type="button" data-shape="rect" title="Draw a rectangle: press and drag on the map" aria-label="Draw a rectangle"><i class="bi bi-square" aria-hidden="true"></i></button>`
+          + `<button type="button" data-shape="poly" title="Draw a polygon: click its points on the map, double-click to finish" aria-label="Draw a polygon"><i class="bi bi-pentagon" aria-hidden="true"></i></button>`;
+        L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+        return d;
+      },
+    });
+    const c = new Ctl(); c.addTo(map);
+    el = c.getContainer(); btns = [...el.querySelectorAll("button")];
+    btns.forEach(b => b.addEventListener("click", () => { const o = current(); if (o) o.pick(b.dataset.shape); }));
+  }
+  const current = () => owners.find(o => o.want());
+  function refresh(){
+    if (!MAP_STANDALONE) return;
+    const o = current(), w = o ? o.want() : null;
+    if (!w && !el) return;
+    if (!el) build();
+    el.hidden = !w;
+    if (!w) return;
+    btns.forEach(b => {
+      const on = b.dataset.shape === w.shape;
+      b.classList.toggle("on", on); b.classList.toggle("drawing", on && w.drawing);
+      b.setAttribute("aria-pressed", String(on && w.drawing));
+      b.title = on && w.drawing ? "Cancel drawing (Esc)" : b.dataset.shape === "rect"
+        ? "Draw a rectangle: press and drag on the map" : "Draw a polygon: click its points on the map, double-click to finish";
+    });
+  }
+  if (MAP_STANDALONE) new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  // A drawn rectangle or polygon that can be dragged to a new place: done(dLat, dLng) when dropped
+  function movable(layer, done){
+    layer.on("mousedown", e => {
+      if (e.originalEvent.button !== 0) return;
+      L.DomEvent.stop(e); e.originalEvent.preventDefault();
+      const start = e.latlng, orig = layer.getLatLngs(), wasDrag = map.dragging.enabled();
+      const shift = (ll, d) => Array.isArray(ll) ? ll.map(x => shift(x, d)) : L.latLng(ll.lat + d[0], ll.lng + d[1]);
+      let d = [0, 0];
+      map.dragging.disable();
+      map.getContainer().classList.add("map-draw-moving");
+      const mv = ev => { d = [ev.latlng.lat - start.lat, ev.latlng.lng - start.lng]; layer.setLatLngs(shift(orig, d)); };
+      const up = () => {
+        map.off("mousemove", mv); document.removeEventListener("mouseup", up);
+        if (wasDrag) map.dragging.enable();
+        map.getContainer().classList.remove("map-draw-moving");
+        if (Math.abs(d[0]) > 1e-6 || Math.abs(d[1]) > 1e-6) done(d[0], d[1]);
+      };
+      map.on("mousemove", mv); document.addEventListener("mouseup", up);
+    });
+    return layer;
+  }
+  // The same region moved by (dLat, dLng)
+  const shifted = (loc, dl, dg) => loc.type === "rect"
+    ? { ...loc, s: loc.s + dl, n: loc.n + dl, w: loc.w + dg, e: loc.e + dg }
+    : { ...loc, pts: loc.pts.map(([a, b]) => [a + dl, b + dg]) };
+  return { add(o){ owners.push(o); refresh(); }, refresh, movable, shifted };
+})();
+
 // Default dataset: the Inverse model (selected in the dataset list). Apply it once at start so its
 // fields show and its catalogue loads; on /map/ a link's ?ds= can still pick another dataset below.
 document.getElementById("mapDataset")?.dispatchEvent(new Event("change"));
@@ -13520,9 +13603,10 @@ if (MAP_STANDALONE) (function mapWindow(){
       } else if (!st.drawMode) {
         if (L0.type === "county")                       // white casing so the outline reads on the imagery
           marks.addLayer(L.polygon(L0.rings.map(r => [r]), { ...LINE, color: "#fff", weight: 5, opacity: 0.85, fill: false }));
-        marks.addLayer(L0.type === "rect" ? L.rectangle([[L0.s, L0.w], [L0.n, L0.e]], area)
-          : L0.type === "county" ? L.polygon(L0.rings.map(r => [r]), { ...area, dashArray: null, weight: 2.4, fillOpacity: 0.12 })
-          : L.polygon(L0.pts, area));
+        const mv = { ...area, interactive: true, className: "map-draw-move" };      // drag to move it
+        marks.addLayer(L0.type === "county" ? L.polygon(L0.rings.map(r => [r]), { ...area, dashArray: null, weight: 2.4, fillOpacity: 0.12 })
+          : MAP_DRAW.movable(L0.type === "rect" ? L.rectangle([[L0.s, L0.w], [L0.n, L0.e]], mv) : L.polygon(L0.pts, mv),
+                             (dl, dg) => setLoc(MAP_DRAW.shifted(L0, dl, dg))));
       }
       marks.addTo(map);
     }
@@ -13654,15 +13738,16 @@ if (MAP_STANDALONE) (function mapWindow(){
         cls = "drawing";
       } else if (L0) {
         html = L0.type === "county" ? `<b>County ${esc(L0.name)}</b>: every cell that touches the county`
-             : L0.type === "rect" ? `Rectangle <b>${L0.s.toFixed(2)}–${L0.n.toFixed(2)}°N, ${lngTxt(L0.w, 2)} to ${lngTxt(L0.e, 2)}</b>`
-                                  : `Polygon of <b>${L0.pts.length} points</b>`;
+             : (L0.type === "rect" ? `Rectangle <b>${L0.s.toFixed(2)}–${L0.n.toFixed(2)}°N, ${lngTxt(L0.w, 2)} to ${lngTxt(L0.e, 2)}</b>`
+                                  : `Polygon of <b>${L0.pts.length} points</b>`) + ". Drag it on the map to move it.";
         cls = "set";
-      } else html = st.shape === "county" ? "Choose a county from the list." : "Choose Rectangle or Polygon and click <b>Draw</b>, or pick a <b>County</b>.";
+      } else html = st.shape === "county" ? "Choose a county from the list." : "Click <b>Draw</b> (or the rectangle / polygon button on the map), or pick a <b>County</b>.";
       locBoxes.forEach(box => {
         box.querySelector(".ts-loc-txt").innerHTML = html;
         box.className = "ts-loc ts-loc-box" + (cls ? " " + cls : "");
       });
       mapEl.classList.toggle("ts-picking", st.active && st.where === "pixel");
+      MAP_DRAW.refresh();
       titleEl.textContent = isCounty() ? `County ${L0.name} time series`
         : { pixel: "Pixel time series", region: "Region time series", whole: "Whole-image time series" }[st.where];
       syncTsSteps();
@@ -13734,6 +13819,14 @@ if (MAP_STANDALONE) (function mapWindow(){
       st.token++; st.layers.forEach(l => { l.data = null; l.error = null; }); render();   // old area's values go
       if (locReady()) refetchAll();
     })));
+    // The rectangle / polygon buttons on the map: the same as the Shape buttons (a second click cancels)
+    MAP_DRAW.add({
+      want: () => st.active && !inAq() && st.where === "region" && st.shape !== "county" ? { shape: st.shape, drawing: st.drawMode } : null,
+      pick(shape){
+        if (shape === st.shape) return setDraw(!st.drawMode);
+        shapeSegs[0].querySelector(`[data-shape="${shape}"]`)?.click();
+      },
+    });
     shapeSegs.forEach(s => s.querySelectorAll("[data-shape]").forEach(b => b.addEventListener("click", () => {
       st.shape = b.dataset.shape; shapeSegs.forEach(x => seg(x, "shape", st.shape)); st.areaWarn = "";
       if (st.shape !== "county") return setDraw(true);
@@ -13785,6 +13878,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       btn.setAttribute("aria-pressed", "false");
       panel.hidden = true; showSteps(false);
       marks.remove(); mapEl.classList.remove("ts-picking");
+      MAP_DRAW.refresh();
       chgMapSync();                                            // a change map belongs to the time series
       syncButton(); refit();
     }
@@ -16536,11 +16630,12 @@ if (MAP_STANDALONE) (function aqPlot(){
       txt = `Click on the map to add points (${k}); double-click, <kbd>Enter</kbd> or click the first point to finish. <kbd>Backspace</kbd> removes the last point, <kbd>Esc</kbd> cancels.`;
       cls = "drawing";
     }
-    else if (L0) txt = esc(locationText().replace(/, (mean|median|sum) of the cells$/, ""));
-    else txt = county ? "Choose a county in the list." : `Click <b>Draw</b>, then ${st.shape === "rect" ? "drag a rectangle" : "click the points of a polygon"} on the map.`;
+    else if (L0) txt = esc(locationText().replace(/, (mean|median|sum) of the cells$/, "")) + (L0.type === "county" ? "" : ". Drag it on the map to move it.");
+    else txt = county ? "Choose a county in the list." : `Click <b>Draw</b> (or the ${st.shape === "rect" ? "rectangle" : "polygon"} button on the map), then ${st.shape === "rect" ? "drag a rectangle" : "click the points of a polygon"} on the map.`;
     if (st.areaWarn) { txt = esc(st.areaWarn); cls = "warn"; }
     locTxt.innerHTML = txt;
     locEl.className = `ts-loc ${cls}`;
+    MAP_DRAW.refresh();
   }
   function setWhere(w){
     if (w === st.where) return;
@@ -16573,7 +16668,11 @@ if (MAP_STANDALONE) (function aqPlot(){
     } else if (L0.type === "county") {
       marks.addLayer(L.polygon(L0.rings.map(r => [r]), { ...LINE, color: "#fff", weight: 5, opacity: 0.85, fill: false }));
       marks.addLayer(L.polygon(L0.rings.map(r => [r]), { ...area, dashArray: null, weight: 2.4, fillOpacity: 0.08 }));
-    } else marks.addLayer(L0.type === "rect" ? L.rectangle([[L0.s, L0.w], [L0.n, L0.e]], area) : L.polygon(L0.pts, area));
+    } else {
+      const mv = { ...area, interactive: true, className: "map-draw-move" };       // drag to move it
+      marks.addLayer(MAP_DRAW.movable(L0.type === "rect" ? L.rectangle([[L0.s, L0.w], [L0.n, L0.e]], mv) : L.polygon(L0.pts, mv),
+                                      (dl, dg) => setLoc(MAP_DRAW.shifted(L0, dl, dg))));
+    }
     marks.addTo(map);
   }
 
@@ -16596,6 +16695,13 @@ if (MAP_STANDALONE) (function aqPlot(){
     syncArea(); syncMarks();
   }
   drawBtn.addEventListener("click", () => setDraw(!st.drawMode));
+  MAP_DRAW.add({
+    want: () => live() && st.where === "region" && st.shape !== "county" ? { shape: st.shape, drawing: st.drawMode } : null,
+    pick(shape){
+      if (shape !== st.shape) { st.shape = shape; st.areaWarn = ""; save(); setDraw(false); }
+      setDraw(!st.drawMode);
+    },
+  });
   function addVertex(ll){
     const P = st.poly, cur = map.latLngToContainerPoint(ll);
     if (P.pts.length) {
