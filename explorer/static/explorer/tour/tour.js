@@ -1049,8 +1049,7 @@
   const AQ = {
     pol: "SO2", year: "2016", palette: "plasma", paletteName: "Plasma", fromT: 4,
     layer: "osm_health_facilities", county: "Dublin", cls: "pharmacy", colour: "#E6007E", size: "11",
-    draw: [53.05, -6.35, 53.45, -5.75],      // the rectangle as first drawn (s, w, n, e): half of it over the sea
-    move: [0.10, -0.35]                      // then dragged onto Dublin (dLat, dLng)
+    draw: [53.18, -6.55, 53.64, -6.00]       // the rectangle (s, w, n, e): County Dublin, from Bray to Balbriggan
   };
   const aqView = c => c.pressed("#msAirQuality");
   const aqp = c => { const d = c.doc(), w = d && d.defaultView; return (w && w.inpactAqPlot) || null; };
@@ -1084,7 +1083,6 @@
       throw new Error("The time series is still loading. Please try again in a moment.");
   }
   const isRect = c => { const s = aqState(c); return !!s && s.where === "region" && !!s.loc && s.loc.type === "rect"; };
-  let aqMoveFrom = "";                       // the rectangle when the "move" step opened: moved once it differs
   async function aqAddSrc(c, src) {
     await aqTab(c, "plot");
     if (!plotHas(c, src)) await c.click(`#aqpAdd [data-add="${src}"]`);
@@ -1392,8 +1390,8 @@
         title: "Draw the rectangle on the map",
         summary: "Click the rectangle button on the map, then press and drag on the map from one corner to the other.",
         text: `<p>Click the <b>rectangle</b> button on the map (it turns teal while drawing), then <b>press and drag</b> on the map from one corner of the area to the other. Release the mouse: the rectangle stays on the map and the graph shows the SO&#8322; of its cells, combined by their <b>mean</b>.</p>
-               <p>Draw it over the Dublin area.</p>`,
-        tip: `<b>Esc</b> cancels the drawing. <b>Combine cells by</b> (under the area) switches from the mean to the median or the sum of the cells.`,
+               <p>Draw it over <b>County Dublin</b>: from the Dublin Mountains in the south-west to Balbriggan in the north-east.</p>`,
+        tip: `<b>Esc</b> cancels the drawing. To move the rectangle later, press on it and <b>drag</b> it: the graph is redrawn for its new place. <b>Combine cells by</b> (under the area) switches from the mean to the median or the sum of the cells.`,
         target: c => c.q("#map .map-draw"), place: "right",
         prepare: async c => {
           await aqTab(c, "plot");
@@ -1404,7 +1402,7 @@
         auto: async c => {
           const p = aqp(c); if (!p) throw new Error("Open the Plot tab of the Air Quality view first.");
           const [s, w, n, e] = AQ.draw;
-          p.fit([[s - 0.25, w - 0.6], [n + 0.25, e + 0.3]]); await sleep(1000);     // the Dublin area, so the drawing is seen
+          p.fit([[s - 0.2, w - 0.35], [n + 0.2, e + 0.35]]); await sleep(1000);     // the Dublin area, so the drawing is seen
           if (!aqState(c).drawing) { await c.click('#map .map-draw [data-shape="rect"]'); await sleep(300); }
           await p.drawRect(s, w, n, e);
           await sleep(300); p.fit(); await sleep(1000);
@@ -1420,26 +1418,6 @@
         task: "Press + EDGAR v8.1.",
         done: c => plotHas(c, "edgar"),
         auto: c => aqAddSrc(c, "edgar")
-      },
-      {
-        id: "move", phase: "Plot a region", where: "map",
-        title: "Move the rectangle: drag it",
-        summary: "Half of the rectangle lies over the sea. Drag it onto Dublin: the graph is redrawn for its new place.",
-        text: `<p>A drawn rectangle or polygon can be <b>moved</b>: point at it (the cursor becomes a cross of arrows), press and <b>drag</b> it to a new place. When you release it, the graph is redrawn for the new area.</p>
-               <p>Half of this rectangle lies over the sea, where there are few emission cells. Drag it west, onto <b>Dublin</b>.</p>`,
-        target: c => c.q("#map"), place: "left",
-        prepare: async c => {
-          await aqTab(c, "plot");
-          const s = aqState(c); aqMoveFrom = s && s.loc ? JSON.stringify(s.loc) : "";
-          const p = aqp(c); if (p) { p.fit(); await sleep(900); }
-        },
-        task: "Drag the rectangle west, onto Dublin.",
-        done: c => { const s = aqState(c); return isRect(c) && !!aqMoveFrom && JSON.stringify(s.loc) !== aqMoveFrom; },
-        auto: async c => {
-          const p = aqp(c); if (!p || !isRect(c)) throw new Error("Draw the rectangle first (previous step).");
-          await p.moveBy(AQ.move[0], AQ.move[1]); await sleep(300); p.fit();
-          await plotWait(c, "edgar");
-        }
       },
       {
         id: "graph", phase: "Plot a region", where: "map",
@@ -1496,7 +1474,7 @@
       {
         id: "finish", phase: "Done",
         title: "Air quality map complete",
-        text: `<p>You have mapped 2016 SO&#8322; emissions, placed Dublin&rsquo;s health facilities on top, styled both layers, followed the SO&#8322; of a region you drew and moved, and saved the figure.</p>
+        text: `<p>You have mapped 2016 SO&#8322; emissions, placed Dublin&rsquo;s health facilities on top, styled both layers, followed the SO&#8322; of a region you drew over Dublin, and saved the figure.</p>
                <p><b>Next, try this:</b></p>
                <ul><li>Choose <b>NO&#8339;</b> or <b>PM&#8322;.&#8325;</b> and tick <b>Google Air View</b> to compare emissions with road-level concentrations measured in Dublin.</li>
                    <li>Switch the source to <b>MapEIre</b> for 1 km detail around schools or health centres.</li>
