@@ -1809,6 +1809,18 @@ html.map-standalone .ov-about{margin-top:auto;padding:.1rem .9rem .2rem;border-t
 .aqr-sub{font-size:.66rem;font-weight:600;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .aqr.checked .aqr-sub{color:var(--teal)}
 .aqr-top + .aqr-row{margin-top:.1rem}
+/* Folded (15 Dec 2026): only the tick box and the name show until the emission map is ticked, or after another
+   section of the panel is opened; the chevron opens it again */
+.aqr.folded .aqr-row,.aqr.folded .aqr-status{display:none}
+.aqr.folded .aqr-card{padding-bottom:0;gap:0}
+.aqr.folded .aqr-top{border-bottom:0}
+.aqr-top{display:flex;align-items:center}
+.aqr-top .ov-item-head{flex:1 1 auto;min-width:0}
+.aqr-fold{flex:0 0 auto;width:30px;height:30px;margin-right:.35rem;border:1px solid var(--grey-border);border-radius:8px;background:#fff;
+  color:var(--navy);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.aqr-fold:hover{border-color:var(--teal);background:var(--teal-light)}
+.aqr-fold i{transition:transform .2s}
+.aqr:not(.folded) .aqr-fold i{transform:rotate(180deg)}
 /* its settings card (right panel) */
 .aqr-scale{display:flex;padding:2px;border-radius:8px;background:var(--grey-panel);border:1px solid var(--grey-border)}
 .aqr-scale button{flex:1 1 0;border:0;border-radius:6px;background:transparent;color:var(--navy);font:inherit;font-size:.72rem;font-weight:700;
@@ -2738,14 +2750,19 @@ html.map-standalone:not(.ms-aq) #map .ov-map-legend{display:none!important}
 .ov-card-h i{color:var(--teal)}
 /* Style / Plot tabs of the Air Quality right panel */
 .ov-results .cmp-res-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
-.aq-tabs{display:flex;gap:.25rem;padding:.45rem .8rem 0;background:var(--grey-panel);border-bottom:1px solid var(--grey-border)}
-.aq-tabs button{display:inline-flex;align-items:center;gap:.35rem;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;
-  background:none;font-family:inherit;font-size:.78rem;font-weight:800;color:var(--text-muted);padding:.4rem .9rem;margin-bottom:-1px;cursor:pointer}
-.aq-tabs button:hover{color:var(--navy)}
-.aq-tabs button[aria-selected="true"]{background:#fff;border-color:var(--grey-border);color:var(--navy)}
-.aq-tabs button[aria-selected="true"] i{color:var(--teal)}
-.aq-tabs button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
-.aq-tab-n{display:inline-flex;min-width:1.1rem;justify-content:center;padding:0 .3rem;border-radius:999px;background:var(--teal);color:#fff;font-size:.62rem}
+/* Style | Plot: two large tabs side by side (15 Dec 2026), the selected one filled teal, so they read as two pages */
+.aq-tabs{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;padding:.6rem .8rem;background:var(--grey-panel);border-bottom:1px solid var(--grey-border)}
+.aq-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:42px;
+  border:1.5px solid var(--grey-border);border-radius:10px;background:#fff;
+  font-family:inherit;font-size:.95rem;font-weight:800;letter-spacing:.01em;color:var(--navy);padding:.45rem .9rem;cursor:pointer;
+  box-shadow:0 1px 2px rgba(10,32,56,.06);transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+.aq-tabs button i{font-size:1.05rem;color:var(--teal)}
+.aq-tabs button:hover{border-color:var(--teal);background:var(--teal-light)}
+.aq-tabs button[aria-selected="true"]{background:var(--teal);border-color:var(--teal);color:#fff;box-shadow:0 4px 12px rgba(14,140,138,.30)}
+.aq-tabs button[aria-selected="true"] i{color:#fff}
+.aq-tabs button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.aq-tab-n{display:inline-flex;min-width:1.2rem;justify-content:center;padding:0 .35rem;border-radius:999px;background:var(--teal);color:#fff;font-size:.7rem}
+.aq-tabs button[aria-selected="true"] .aq-tab-n{background:#fff;color:var(--teal)}
 .aq-tab-n[hidden]{display:none}
 .aq-plot-body[hidden],#ovSettingsBody[hidden]{display:none!important}
 .aq-plot-body{display:flex;flex-direction:column;gap:.65rem;padding:.7rem .75rem 1rem;background:#F4F6F9}
@@ -3599,7 +3616,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <p class="ms-p">Map an air pollutant&rsquo;s emissions, then tick air quality, health or school layers to show them on top. The Raster Layer view&rsquo;s emission layer is hidden here and comes back when you return to it. The active layer&rsquo;s settings open on the right; use <b>&raquo;</b> to switch.</p>
               <!-- Air pollutant emission map: national total of one pollutant, year and source (EDGAR 0.1° / MapEIre 1 km),
                    drawn under the overlay layers. Built by the "4g" script from /api/edgar/ and /api/mapeire/. -->
-              <section class="aqr" id="aqr" aria-labelledby="aqrLbl">
+              <section class="aqr folded" id="aqr" aria-labelledby="aqrLbl">
                 <p class="ov-group" id="aqrLbl">Air pollutant emissions</p>
                 <div class="aqr-card">
                   <div class="ov-item-row aqr-top">
@@ -3609,6 +3626,8 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                         <span class="aqr-sub" id="aqrSub">Choose a pollutant, year and source</span></span></label>
                     <button type="button" class="ov-open" id="aqrOpen" aria-label="Open the settings and details of the emission map"
                             title="Show this layer's settings and details" hidden><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+                    <button type="button" class="aqr-fold" id="aqrFold" aria-expanded="false" aria-controls="aqr"
+                            title="Show or hide the pollutant, year and source"><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
                   </div>
                   <div class="aqr-row">
                     <label class="aqr-f aqr-f-pol"><span class="aqr-k">Pollutant</span>
@@ -7154,6 +7173,53 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
 <script src="/static/explorer/trend/trend-chart.js?v=20261209g"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
 <script>
+/* Air Quality left panel as an accordion (15 Dec 2026): the emission map card, Shapefile layers and About this
+   dataset. Opening one folds the others; the emission card shows its pollutant, year and source only while it is
+   ticked (its chevron opens or folds it); ticking any other layer folds the emission card and About. */
+(() => {
+  const view = document.getElementById("msOverlay"), aqr = document.getElementById("aqr");
+  const on = document.getElementById("aqrOn"), fold = document.getElementById("aqrFold");
+  if (!view || !aqr || !on || !fold) return;
+  const setAqr = open => { aqr.classList.toggle("folded", !open); fold.setAttribute("aria-expanded", String(open)); };
+  const foldAbout = () => document.querySelectorAll(".ov-about .ms-step.is-open").forEach(st => {
+    st.classList.remove("is-open"); st.querySelector(".ms-step-btn")?.setAttribute("aria-expanded", "false"); });
+  const foldShp = () => view.querySelectorAll("details.ov-shp[open]").forEach(d => { d.open = false; });
+  function collapseOthers(keep){
+    if (keep !== "aqr") setAqr(false);
+    if (keep !== "shp") foldShp();
+    if (keep !== "about") foldAbout();
+  }
+  // The card follows its tick box, also when a saved state or a tour ticks it
+  let was = aqr.classList.contains("checked");
+  setAqr(was || on.checked);
+  new MutationObserver(() => {
+    const now = aqr.classList.contains("checked");
+    if (now !== was) { was = now; setAqr(now); }
+  }).observe(aqr, { attributes: true, attributeFilter: ["class"] });
+  on.addEventListener("change", () => { if (on.checked) { setAqr(true); collapseOthers("aqr"); } else setAqr(false); });
+  fold.addEventListener("click", () => {
+    const open = aqr.classList.contains("folded");
+    setAqr(open); if (open) collapseOthers("aqr");
+  });
+  // Shapefile layers opened by the viewer (its header clicked while folded; a restored or scripted opening is left alone)
+  view.addEventListener("click", e => {
+    const sm = e.target.closest?.("details.ov-shp > summary"); if (!sm) return;
+    if (!sm.parentElement.open) collapseOthers("shp");
+  });
+  // About this dataset opened (its own listener has already run when the click reaches the document)
+  document.addEventListener("click", e => {
+    const b = e.target.closest?.(".ov-about .ms-step-btn"); if (!b) return;
+    if (b.closest(".ms-step")?.classList.contains("is-open")) collapseOthers("about");
+  });
+  // Another layer ticked: fold the emission card and About; Google Air View (outside Shapefile layers) folds that too
+  view.addEventListener("change", e => {
+    const t = e.target; if (!t.matches?.("#ovList .ov-on") || !t.checked) return;
+    setAqr(false); foldAbout();
+    if (!t.closest("details.ov-shp")) foldShp();
+  });
+})();
+</script>
+<script>
 /* Section full screen: a "Full screen" button in every section but the Explorer page (see .sec-fs in the CSS).
    The page itself goes full screen with html.sec-full, which hides the header, the menu and the footer. */
 (() => {
@@ -7203,7 +7269,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
   }));
 })();
 </script>
-<script src="/static/explorer/tour/tour.js?v=20261214d" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261215a" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261209a" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261213b" defer></script>
@@ -14658,8 +14724,8 @@ if (MAP_STANDALONE) (function overlayLayers(){
     const box = document.createElement("div");
     box.className = "ov-about";
     box.hidden = !(s.on && activeId === s.cfg.id);
-    box.innerHTML = `<section class="ms-step is-open">
-      <h3 class="ms-step-h"><button type="button" class="ms-step-btn" aria-expanded="true" aria-controls="${id}">
+    box.innerHTML = `<section class="ms-step">
+      <h3 class="ms-step-h"><button type="button" class="ms-step-btn" aria-expanded="false" aria-controls="${id}">
         <span class="ms-badge info"><i class="bi bi-info-lg"></i></span>
         <span class="ms-step-txt"><span class="ms-step-title">About this dataset</span><span class="ms-step-sum">${esc(s.cfg.name)}</span></span>
         <i class="bi bi-chevron-down ms-chev" aria-hidden="true"></i></button></h3>
@@ -16264,7 +16330,7 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
     const id = "aqr-about";
     const el = document.createElement("div");
     el.className = "ov-about" + (aboutEl?.classList.contains("more-open") ? " more-open" : "");
-    const wasOpen = !aboutEl || aboutEl.querySelector(".ms-step")?.classList.contains("is-open");
+    const wasOpen = !!aboutEl && !!aboutEl.querySelector(".ms-step")?.classList.contains("is-open");   // folded at first
     el.innerHTML = `<section class="ms-step${wasOpen ? " is-open" : ""}">
       <h3 class="ms-step-h"><button type="button" class="ms-step-btn" aria-expanded="${wasOpen}" aria-controls="${id}">
         <span class="ms-badge info"><i class="bi bi-info-lg"></i></span>
