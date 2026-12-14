@@ -10824,6 +10824,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         st.touched = true;
         if (ds() === "inverse") refreshYearsB();
         if (ds() === "edgar" && key === "sector") refreshEdgarYearsB();
+        if (ds() === "mapeire" && key === "year") refreshMapeireB();
         schedule();
       });
       return s;
@@ -10841,10 +10842,11 @@ if (MAP_STANDALONE) (function mapWindow(){
       if (tok !== st.buildTok || name !== ds()) return;
       fieldsB.innerHTML = ""; B = {}; st.touched = false; st.builtFor = name;
       if (name === "mapeire") {
+        // Year and sector lists follow layer A's pollutant, as layer A's do (filled in refreshMapeireB)
         B.year = field("year", "Year");
-        fill(B.year, M.years.slice().reverse().map(y => [String(y), String(y)]), "Select year");
+        fill(B.year, [], "Select year");
         B.sector = field("sector", "Sector");
-        fill(B.sector, Object.entries(M.sectors).sort((a, b) => sectorAZ(a[1].name, b[1].name)).map(([k, s]) => [k, s.name]), "Select sector");
+        fill(B.sector, [], "Select sector");
         B.parameter = locked("Pollutant");
       } else if (name === "edgar") {
         // Sector and year lists follow layer A's pollutant (filled in syncFromA)
@@ -10866,6 +10868,24 @@ if (MAP_STANDALONE) (function mapWindow(){
         fillEstimatesB();
       }
       syncFromA();
+    }
+    // MapEIre layer B: the same rule as layer A: only the years and sectors where A's pollutant (or the
+    // gas of step 1) has emissions; keep B's year and sector where they still apply
+    function refreshMapeireB(){
+      const M = st.meta.mapeire, a = selA();
+      if (!M || !B.year) return;
+      const c = a.parameter || MAP_GAS.code("mapeire");
+      const has = (y, s) => !!M.layers[y]?.[s]?.[c]?.nonzero;
+      const years = c ? M.years.filter(y => Object.keys(M.layers[y] || {}).some(s => has(y, s))) : M.years;
+      const keepY = B.year.value;
+      fill(B.year, years.slice().reverse().map(y => [String(y), String(y)]), "Select year");
+      if (years.includes(+keepY)) B.year.value = keepY;
+      const y = B.year.value, keepS = B.sector.value;
+      const secs = !y ? [] : Object.keys(M.layers[y] || {}).filter(s => !c || has(y, s))
+        .sort((p, q) => sectorAZ(M.sectors[p].name, M.sectors[q].name));
+      fill(B.sector, secs.map(s => [s, `${M.sectors[s].name}${M.sectors[s].code ? " · " + M.sectors[s].code : ""}`]), "Select sector");
+      if (secs.includes(keepS)) B.sector.value = keepS;
+      B.sector.disabled = !y;
     }
     // EDGAR layer B: the years with data for B's sector and A's pollutant (keep the year if it has it)
     function refreshEdgarYearsB(){
@@ -10917,7 +10937,8 @@ if (MAP_STANDALONE) (function mapWindow(){
       if (name === "mapeire") {
         const p = M.pollutants[a.parameter];
         B.parameter.textContent = p ? p.label : "Choose layer A's pollutant first";
-        if (prefill) { B.year.value = a.year; B.sector.value = a.sector; }
+        refreshMapeireB();
+        if (prefill) { B.year.value = a.year; refreshMapeireB(); B.sector.value = a.sector; }
         return;
       }
       B.gas.textContent = a.gas ? `${M.gases[a.gas].formula} · ${M.gases[a.gas].name}` : "Choose layer A's gas first";
