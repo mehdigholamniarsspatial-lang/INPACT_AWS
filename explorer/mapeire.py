@@ -114,6 +114,8 @@ def layer(year: str, sector: str, pollutant: str) -> Optional[dict]:
     The stored integers and everything needed to decode and colour them, or ``None`` if the
     selection is not valid. Inputs are checked against the metadata, never used to build a path.
     """
+    if sector == TOTAL:
+        return total_layer(year, pollutant)
     meta = load_metadata()
     b = band_info(year, sector, pollutant)
     if b is None or sector not in meta.get("sectors", {}) or pollutant not in meta.get("pollutants", {}):
@@ -132,6 +134,108 @@ def layer(year: str, sector: str, pollutant: str) -> Optional[dict]:
     }
 
 
+# ---------------------------------------------------------------------------
+# National total (sector "TOTAL"): the sum of the national GNFR sectors A–L, as in the national
+# inventory reported under the Air Convention. The memo items (O aviation cruise, P international
+# shipping) and LULUCF are not added. Used by the Air Quality view's pollutant map.
+# ---------------------------------------------------------------------------
+TOTAL = "TOTAL"
+_TOTAL_CACHE: Dict[str, np.ndarray] = {}
+_TOTAL_SCALE: Dict[str, Optional[dict]] = {}
+
+
+def national_sectors() -> list:
+    """Sector keys of GNFR A–L (the national total), in metadata order."""
+    out = []
+    for key, s in load_metadata().get("sectors", {}).items():
+        code = str(s.get("code", ""))
+        if code.startswith("GNFR ") and code[5:] in tuple("ABCDEFGHIJKL"):
+            out.append(key)
+    return out
+
+
+def total_values(year: str, pollutant: str) -> Optional[np.ndarray]:
+    """Decoded national-total grid (rows × cols) of a pollutant: NaN where every sector is NoData."""
+    sectors = [s for s in national_sectors() if band_info(year, s, pollutant) is not None]
+    if not sectors:
+        return None
+    key = f"{year}|{pollutant}|{_META_CACHE['mtime']}"
+    with _LOCK:
+        arr = _TOTAL_CACHE.get(key)
+    if arr is None:
+        acc, seen = None, None
+        for s in sectors:
+            v = values(year, s, pollutant)
+            ok = np.isfinite(v)
+            acc = np.where(ok, v, 0.0) if acc is None else acc + np.where(ok, v, 0.0)
+            seen = ok if seen is None else (seen | ok)
+        arr = np.where(seen, acc, np.nan)
+        with _LOCK:
+            if len(_TOTAL_CACHE) >= 24:
+                _TOTAL_CACHE.pop(next(iter(_TOTAL_CACHE)))
+            _TOTAL_CACHE[key] = arr
+    return arr
+
+
+def total_scale(pollutant: str) -> Optional[dict]:
+    """Log colour scale of the national total, fixed over every year (the rule of build_mapeire_grids.py)."""
+    key = f"{pollutant}|{_META_CACHE['mtime']}"
+    if key not in _TOTAL_SCALE:
+        parts = []
+        for y in load_metadata().get("years", []):
+            v = total_values(str(y), pollutant)
+            if v is not None:
+                parts.append(v[np.isfinite(v) & (v > 0)])
+        pos = np.concatenate(parts) if parts else np.array([])
+        if not pos.size:
+            _TOTAL_SCALE[key] = None
+        else:
+            hi = float(np.percentile(pos, 99.5)) if pos.size > 200 else float(pos.max())
+            lo = max(float(np.percentile(pos, 1)), hi * 1e-5)
+            _TOTAL_SCALE[key] = {"kind": "log", "lo": min(lo, hi), "hi": hi}
+    return _TOTAL_SCALE[key]
+
+
+def national_availability() -> dict:
+    """{year: {pollutant: {"total", "sectors"}}} for national totals with emissions (from the metadata only)."""
+    meta, out = load_metadata(), {}
+    for y in meta.get("years", []):
+        for s in national_sectors():
+            entry = meta.get("layers", {}).get(f"{y}|{s}")
+            if not entry:
+                continue
+            for code, p in entry["pollutants"].items():
+                if p.get("nonzero"):
+                    t = out.setdefault(str(y), {}).setdefault(code, {"total": 0.0, "sectors": 0})
+                    t["total"] += p["total"]
+                    t["sectors"] += 1
+    return out
+
+
+def total_layer(year: str, pollutant: str) -> Optional[dict]:
+    """The national-total layer as decoded values (4 significant digits; null = NoData)."""
+    meta = load_metadata()
+    if pollutant not in meta.get("pollutants", {}):
+        return None
+    v = total_values(year, pollutant)
+    if v is None:
+        return None
+    p = meta["pollutants"][pollutant]
+    flat = v.ravel()
+    finite = np.isfinite(flat)
+    pos = flat[finite & (flat > 0)]
+    return {
+        "v": [float(f"{x:.4g}") if ok else None for x, ok in zip(flat.tolist(), finite.tolist())],
+        "unit": p["unit"], "unit_long": p["unit_long"],
+        "total": float(np.nansum(flat)), "min": float(pos.min()) if pos.size else 0.0,
+        "max": float(pos.max()) if pos.size else 0.0,
+        "nonzero_cells": int(pos.size), "cells": int(finite.sum()),
+        "all_zero": not pos.size,
+        "colour": total_scale(pollutant),
+        "sectors": [s for s in national_sectors() if band_info(year, s, pollutant) is not None],
+    }
+
+
 def catalog() -> dict:
     """Everything the page needs to build the MapEIre dropdowns, draw the grid and label the layers."""
     meta = load_metadata()
@@ -146,4 +250,5 @@ def catalog() -> dict:
     # so a rebuilt dataset is never served from a browser cache of the old one
     version = str(int(_META_CACHE["mtime"] or 0))
     return {k: meta[k] for k in ("grid", "years", "sectors", "pollutants", "groups", "scales", "source") if k in meta} \
-        | {"layers": avail, "version": version}
+        | {"layers": avail, "version": version, "national": national_availability(),
+           "national_sectors": national_sectors()}

@@ -1782,6 +1782,67 @@ html.map-standalone .ov-about{margin-top:auto;padding:.1rem .9rem .2rem;border-t
 .ov-filter-clear[hidden]{display:none}
 .ov-filter .ov-note{margin-top:.35rem}
 .ov-filter .ov-note.err{color:#B03A2E}
+/* ---- Air pollutant map: two compact rows (Pollutant · Year / Source · opacity · remove) ---- */
+.aqr{margin:0 0 .75rem}
+.aqr-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.aqr-head .ov-group{margin-bottom:.35rem}
+.aqr-live{display:none;align-items:center;gap:.3rem;font-size:.62rem;font-weight:800;letter-spacing:.04em;color:var(--teal);margin-bottom:.35rem}
+.aqr-live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 3px rgba(14,140,138,.18)}
+.aqr.on .aqr-live{display:inline-flex}
+.aqr-card{border:1px solid var(--grey-border);border-radius:10px;background:#fff;padding:.45rem;display:grid;gap:.4rem;
+  transition:border-color .15s,box-shadow .15s}
+.aqr.on .aqr-card{border-color:var(--teal);box-shadow:0 0 0 2px rgba(14,140,138,.14)}
+.aqr-row{display:flex;gap:.4rem;align-items:stretch;min-width:0}
+.aqr-f{position:relative;display:flex;flex-direction:column;justify-content:center;min-width:0;margin:0;
+  border:1px solid var(--grey-border);border-radius:7px;background:var(--grey-panel);padding:.16rem .5rem .1rem;cursor:pointer}
+.aqr-f:hover{border-color:#B9C6D2}
+.aqr-f:focus-within{border-color:var(--teal);background:#fff;box-shadow:0 0 0 2px rgba(14,140,138,.15)}
+.aqr-f-pol{flex:1 1 auto}
+.aqr-f-yr{flex:0 0 104px}
+.aqr-k{font-size:.56rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--text-muted);line-height:1.1;pointer-events:none}
+.aqr-f select{appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:0 1.05rem 0 0;margin:0;width:100%;min-width:0;
+  font:inherit;font-size:.8rem;font-weight:700;color:var(--navy);line-height:1.3;cursor:pointer;text-overflow:ellipsis;outline:none}
+.aqr-f::after{content:"";position:absolute;right:.55rem;bottom:.55rem;width:6px;height:6px;border-right:2px solid var(--text-muted);
+  border-bottom:2px solid var(--text-muted);transform:rotate(45deg);pointer-events:none}
+.aqr-f select:disabled{cursor:not-allowed;color:var(--text-muted)}
+.aqr-src{flex:1 1 auto;display:flex;min-width:0;padding:2px;border-radius:8px;background:var(--grey-panel);border:1px solid var(--grey-border)}
+.aqr-src button{flex:1 1 0;min-width:0;border:0;border-radius:6px;background:transparent;color:var(--navy);font:inherit;font-size:.76rem;
+  font-weight:800;padding:.28rem .35rem;cursor:pointer;display:flex;align-items:baseline;justify-content:center;gap:.25rem;white-space:nowrap;
+  transition:background .12s,color .12s}
+.aqr-src button small{font-size:.6rem;font-weight:700;color:var(--text-muted)}
+.aqr-src button:not([aria-checked="true"]):hover:not(:disabled){background:#fff}
+.aqr-src button[aria-checked="true"]{background:var(--teal);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.aqr-src button[aria-checked="true"] small{color:rgba(255,255,255,.85)}
+.aqr-src button:disabled{opacity:.42;cursor:not-allowed}
+.aqr-src button:focus-visible,.aqr-x:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.aqr-op{flex:0 0 70px;display:flex;align-items:center;gap:.2rem;color:var(--text-muted);font-size:.8rem}
+.aqr-op input{width:100%;min-width:0;margin:0;accent-color:var(--teal);cursor:pointer}
+.aqr-op input:disabled{cursor:not-allowed;opacity:.5}
+.aqr-x{flex:0 0 30px;border:1px solid var(--grey-border);border-radius:7px;background:#fff;color:var(--navy);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:.72rem;padding:0}
+.aqr-x:hover:not(:disabled){border-color:#C0392B;color:#C0392B}
+.aqr-x:disabled{opacity:.4;cursor:not-allowed}
+.aqr-status{margin:.3rem .1rem 0;font-size:.64rem;line-height:1.3;color:var(--text-muted);min-height:.85em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aqr-status.warn{color:#9A6212}
+.aqr-status b{color:var(--navy);font-variant-numeric:tabular-nums}
+.aqr-cb{background:rgba(255,255,255,.95);backdrop-filter:blur(6px);border-radius:10px;padding:.5rem .6rem;box-shadow:var(--shadow-md);
+  border:1px solid var(--grey-border);font-size:.7rem;color:var(--navy);width:214px}
+.aqr-cb .aqr-cb-h{display:flex;align-items:flex-start;gap:.4rem}
+.aqr-cb .aqr-cb-t{flex:1 1 auto;min-width:0;line-height:1.25}
+.aqr-cb .aqr-kick{font-size:.56rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--teal)}
+.aqr-cb .aqr-name{font-size:.8rem;font-weight:800;color:var(--navy);margin-top:.05rem}
+.aqr-cb .aqr-tot{font-size:.64rem;color:var(--text-main);margin-top:.1rem}
+.aqr-cb .aqr-tot b{font-variant-numeric:tabular-nums;color:var(--navy)}
+.aqr-cb .aqr-fold{flex:0 0 auto;border:0;background:none;color:var(--text-muted);cursor:pointer;padding:0 .1rem;font-size:.8rem;line-height:1}
+.aqr-cb .aqr-fold:hover{color:var(--teal)}
+.aqr-cb .aqr-body{margin-top:.4rem;padding-top:.4rem;border-top:1px solid var(--grey-border)}
+.aqr-cb.folded .aqr-body{display:none}
+.aqr-cb .aqr-unit{font-size:.64rem;color:var(--text-muted);margin-bottom:.3rem}
+.aqr-cb .aqr-bar{height:10px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
+.aqr-cb .aqr-ticks{display:flex;justify-content:space-between;margin-top:.15rem;font-size:.62rem;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.aqr-cb .aqr-note{margin-top:.3rem;font-size:.6rem;color:var(--text-muted);line-height:1.3}
+.aqr-cb .aqr-note a{color:inherit}
 .ov-item{border:1px solid var(--grey-border);border-radius:10px;background:#fff;margin-bottom:.5rem;
   box-shadow:0 1px 2px rgba(16,42,67,.05)}
 .ov-item.on{border-color:#9FCFCE;box-shadow:0 0 0 2px rgba(14,140,138,.12)}
@@ -2609,8 +2670,12 @@ html.map-standalone.ms-aq #map .leaflet-overlay-pane,
 html.map-standalone.ms-aq #map .leaflet-cmp-pane,
 html.map-standalone.ms-aq #map .leaflet-ts-pane{visibility:hidden}
 html.map-standalone.ms-aq #map .raster-title,
-html.map-standalone.ms-aq #map .raster-colorbar,
-html.map-standalone.ms-aq #map .leaflet-tooltip.edgar-tip{display:none!important}
+html.map-standalone.ms-aq #map .raster-colorbar:not(.aqr-cb),
+html.map-standalone.ms-aq #map .leaflet-tooltip.edgar-tip:not(.aqr-tip){display:none!important}
+/* Air Quality pollutant map (EDGAR / MapEIre totals): its own pane, legend and tooltip, Air Quality view only */
+html.map-standalone:not(.ms-aq) #map .leaflet-aqr-pane{visibility:hidden}
+html.map-standalone:not(.ms-aq) #map .aqr-cb,
+html.map-standalone:not(.ms-aq) #map .leaflet-tooltip.aqr-tip{display:none!important}
 html.map-standalone:not(.ms-aq) #map .leaflet-ov-pane,
 html.map-standalone:not(.ms-aq) #map .leaflet-ovCounty-pane{visibility:hidden}
 html.map-standalone:not(.ms-aq) #map .ov-map-legend{display:none!important}
@@ -3418,7 +3483,35 @@ a.ug-go.alt:hover{color:var(--navy)}
               <h3 class="ov-title" id="ovTitle"><i class="bi bi-wind" aria-hidden="true"></i>Layer Overlay</h3>
             </div>
             <div class="ov-body" id="ovBody">
-              <p class="ms-p">Air quality and health layers, shown on their own: the emission layer of the Raster Layer view is hidden here and comes back when you return to it. Tick a layer to show it. The active layer&rsquo;s settings open on the right and its details below; use <b>&raquo;</b> to switch.</p>
+              <p class="ms-p">Map an air pollutant&rsquo;s emissions, then tick air quality, health or school layers to show them on top. The Raster Layer view&rsquo;s emission layer is hidden here and comes back when you return to it. The active layer&rsquo;s settings open on the right; use <b>&raquo;</b> to switch.</p>
+              <!-- Air pollutant emission map: national total of one pollutant, year and source (EDGAR 0.1° / MapEIre 1 km),
+                   drawn under the overlay layers. Built by the "4g" script from /api/edgar/ and /api/mapeire/. -->
+              <section class="aqr" id="aqr" aria-labelledby="aqrLbl">
+                <div class="aqr-head">
+                  <p class="ov-group" id="aqrLbl">Air pollutant emissions</p>
+                  <span class="aqr-live" aria-hidden="true">On map</span>
+                </div>
+                <div class="aqr-card">
+                  <div class="aqr-row">
+                    <label class="aqr-f aqr-f-pol"><span class="aqr-k">Pollutant</span>
+                      <select id="aqrPol" disabled><option>Loading…</option></select></label>
+                    <label class="aqr-f aqr-f-yr"><span class="aqr-k">Year</span>
+                      <select id="aqrYear" disabled><option>—</option></select></label>
+                  </div>
+                  <div class="aqr-row">
+                    <div class="aqr-src" id="aqrSrc" role="radiogroup" aria-label="Data source">
+                      <button type="button" role="radio" data-src="edgar" aria-checked="false" disabled
+                              title="EDGAR v8.1 (JRC): all sectors, 0.1° grid, 1970–2022">EDGAR <small>0.1°</small></button>
+                      <button type="button" role="radio" data-src="mapeire" aria-checked="false" disabled
+                              title="MapEIre (EPA): national total of sectors A–L, 1 km grid, 2015, 2016 and 2019">MapEIre <small>1&nbsp;km</small></button>
+                    </div>
+                    <label class="aqr-op" title="Opacity"><i class="bi bi-circle-half" aria-hidden="true"></i>
+                      <input type="range" id="aqrOpacity" min="10" max="100" step="5" value="75" aria-label="Pollutant map opacity" disabled></label>
+                    <button type="button" class="aqr-x" id="aqrClear" aria-label="Remove the pollutant map" title="Remove from map" disabled><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                  </div>
+                </div>
+                <p class="aqr-status" id="aqrStatus" role="status"></p>
+              </section>
               <div id="ovList"><p class="ov-status"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Loading the layer list…</p></div>
             </div>
           </div>
@@ -7760,6 +7853,12 @@ const MAPEIRE = (() => {
     }
   }
   const decode = j => {
+    if (j.v) {                               // national total (sector TOTAL): decoded values, null = NoData
+      const v = new Float32Array(j.v.length);
+      for (let i = 0; i < v.length; i++) v[i] = j.v[i] === null ? NaN : j.v[i];
+      j.values = v; delete j.v;
+      return j;
+    }
     const n = j.q.length, v = new Float32Array(n), half = j.scale / 2;
     for (let i = 0; i < n; i++) {
       const q = j.q[i];
@@ -14878,6 +14977,317 @@ if (MAP_STANDALONE) (function overlayLayers(){
       .setContent(popupHtml(rows, esc(d.name[i] || "Unnamed road"), esc(`${s.cfg.name} · ${s.cfg.what}`)))
       .openOn(map);
   }
+})();
+
+/* ------------- 4g. Air Quality: air pollutant emission map (Pollutant · Year · Source) -------------
+ * Two compact rows at the top of the Layer Overlay list. One pollutant's national total for one year
+ * from EDGAR v8.1 (All sectors, 0.1° cells, /api/edgar/layer/ sector TOTAL) or MapEIre (sum of GNFR
+ * sectors A–L, 1 km cells, /api/mapeire/layer/ sector TOTAL), drawn on its own pane under the overlay
+ * layers and shown only in the Air Quality view. Log colour scale fixed over the years of each source,
+ * in the viewer's palette. Selections are remembered per viewer. */
+if (MAP_STANDALONE) (function aqPollutantMap(){
+  const $ = id => document.getElementById(id);
+  const box = $("aqr"), polSel = $("aqrPol"), yearSel = $("aqrYear"), srcBox = $("aqrSrc");
+  const opEl = $("aqrOpacity"), clearBtn = $("aqrClear"), statusEl = $("aqrStatus");
+  if (!box || !polSel || !yearSel || !srcBox) return;
+  const root = document.documentElement;
+  const { esc, fmtVal } = GRID_UI;
+  const srcBtns = [...srcBox.querySelectorAll("button[data-src]")];
+  const KEY = "inpact.aqPollutantMap";
+  const SRC_NAME = { edgar: "EDGAR v8.1", mapeire: "MapEIre" };
+
+  map.createPane("aqrPane").style.zIndex = 420;          // above the basemap, under the overlay layers (450)
+  const renderer = L.canvas({ pane: "aqrPane", padding: .3 });
+
+  // Pollutants: the air pollutants of both sources, matched by species (EDGAR key, MapEIre key)
+  const CORE = [
+    ["Gases", [["NOx", "NOx", "NOx"], ["SO2", "SO2", "SOx"], ["NH3", "NH3", "NH3"], ["CO", "CO", "CO"], ["NMVOC", "NMVOC", "NMVOC"]]],
+    ["Particulate matter", [["PM25", "PM25", "PM2_5"], ["PM10", "PM10", "PM10"], ["BC", "BC", "BC"], ["OC", "OC", null], ["TSP", null, "TSP"]]],
+  ];
+  const EXTRA_GROUPS = ["Heavy metals", "Persistent organic pollutants"];   // MapEIre only
+
+  let E = null, M = null;          // catalogues: /api/edgar/ and /api/mapeire/
+  let POL = {};                    // key -> { key, label, formula, name, edgar, mapeire, group }
+  let st = { pol: "NOx", year: "", src: "", opacity: 75 };
+  try { st = { ...st, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch (e) { /* defaults */ }
+  let current = null;              // { src, pol, year, layer, draw } on the map
+  let edgarCells = null;           // { group, rects, pos: Map(grid index -> value index) }
+  let grid = null;                 // MapEIre GridCanvas
+  let legend = null, tip = null, tipOn = false, token = 0, loadP = null;
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ pol: st.pol, year: st.year, src: st.src, opacity: st.opacity })); } catch (e) {} };
+  const setStatus = (html, warn) => { statusEl.innerHTML = html || ""; statusEl.classList.toggle("warn", !!warn); };
+
+  // ---- catalogues (loaded the first time the Air Quality view opens) ----
+  function load(){
+    if (loadP) return loadP;
+    setStatus("Loading the pollutant list…");
+    loadP = Promise.allSettled([
+      fetch("/api/edgar/").then(r => r.json()).then(d => d.ok ? d : Promise.reject(new Error(d.detail))),
+      MAPEIRE.catalog(),
+    ]).then(([e, m]) => {
+      E = e.status === "fulfilled" ? e.value : null;
+      M = m.status === "fulfilled" ? m.value : null;
+      if (!E && !M) throw new Error("The emission maps are not available.");
+      buildPollutants(); fillPollutants(); onPollutant(true);
+      setStatus(st.src ? "" : "Choose a source to show the map.");
+    }).catch(err => { loadP = null; setStatus(esc(err.message || "The emission maps could not be loaded."), true); });
+    return loadP;
+  }
+  const edgarYears = k => (E && k && E.layers[`${k}|TOTAL`]) || [];
+  const mapeireYears = k => (M && k && M.national) ? Object.keys(M.national).filter(y => M.national[y][k]).map(Number) : [];
+  function buildPollutants(){
+    POL = {};
+    const add = (key, group, ek, mk) => {
+      const eg = E && ek ? E.gases[ek] : null, mp = M && mk ? M.pollutants[mk] : null;
+      const ey = eg && eg.family === "ap" ? edgarYears(ek) : [], my = mp ? mapeireYears(mk) : [];
+      if (!ey.length && !my.length) return;
+      const formula = eg?.formula || mp?.formula || key;
+      const name = eg?.name || (mp?.label || key).replace(/\s*\([^)]*\)\s*$/, "");
+      POL[key] = { key, group, formula, name, edgar: ey.length ? ek : null, mapeire: my.length ? mk : null,
+                   note: key === "SO2" && my.length ? "MapEIre reports sulphur oxides (SOₓ) as SO₂" : "" };
+    };
+    CORE.forEach(([g, list]) => list.forEach(([k, ek, mk]) => add(k, g, ek, mk)));
+    if (M) Object.entries(M.pollutants).filter(([, p]) => EXTRA_GROUPS.includes(p.group))
+      .sort((a, b) => a[1].label.localeCompare(b[1].label)).forEach(([k, p]) => add(k, p.group, null, k));
+  }
+  function fillPollutants(){
+    polSel.innerHTML = "";
+    [...CORE.map(c => c[0]), ...EXTRA_GROUPS].forEach(g => {
+      const items = Object.values(POL).filter(p => p.group === g);
+      if (!items.length) return;
+      const og = document.createElement("optgroup"); og.label = g;
+      items.forEach(p => {
+        const o = new Option(`${p.formula} · ${p.name}`, p.key);
+        o.title = [p.edgar && "EDGAR", p.mapeire && "MapEIre"].filter(Boolean).join(" and ") + (p.note ? ` · ${p.note}` : "");
+        og.appendChild(o);
+      });
+      polSel.appendChild(og);
+    });
+    if (!POL[st.pol]) st.pol = POL.NOx ? "NOx" : Object.keys(POL)[0];
+    polSel.value = st.pol; polSel.disabled = false;
+  }
+  const yearsOf = (p, src) => src === "edgar" ? edgarYears(p.edgar) : mapeireYears(p.mapeire);
+  // Years of the pollutant, newest first, grouped by the sources that have them
+  function fillYears(p){
+    const ey = new Set(yearsOf(p, "edgar")), my = new Set(yearsOf(p, "mapeire"));
+    const all = [...new Set([...ey, ...my])].sort((a, b) => b - a);
+    const groups = [["EDGAR and MapEIre", all.filter(y => ey.has(y) && my.has(y))],
+                    ["EDGAR only", all.filter(y => ey.has(y) && !my.has(y))],
+                    ["MapEIre only", all.filter(y => my.has(y) && !ey.has(y))]];
+    yearSel.innerHTML = "";
+    groups.forEach(([label, ys]) => {
+      if (!ys.length) return;
+      const og = document.createElement("optgroup"); og.label = label;
+      ys.forEach(y => og.appendChild(new Option(String(y), String(y))));
+      yearSel.appendChild(og);
+    });
+    // keep the year, else the newest year both sources have, else the newest year
+    const keep = all.includes(+st.year) ? +st.year : (groups[0][1][0] || all[0]);
+    st.year = String(keep); yearSel.value = st.year; yearSel.disabled = !all.length;
+  }
+  // Source buttons: enabled where the source has the pollutant in that year
+  function syncSources(p){
+    srcBtns.forEach(b => {
+      const ok = yearsOf(p, b.dataset.src).includes(+st.year);
+      b.disabled = !ok;
+      b.setAttribute("aria-checked", String(st.src === b.dataset.src && ok));
+      b.title = ok ? `${SRC_NAME[b.dataset.src]}: ${p.formula}, ${st.year}`
+        : `${SRC_NAME[b.dataset.src]} has no ${p.formula} map for ${st.year}` +
+          (yearsOf(p, b.dataset.src).length ? ` (years: ${rangeText(yearsOf(p, b.dataset.src))})` : "");
+    });
+  }
+  const rangeText = ys => { const s = [...ys].sort((a, b) => a - b); return s.length > 4 ? `${s[0]}–${s.at(-1)}` : s.join(", "); };
+
+  function onPollutant(initial){
+    const p = POL[st.pol];
+    if (!p) return;
+    fillYears(p); onYear(initial);
+  }
+  function onYear(initial){
+    const p = POL[st.pol];
+    // a chosen source without this year switches to the other one (only while a map is shown)
+    if (st.src && !yearsOf(p, st.src).includes(+st.year)) {
+      const other = st.src === "edgar" ? "mapeire" : "edgar";
+      st.src = (current || initial) && yearsOf(p, other).includes(+st.year) ? other : "";
+    }
+    syncSources(p); save();
+    if (st.src && (current || initial)) draw(); else if (!st.src) removeLayer();
+  }
+  polSel.addEventListener("change", () => { st.pol = polSel.value; onPollutant(false); });
+  yearSel.addEventListener("change", () => { st.year = yearSel.value; onYear(false); });
+  srcBtns.forEach(b => b.addEventListener("click", () => {
+    if (b.disabled) return;
+    st.src = b.dataset.src; syncSources(POL[st.pol]); save(); draw();
+  }));
+  srcBox.addEventListener("keydown", e => {     // arrow keys move between the two sources (radio group)
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    const on = srcBtns.filter(b => !b.disabled);
+    const i = on.indexOf(document.activeElement), n = on[(i + (e.key === "ArrowRight" ? 1 : -1) + on.length) % on.length];
+    if (n) { n.focus(); n.click(); e.preventDefault(); }
+  });
+  opEl.value = st.opacity;
+  opEl.addEventListener("input", () => {
+    st.opacity = +opEl.value; save();
+    if (!current) return;
+    if (current.src === "mapeire") grid?.setOpacity(st.opacity / 100); else styleEdgar();
+  });
+  clearBtn.addEventListener("click", () => { st.src = ""; save(); token++; removeLayer(); syncSources(POL[st.pol]); setStatus("Choose a source to show the map."); });
+
+  // ---- colours: log scale between the layer's fixed lo / hi, in the viewer's palette ----
+  const tLog = (v, s) => {
+    const lo = Math.log10(s.lo), hi = Math.log10(s.hi);
+    return hi > lo ? (Math.log10(Math.min(Math.max(v, s.lo), s.hi)) - lo) / (hi - lo) : .5;
+  };
+  const scaleOf = c => c.src === "edgar" ? c.layer.scale : c.layer.colour;
+
+  // ---- drawing ----
+  function draw(){
+    const p = POL[st.pol], src = st.src, year = st.year;
+    if (!p || !src || !year) return;
+    const my = ++token, label = `${p.formula} · ${year} · ${SRC_NAME[src]}`;
+    setStatus(`<i class="bi bi-hourglass-split" aria-hidden="true"></i> Loading ${esc(label)}…`);
+    box.setAttribute("aria-busy", "true");
+    const req = src === "edgar"
+      ? fetch(`/api/edgar/layer/?${new URLSearchParams({ gas: p.edgar, sector: "TOTAL", year, month: "annual" })}`)
+          .then(r => r.json()).then(j => j.ok ? j : Promise.reject(new Error(j.detail || "The EDGAR layer could not be loaded.")))
+      : MAPEIRE.getLayer({ year, sector: "TOTAL", pollutant: p.mapeire });
+    req.then(layer => {
+      if (my !== token) return;
+      removeLayer();
+      current = { src, pol: p.key, year, layer };
+      if (layer.all_zero || !scaleOf(current)) {
+        setStatus(`${esc(label)}: no emission is assigned to any cell, so there is nothing to map.`, true);
+        current = null; return;
+      }
+      if (src === "edgar") drawEdgar(layer); else drawMapeire(layer);
+      legend = buildLegend(); legend.addTo(map);
+      box.classList.add("on"); clearBtn.disabled = false; opEl.disabled = false;
+      setStatus(`National total <b>${fmtVal(layer.total)}</b> ${esc(totalUnit(current))} · hover the map for cell values`);
+    }).catch(err => { if (my === token) setStatus(esc(err.message || "The map could not be loaded."), true); })
+      .finally(() => { if (my === token) box.removeAttribute("aria-busy"); });
+  }
+  function removeLayer(){
+    if (edgarCells && map.hasLayer(edgarCells.group)) map.removeLayer(edgarCells.group);
+    if (grid && map.hasLayer(grid)) map.removeLayer(grid);
+    if (legend) { map.removeControl(legend); legend = null; }
+    hideTip();
+    current = null;
+    box.classList.remove("on"); clearBtn.disabled = true; opEl.disabled = true;
+  }
+  // EDGAR: one rectangle per 0.1° cell of the air-pollutant grid (built once, restyled per layer)
+  function drawEdgar(){
+    if (!edgarCells) {
+      const g = E.families.ap.grid, group = L.featureGroup(), pos = new Map();
+      const rects = g.cells.map((idx, i) => {
+        pos.set(idx, i);
+        const row = Math.floor(idx / g.cols), col = idx % g.cols, n = g.north - row * g.res, w = g.west + col * g.res;
+        return L.rectangle([[n - g.res, w], [n, w + g.res]], { renderer, stroke: false, fillOpacity: 0, interactive: false }).addTo(group);
+      });
+      edgarCells = { group, rects, pos, g };
+    }
+    styleEdgar();
+    edgarCells.group.addTo(map);
+  }
+  function styleEdgar(){
+    if (!current || current.src !== "edgar") return;
+    const { values, scale } = current.layer, a = st.opacity / 100;
+    edgarCells.rects.forEach((r, i) => {
+      const v = values[i];
+      r.setStyle(v > 0 ? { fillColor: GRID_UI.rainbow(tLog(v, scale)), fillOpacity: a } : { fillOpacity: 0 });
+    });
+  }
+  // MapEIre: the 1 km grid painted into an image and drawn tile by tile (MAPEIRE.GridCanvas)
+  function drawMapeire(layer){
+    const s = layer.colour;
+    const img = MAPEIRE.paint(layer.values, v => (v > 0 ? tLog(v, s) : null), GRID_UI.rainbow);
+    if (!grid) grid = new MAPEIRE.GridCanvas({ pane: "aqrPane", opacity: st.opacity / 100 });
+    grid.setOpacity(st.opacity / 100);
+    grid.addTo(map); grid.setImage(img);
+  }
+  // The viewer's palette changed (Raster Layer view, step 3): recolour
+  document.addEventListener("mappalette:change", () => {
+    if (!current) return;
+    if (current.src === "edgar") styleEdgar(); else drawMapeire(current.layer);
+    if (legend) { map.removeControl(legend); legend = buildLegend(); legend.addTo(map); }
+  });
+
+  // ---- legend (bottom left; foldable) ----
+  const cellText = c => c.src === "edgar" ? "0.1° cell" : "1 km cell";
+  // Mass unit of a value (a cell or the national total): "t NOₓ" (EDGAR), "kt NOₓ" (MapEIre, where it states one)
+  const totalUnit = c => {
+    const p = POL[c.pol];
+    if (c.src === "edgar") return `t ${p.formula}`;
+    const code = M.pollutants[p.mapeire]?.unit_code;
+    return code ? `${code} ${p.formula}` : `${p.formula} (unit not stated)`;
+  };
+  let folded = false;
+  function buildLegend(){
+    const c = current, p = POL[c.pol], s = scaleOf(c);
+    const src = c.src === "edgar" ? E.families.ap.source || E.source : M.source;
+    const yrs = c.src === "edgar" ? edgarYears(p.edgar) : mapeireYears(p.mapeire);
+    const ctrl = L.control({ position: "bottomleft" });
+    ctrl.onAdd = () => {
+      const div = L.DomUtil.create("div", "aqr-cb" + (folded ? " folded" : ""));
+      const unit = c.src === "edgar" ? `t ${p.formula} per 0.1° cell per year`
+        : c.layer.unit_long ? `${c.layer.unit_long[0].toUpperCase()}${c.layer.unit_long.slice(1)} per year`
+        : "Per 1 km cell per year (unit not stated in the MapEIre report)";
+      div.innerHTML = `
+        <div class="aqr-cb-h"><div class="aqr-cb-t">
+          <div class="aqr-kick">${esc(SRC_NAME[c.src])} · ${esc(c.year)}</div>
+          <div class="aqr-name">${esc(p.formula)} emissions · ${c.src === "edgar" ? "all sectors" : "national total"}</div>
+          <div class="aqr-tot">Ireland: <b>${fmtVal(c.layer.total)}</b> ${esc(totalUnit(c))}</div></div>
+          <button type="button" class="aqr-fold" aria-expanded="${!folded}" title="${folded ? "Show" : "Hide"} the colour scale">
+            <i class="bi bi-chevron-${folded ? "up" : "down"}" aria-hidden="true"></i></button></div>
+        <div class="aqr-body">
+          <div class="aqr-unit">${esc(unit)}</div>
+          <div class="aqr-bar" style="background:linear-gradient(to right, ${GRID_UI.palette.stops().join(",")})"></div>
+          <div class="aqr-ticks"><span>≤ ${fmtVal(s.lo)}</span><span>${fmtVal(Math.sqrt(s.lo * s.hi))}</span><span>≥ ${fmtVal(s.hi)}</span></div>
+          <div class="aqr-note">Log scale, fixed over ${esc(rangeText(yrs))}; cells with no emission are not drawn.
+            ${c.src === "mapeire" ? "Sum of GNFR sectors A–L (no aviation cruise or international shipping)." : "EDGAR All sectors total."}
+            ${p.note && c.src === "mapeire" ? esc(p.note) + "." : ""}
+            Source: ${src?.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.dataset || SRC_NAME[c.src])}</a>` : esc(SRC_NAME[c.src])}${src?.credit ? `, ${esc(src.credit)}` : ""}.</div>
+        </div>`;
+      div.querySelector(".aqr-fold").addEventListener("click", () => {
+        folded = !folded; map.removeControl(legend); legend = buildLegend(); legend.addTo(map);
+      });
+      L.DomEvent.disableClickPropagation(div); L.DomEvent.disableScrollPropagation(div);
+      return div;
+    };
+    return ctrl;
+  }
+
+  // ---- hover: the cell's value and its share of the national total ----
+  function cellValue(lat, lng){
+    const c = current;
+    if (c.src === "edgar") {
+      const g = edgarCells.g, row = Math.floor((g.north - lat) / g.res), col = Math.floor((lng - g.west) / g.res);
+      if (row < 0 || col < 0 || col >= g.cols) return null;
+      const i = edgarCells.pos.get(row * g.cols + col);
+      return i == null ? null : c.layer.values[i];
+    }
+    const i = MAPEIRE.cellAt(lat, lng);
+    return i < 0 ? null : c.layer.values[i];
+  }
+  function hideTip(){ if (tipOn) { map.closeTooltip(tip); tipOn = false; } }
+  map.on("mousemove", e => {
+    if (!current || !root.classList.contains("ms-aq")) return hideTip();
+    const v = cellValue(e.latlng.lat, e.latlng.lng);
+    if (v == null || !Number.isFinite(v)) return hideTip();
+    const c = current, p = POL[c.pol], share = c.layer.total > 0 && v > 0 ? v / c.layer.total * 100 : 0;
+    const unit = totalUnit(c);
+    if (!tip) tip = L.tooltip({ direction: "top", className: "edgar-tip aqr-tip", offset: [0, -8] });
+    tip.setLatLng(e.latlng).setContent(
+      `<div class="popup-title">${fmtVal(v)} ${esc(unit)}</div>
+       <div class="k">${esc(p.formula)} · ${esc(c.year)} · ${esc(SRC_NAME[c.src])} (${cellText(c)})</div>
+       ${v > 0 ? `<div>${share < 0.01 ? "&lt; 0.01" : share.toFixed(2)}% of the national total</div>` : `<div class="k">No emission assigned to this cell</div>`}`);
+    if (!tipOn) { tip.addTo(map); tipOn = true; }
+  });
+  map.on("mouseout movestart zoomstart", hideTip);
+
+  // Load the lists the first time the Air Quality view opens
+  const watch = () => { if (root.classList.contains("ms-aq")) load(); else hideTip(); };
+  new MutationObserver(watch).observe(root, { attributes: true, attributeFilter: ["class"] });
+  watch();
 })();
 
 // Open straight into the Policy Timeline when the page is loaded with #policy...
