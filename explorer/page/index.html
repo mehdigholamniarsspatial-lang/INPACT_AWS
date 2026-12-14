@@ -2712,6 +2712,7 @@ html.map-standalone:not(.ms-aq) #map .ov-map-legend{display:none!important}
 .dc-c-policy{--c:#3B5B8C;--cl:#E7EEF7}
 .dc-c-aq{--c:#2F7D4A;--cl:#E6F2EA}
 .dc-c-health{--c:#B03A5B;--cl:#F8E8EE}
+.dc-c-edu{--c:#7A5A12;--cl:#F6EFDD}
 
 /* toolbar */
 .dc-toolbar{
@@ -6032,7 +6033,7 @@ a.ug-go.alt:hover{color:var(--navy)}
             <div class="ug-step-body" id="ugA1">
               <p>In <b>Spatial Mapping</b>, click <b>Air Quality</b> in the toolbar above the map. The workspace rearranges into three areas:</p>
               <ul class="ug-list">
-                <li><b>Layer Overlay</b> (left): the list of layers, grouped as <em>Air Quality</em> and <em>Health locations</em>.</li>
+                <li><b>Layer Overlay</b> (left): the list of layers, grouped as <em>Air Quality</em>, <em>Health locations</em> and <em>Schools &amp; education</em>.</li>
                 <li><b>The map</b> (centre): the ticked layers, each with its own legend in the bottom-right corner.</li>
                 <li><b>Layer settings</b> (right): a settings card for each ticked layer.</li>
               </ul>
@@ -13598,6 +13599,37 @@ if (MAP_STANDALONE) (function overlayLayers(){
       ["bi-tags", "OSM healthcare tag (wiki)", "https://wiki.openstreetmap.org/wiki/Key:healthcare"],
     ],
   });
+  const SCHOOL_ABOUT = (shown, fields, extraNote) => ({
+    lead: "<b>OpenStreetMap schools and education &ndash; Republic of Ireland</b>: 4,503 schools, pre-schools, colleges and " +
+          "universities mapped by OpenStreetMap contributors, for comparing where children and students spend their day with air quality.",
+    more: [
+      "Features were selected through the Overpass API where the <b>amenity</b> tag is school (primary and secondary schools), " +
+      "kindergarten (pre-schools, cr&egrave;ches, Montessori), college or university. Tags are raw contributor values, not the " +
+      "Department of Education&rsquo;s school register, and carry no roll number or enrolment.",
+      "Most schools are mapped as their grounds; a school can also appear as a separate building or point, so counts are not " +
+      "counts of unique schools. Use <b>Filter by county</b> in the layer settings to show one county.",
+    ],
+    facts: [
+      ["Shown here", shown],
+      ["Fields shown", fields],
+      ["Source", "OpenStreetMap contributors, via the Overpass API (parsed with OSMnx 2.2.0)"],
+      ["Snapshot", "OSM database of 14 December 2026, 06:44 UTC (a static extract)"],
+      ["Area", "Republic of Ireland (ISO 3166-1 IE); Northern Ireland not included"],
+      ["Coordinates", "WGS 84 (EPSG:4326)"],
+      ["Licence", "Open Database License (ODbL) 1.0"],
+    ],
+    notes: [
+      "Coverage is volunteer-mapped: some schools may be missing, closed or mis-tagged.",
+      "Points for grounds outlines are placed inside the outline, not at the entrance.",
+      ...(extraNote ? [extraNote] : []),
+    ],
+    cite: "OpenStreetMap contributors. Schools and education features (amenity = school, kindergarten, college, university), Republic of Ireland. Retrieved 14 December 2026. ODbL 1.0.",
+    links: [
+      ["bi-c-circle", "OpenStreetMap copyright and licence", "https://www.openstreetmap.org/copyright"],
+      ["bi-tags", "OSM school tag (wiki)", "https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dschool"],
+      ["bi-building", "Department of Education school lists", "https://www.gov.ie/en/department-of-education/collections/data-on-individual-schools/"],
+    ],
+  });
   const OVERLAY_LAYERS = [
     { id: "airview_dublin", group: "Air Quality", name: "Google Air View", what: "Road segment",
       defaults: { field: "NO2", ramp: "turbo", reverse: false, classes: 5, method: "quantile",
@@ -13687,6 +13719,20 @@ if (MAP_STANDALONE) (function overlayLayers(){
       about: OSM_ABOUT("3,714 features as mapped: 2,674 points, 1,035 outlines and 5 lines",
         "Amenity (missing on 182); Dispensing (pharmacies: yes / no); Drive-through (yes / no)",
         "The 5 line features are mapped as lines in OSM: review them before treating every non-point feature as a building.") },
+
+    // ---- Schools & education (OSM amenity = school / kindergarten / college / university) ----
+    { id: "osm_school_points", type: "features", group: "Schools & education", name: "Schools and education (points)",
+      what: "School", titleField: "name",
+      defaults: { ...FEAT_DEFAULTS, mode: "unique", field: "amenity", shape: "circle", size: 7 },
+      about: SCHOOL_ABOUT("4,503 points, one per OSM feature (490 mapped as points; 4,013 grounds outlines drawn as a point inside them)",
+        "Name (missing on 874); Type (school 3,640, kindergarten 522, college 223, university 118)",
+        "Untick types in the legend to show primary and secondary schools only (Type = school).") },
+    { id: "osm_school_outlines", type: "features", group: "Schools & education", name: "School grounds (outlines)",
+      what: "School grounds", titleField: "name",
+      defaults: { ...FEAT_DEFAULTS, mode: "unique", field: "amenity", fillOpacity: 50, polyWidth: 1.2 },
+      about: SCHOOL_ABOUT("4,013 grounds and building outlines (3,990 polygons, 23 multipolygons)",
+        "Name (missing on 832); Type (school, kindergarten, college, university)",
+        "Outlines are small: zoom in to a town to see them. Do not add them to the points layer: both describe the same features.") },
   ];
   const METHODS = { equal: "Equal Interval", quantile: "Quantile", jenks: "Natural Breaks (Jenks)" };
   const CLASSES = [3, 4, 5, 6, 7, 8, 9];
@@ -15073,6 +15119,8 @@ const CATS = {
             desc: "Street-level air-quality measurements drawn as overlay layers in Spatial Mapping (Air Quality button), starting with Google Project Air View in Dublin City." },
   health: { label: "Health facility locations (overlays)", short: "Health locations", icon: "bi-hospital", cls: "dc-c-health",
             desc: "Health centres and OpenStreetMap healthcare facilities in the Republic of Ireland, drawn as point and polygon overlay layers in Spatial Mapping (Air Quality button)." },
+  edu:    { label: "School & education locations (overlays)", short: "Schools", icon: "bi-mortarboard", cls: "dc-c-edu",
+            desc: "Schools, pre-schools, colleges and universities mapped in OpenStreetMap for the Republic of Ireland, drawn as point and outline overlay layers in Spatial Mapping (Air Quality button)." },
   policy: { label: "GHG policy information & timelines", short: "Policy & timelines", icon: "bi-journal-text", cls: "dc-c-policy",
             desc: "The Ireland Climate Policy Timeline, the OECD and EEA policy databases it is built on, the policy roadmap and the official sources used to verify dates." },
 };
@@ -15338,6 +15386,32 @@ const DATA = [
     citation: "OpenStreetMap contributors. Selected healthcare features, Republic of Ireland [OSM extract]. Database timestamp 20 November 2026, 12:42:43 UTC. Retrieved via Overpass API on 20 November 2026. Open Database License 1.0.",
     links: [["OpenStreetMap copyright and licence", "https://www.openstreetmap.org/copyright"], ["ODbL 1.0 licence text", "https://opendatacommons.org/licenses/odbl/1-0/"], ["OSM healthcare tag (wiki)", "https://wiki.openstreetmap.org/wiki/Key:healthcare"], ["Overpass API (wiki)", "https://wiki.openstreetmap.org/wiki/Overpass_API"]],
     keywords: "openstreetmap osm health healthcare hospital clinic doctors gp dentist pharmacy chemist nursing home hospice amenity dispensing drive through footprint building outline polygon overpass odbl"
+  },
+
+  /* ---------------- School & education locations (overlays) ---------------- */
+  {
+    id: "osm-schools", cat: "edu", type: "Vector layer", icon: "bi-mortarboard",
+    title: "OpenStreetMap schools and education – Republic of Ireland",
+    provider: "OpenStreetMap contributors (via the Overpass API)",
+    summary: "4,503 schools, pre-schools, colleges and universities mapped in OpenStreetMap: 490 points and 4,013 grounds / building outlines.",
+    about: [
+      "This dataset contains 4,503 OpenStreetMap features in the Republic of Ireland whose amenity tag is school (3,640), kindergarten (522), college (223) or university (118), downloaded through the Overpass API from the OSM database of 14 December 2026, 06:44 UTC. Primary and secondary schools are tagged school; kindergarten covers pre-schools, crèches and Montessori.",
+      "Most schools are mapped as their grounds (3,990 polygons and 23 multipolygons) and 490 as points. A school can also appear as both grounds and a separate building or point, so counts are not counts of unique schools. The data are volunteer-mapped and are not the Department of Education's register: there are no roll numbers or enrolments, and coverage may be incomplete.",
+      "On this platform two layers are drawn in Spatial Mapping → Air Quality → Schools & education: Schools and education (points), one point per feature (outlines drawn as a point inside them), and School grounds (outlines). Both are coloured by type, show the school name on click and can be filtered to one county."
+    ],
+    period: [2026, 2026], periodNote: "OSM database of 14 Dec 2026; a static extract", frequency: "Static snapshot (OSM is updated continuously)",
+    spatial: "Republic of Ireland (ISO 3166-1 IE); Northern Ireland not included", resolution: "Points and grounds / building outlines",
+    crs: "EPSG:4326 (WGS 84); points on surface computed in EPSG:2157", units: "—", gases: [],
+    format: "GeoPackage (points, polygons) and GeoJSON → gzipped column JSON for the web map", licence: "Open Database License (ODbL) 1.0 — © OpenStreetMap contributors",
+    version: "Overpass extract, OSM base timestamp 2026-12-14 06:44:05 UTC (parsed with OSMnx 2.2.0)",
+    meta: [["Geometry", "490 points, 3,990 polygons, 23 multipolygons"], ["Missing tags", "name missing on 874 features"], ["Quality checks", "No null or empty geometries; extent inside Ireland"], ["Processing here", "Only name and amenity kept; built with Dataset/ireland_school_locations/download_ireland_schools.py and scripts/build_overlays.py"]],
+    files: [["data/Overlays/osm_school_points.json.gz", "Schools and education (points): name and type (gzipped, 62 kB)"], ["data/Overlays/osm_school_outlines.json.gz", "School grounds (outlines): name and type (gzipped, 183 kB)"], ["data/Overlays/overlays.json", "Catalogue of the overlay layers"]],
+    vars: [["name", "School name as mapped in OSM"], ["amenity", "OSM amenity tag: school, kindergarten, college, university"]],
+    notes: ["Do not add the points and outlines layers together: they describe the same OSM features.", "Not an official school register: for roll numbers, enrolments and Eircodes use the Department of Education school lists.", "ODbL: attribute OpenStreetMap contributors and keep the licence with any derived data."],
+    usedIn: [["mapping", "Spatial Mapping — Air Quality: Schools and education", "#mapping/AirQuality"]],
+    citation: "OpenStreetMap contributors. Schools and education features (amenity = school, kindergarten, college, university), Republic of Ireland [OSM extract]. Database timestamp 14 December 2026, 06:44:05 UTC. Retrieved via Overpass API on 14 December 2026. Open Database License 1.0.",
+    links: [["OpenStreetMap copyright and licence", "https://www.openstreetmap.org/copyright"], ["ODbL 1.0 licence text", "https://opendatacommons.org/licenses/odbl/1-0/"], ["OSM school tag (wiki)", "https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dschool"], ["Department of Education school lists", "https://www.gov.ie/en/department-of-education/collections/data-on-individual-schools/"]],
+    keywords: "openstreetmap osm school schools primary secondary post-primary kindergarten preschool creche montessori college university education children students receptor exposure air quality amenity overpass odbl"
   },
 
   /* ---------------- Policy information & timelines ---------------- */

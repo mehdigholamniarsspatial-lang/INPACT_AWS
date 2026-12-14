@@ -58,6 +58,8 @@ TOLERANCE = 2e-5         # Douglas–Peucker, degrees (~1.5–2 m): drops only r
 POLY_TOLERANCE = 1e-5    # building / site outlines: about 1 m
 HEALTH_DIR = Path(r"C:\MyDriveD\INPACT Project\Dataset\ireland_health_locations")
 OSM_CREDIT = "© OpenStreetMap contributors (ODbL 1.0), extract of 20 Nov 2026"
+SCHOOL_DIR = Path(r"C:\MyDriveD\INPACT Project\Dataset\ireland_school_locations")
+OSM_SCHOOL_CREDIT = "© OpenStreetMap contributors (ODbL 1.0), extract of 14 Dec 2026"
 
 # One entry per overlay layer. Add a layer here, run this script, and it appears in the page's list.
 LAYERS = {
@@ -116,6 +118,33 @@ LAYERS = {
             ("amenity", "Amenity", "amenity", "category"),
             ("dispensing", "Dispensing", "dispensing", "category"),
             ("drive_through", "Drive-through", "drive_through", "category"),
+        ],
+        "default_field": "amenity",
+    },
+    # ---- Schools and education (OSM; built by Dataset/ireland_school_locations/download_ireland_schools.py) ----
+    "osm_school_points": {
+        "format": "gpkg", "source": SCHOOL_DIR / "osm_schools.gpkg", "table": "school_points",
+        "name": "Schools and education (points)",
+        "group": "Schools & education",
+        "description": "One point per mapped school, pre-school, college or university (grounds outlines as a point inside them).",
+        "credit": OSM_SCHOOL_CREDIT,
+        "url": "https://www.openstreetmap.org/copyright",
+        "fields": [
+            ("name", "Name", "name", "text"),
+            ("amenity", "Type", "amenity", "category"),
+        ],
+        "default_field": "amenity",
+    },
+    "osm_school_outlines": {
+        "format": "gpkg", "source": SCHOOL_DIR / "osm_schools.gpkg", "table": "school_polygons",
+        "name": "School grounds (outlines)",
+        "group": "Schools & education",
+        "description": "Mapped school grounds and building outlines from OpenStreetMap.",
+        "credit": OSM_SCHOOL_CREDIT,
+        "url": "https://www.openstreetmap.org/copyright",
+        "fields": [
+            ("name", "Name", "name", "text"),
+            ("amenity", "Type", "amenity", "category"),
         ],
         "default_field": "amenity",
     },

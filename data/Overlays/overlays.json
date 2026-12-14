@@ -182,6 +182,80 @@
    "default_field": "amenity",
    "file": "osm_health_facilities.json.gz",
    "bytes": 56038
+  },
+  {
+   "id": "osm_school_points",
+   "name": "Schools and education (points)",
+   "group": "Schools & education",
+   "kind": "point",
+   "description": "One point per mapped school, pre-school, college or university (grounds outlines as a point inside them).",
+   "credit": "© OpenStreetMap contributors (ODbL 1.0), extract of 14 Dec 2026",
+   "url": "https://www.openstreetmap.org/copyright",
+   "bbox": [
+    51.43541,
+    -10.45092,
+    55.36147,
+    -6.03953
+   ],
+   "count": 4503,
+   "geometry": {
+    "point": 4503
+   },
+   "fields": [
+    {
+     "key": "name",
+     "label": "Name",
+     "type": "text",
+     "n": 3629
+    },
+    {
+     "key": "amenity",
+     "label": "Type",
+     "type": "category",
+     "n": 4503,
+     "missing": 0
+    }
+   ],
+   "default_field": "amenity",
+   "file": "osm_school_points.json.gz",
+   "bytes": 61779
+  },
+  {
+   "id": "osm_school_outlines",
+   "name": "School grounds (outlines)",
+   "group": "Schools & education",
+   "kind": "polygon",
+   "description": "Mapped school grounds and building outlines from OpenStreetMap.",
+   "credit": "© OpenStreetMap contributors (ODbL 1.0), extract of 14 Dec 2026",
+   "url": "https://www.openstreetmap.org/copyright",
+   "bbox": [
+    51.43523,
+    -10.45165,
+    55.36186,
+    -6.03874
+   ],
+   "count": 4013,
+   "geometry": {
+    "polygon": 4013
+   },
+   "fields": [
+    {
+     "key": "name",
+     "label": "Name",
+     "type": "text",
+     "n": 3181
+    },
+    {
+     "key": "amenity",
+     "label": "Type",
+     "type": "category",
+     "n": 4013,
+     "missing": 0
+    }
+   ],
+   "default_field": "amenity",
+   "file": "osm_school_outlines.json.gz",
+   "bytes": 183223
   }
  ]
 }
