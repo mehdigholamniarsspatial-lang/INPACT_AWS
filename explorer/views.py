@@ -379,7 +379,7 @@ _LAYER_KEYS = ("year", "sector", "parameter", "gas", "month", "model", "transpor
 # Plus a second layer (b_*) and the difference mode when comparing two layers
 _EXPORT_KEYS = ("dataset", "compare", "mode", *_LAYER_KEYS, *(f"b_{k}" for k in _LAYER_KEYS),
                 # the colours, colour range slider and background value of the map's "Map style" step
-                "palette", "div_palette", "reverse", "rlo", "rhi", "rinv", "conf", "bg", "base_rlo", "base_rhi",
+                "palette", "div_palette", "reverse", "rlo", "rhi", "rinv", "conf", "bg", "base_rlo", "base_rhi", "cscale",
                 "ab_reverse", "ab_kind", "ab_lo", "ab_hi", "ab_rlo", "ab_rhi",
                 # the time series region (county, drawn polygon or box s/w/n/e): only its cells, its
                 # own colour range and its boundary
@@ -463,6 +463,8 @@ def map_export(request, fmt):
         logger.exception("Failed to export map layer %s as %s", q, fmt)
         return JsonResponse({"ok": False, "detail": "The map could not be exported."}, status=500)
     resp = HttpResponse(body, content_type={"geotiff": "image/tiff", "jpeg": "image/jpeg", "zip": "application/zip"}[fmt])
+    if fmt == "jpeg" and layer.frame:     # the map frame, for the page to draw its own vector layers on it
+        resp["X-Map-Frame"] = json.dumps(layer.frame)
     resp["Content-Disposition"] = f'attachment; filename="{filename}"'
     resp["Cache-Control"] = "public, max-age=3600"
     return resp

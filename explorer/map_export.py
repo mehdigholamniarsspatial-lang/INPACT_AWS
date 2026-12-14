@@ -83,6 +83,7 @@ class Palette:
     rlo: Optional[float] = None     # value range filter of the slider: cells below rlo / above rhi
     rhi: Optional[float] = None     # are not drawn (None: no limit on that side)
     bg: Optional[float] = None      # cells equal to this value are not coloured
+    linear: bool = False            # Air Quality map: linear colours (0 – hi) instead of the log scale
     rinv: bool = False              # reverse filter (compare map): the ``conf`` % of cells closest to
     conf: float = 0.0               # zero are not drawn (the value range is not applied then)
 
@@ -104,7 +105,7 @@ class Palette:
         if rinv:
             rlo = rhi = None
         return cls(seq if seq in SEQ_PALETTES else DEFAULT_SEQ, div if div in DIV_PALETTES else DEFAULT_DIV,
-                   q.get("reverse") == "1", rlo, rhi, num("bg"), rinv, conf if rinv else 0.0)
+                   q.get("reverse") == "1", rlo, rhi, num("bg"), q.get("cscale") == "linear", rinv, conf if rinv else 0.0)
 
 
 # The palette of the download being built (set per request by ``use_palette``)
@@ -272,6 +273,9 @@ class Layer:
     # Clipped to a time series region (box, polygon or county): its rings as (lon, lat) and the credit
     clip_rings: List[List[Tuple[float, float]]] = field(default_factory=list)
     clip_credit: str = ""
+    # Set by ``jpeg``: the map frame in output pixels and its corners in degrees (Web Mercator inside),
+    # sent as the X-Map-Frame header so the page can draw its own vector layers on the map
+    frame: Optional[dict] = None
 
 
 class SelectionError(ValueError):
@@ -300,6 +304,19 @@ def _log_ticks(lo: float, hi: float, n: int = 5) -> List[Tuple[float, str]]:
 # ---------------------------------------------------------------------------
 # Dataset -> Layer
 # ---------------------------------------------------------------------------
+def _seq_t(v: float, lo: float, hi: float) -> float:
+    """Position of v > 0 on a sequential scale: log between lo and hi, or linear from 0 to hi when the
+    page asks for it (Air Quality map, Scale: Linear)."""
+    if _PALETTE.get().linear:
+        return min(max(v / hi, 0.0), 1.0) if hi > 0 else 0.5
+    return (math.log10(min(max(v, lo), hi)) - math.log10(lo)) / (math.log10(hi) - math.log10(lo))
+
+
+def _lin_ticks(hi: float, plain: bool = False) -> List[Tuple[float, str]]:
+    top = fmt(hi) if plain else f"≥ {fmt(hi)}"
+    return [(0, "0"), (0.25, fmt(hi / 4)), (0.5, fmt(hi / 2)), (0.75, fmt(3 * hi / 4)), (1, top)]
+
+
 def _edgar_layer(q: dict) -> Layer:
     data = edgar.layer(q.get("gas", ""), q.get("sector", ""), q.get("year", ""), q.get("month", ""))
     if data is None:
@@ -322,8 +339,7 @@ def _edgar_layer(q: dict) -> Layer:
         r, c = divmod(idx, cols)
         w, n = west + c * res, north - r * res
         if v > 0:
-            t = (math.log10(min(max(v, lo), hi)) - math.log10(lo)) / (math.log10(hi) - math.log10(lo))
-            colour = rainbow(t)
+            colour = rainbow(_seq_t(v, lo, hi))
         else:
             colour = zero
         cells.append((w, n - res, w + res, n, colour))
@@ -331,10 +347,12 @@ def _edgar_layer(q: dict) -> Layer:
 
     src = meta["source"]
     years = meta["years"] if annual else meta.get("monthly_years", meta["years"])   # the scale's years
+    lin = _PALETTE.get().linear
     legend = Legend(
         title=f"{gas['formula']} · {period}", unit=data["unit"], kind="log", lo=lo, hi=hi,
-        ticks=_log_ticks(lo, hi), swatches=[] if hidden(0.0) else [(zero, "0 (no emission assigned)")],
-        note=f"Log scale, fixed over {years[0]}–{years[-1]} · "
+        ticks=_lin_ticks(hi) if lin else _log_ticks(lo, hi),
+        swatches=[] if hidden(0.0) else [(zero, "0 (no emission assigned)")],
+        note=f"{'Linear' if lin else 'Log'} scale, fixed over {years[0]}–{years[-1]} · "
              + ("mass of gas, not CO₂-eq" if edgar.family_of(q["gas"]) == "ghg" else "tonnes of pollutant")
              + _filter_note(),
     )
@@ -514,10 +532,12 @@ def _mapeire_layer(q: dict) -> Layer:
     if data is None:
         raise SelectionError("Unknown MapEIre selection.")
     meta = mapeire.load_metadata()
-    p, s, g, src = meta["pollutants"][code], meta["sectors"][sector], meta["grid"], meta["source"]
-    vals = mapeire.values(year, sector, code)
+    total = sector == mapeire.TOTAL           # national total: the sum of GNFR sectors A–L (Air Quality map)
+    p, g, src = meta["pollutants"][code], meta["grid"], meta["source"]
+    s = {"name": "National total (GNFR sectors A–L)", "code": ""} if total else meta["sectors"][sector]
+    vals = mapeire.total_values(year, code) if total else mapeire.values(year, sector, code)
     flat = vals.ravel()
-    scale = data["colour"]
+    scale = mapeire.total_scale(code) if total else data["colour"]
     unit = p["unit_long"] or "unit not stated in the MapEIre report"
 
     shown = np.flatnonzero(np.isfinite(flat))
@@ -530,8 +550,7 @@ def _mapeire_layer(q: dict) -> Layer:
         if kind == "div":
             colour = diverging(v / scale["hi"])
         elif v > 0:
-            lo, hi = scale["lo"], scale["hi"]
-            colour = rainbow((math.log10(min(max(v, lo), hi)) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)))
+            colour = rainbow(_seq_t(v, scale["lo"], scale["hi"]))
         else:
             colour = ZERO_RGB
         cells.append((w, so, e, n, colour))
@@ -548,10 +567,11 @@ def _mapeire_layer(q: dict) -> Layer:
             note=f"Linear, symmetric · negative values are removals · fixed over {years_txt}"
                  + _filter_note(signed=True))
     elif scale:
+        lin = _PALETTE.get().linear
         legend = Legend(
             title=f"{p['formula']} · {year}", unit=unit, kind="log", lo=scale["lo"], hi=scale["hi"],
-            ticks=_log_ticks(scale["lo"], scale["hi"]),
-            note=f"Log scale, fixed over {years_txt} · cells with zero emission "
+            ticks=_lin_ticks(scale["hi"]) if lin else _log_ticks(scale["lo"], scale["hi"]),
+            note=f"{'Linear' if lin else 'Log'} scale, fixed over {years_txt} · cells with zero emission "
                  "not shown" + _filter_note())
     else:
         legend = Legend(title=f"{p['formula']} · {year}", unit=unit, kind="stops", stops=[ZERO_RGB, ZERO_RGB],
@@ -887,8 +907,10 @@ def _fit_colours(layer: Layer, label: str) -> None:
     lo, hi = min(pos), max(pos)
     if hi <= lo:
         lo, hi = lo / 1.01, hi * 1.01
+    lin = _PALETTE.get().linear
     span = math.log10(hi) - math.log10(lo)
-    colour = lambda v: rainbow((math.log10(v) - math.log10(lo)) / span) if v > 0 else ZERO_RGB   # noqa: E731
+    colour = (lambda v: rainbow(min(v / hi, 1.0)) if v > 0 else ZERO_RGB) if lin else \
+        (lambda v: rainbow((math.log10(v) - math.log10(lo)) / span) if v > 0 else ZERO_RGB)   # noqa: E731
     layer.cells = [c[:4] + (shade(colour(v), f),) for c, (v, f) in zip(layer.cells, layer.cell_vals)]
     sw = []
     if any(v == 0 for v in vals):
@@ -896,8 +918,10 @@ def _fit_colours(layer: Layer, label: str) -> None:
     if faded_any:
         sw.append((_fade(rainbow(0.6), FADE), "Outside the Ireland attribution area"))
     layer.legend = Legend(
-        title=lg.title, unit=lg.unit, kind="log", lo=lo, hi=hi, ticks=_plain_ticks(lo, hi, kind), swatches=sw,
-        note=f"Log scale · range fitted to the {n} cells of the region (min – max)" + _filter_note())
+        title=lg.title, unit=lg.unit, kind="log", lo=lo, hi=hi,
+        ticks=_lin_ticks(hi, plain=True) if lin else _plain_ticks(lo, hi, kind), swatches=sw,
+        note=(f"Linear scale · range fitted to the {n} cells of the region (0 – max)" if lin else
+              f"Log scale · range fitted to the {n} cells of the region (min – max)") + _filter_note())
 
 
 def clip_to_region(layer: Layer, q: dict) -> Layer:
@@ -1192,6 +1216,8 @@ def jpeg(layer: Layer) -> Tuple[bytes, str]:
         return (fl + (x - mx0) * k) * s, (ft + (my1 - y) * k) * s
 
     frame = [fl * s, ft * s, (fl + fw) * s, (ft + fh) * s]
+    layer.frame = {"W": W, "H": H, "l": round(fl, 3), "t": round(ft, 3), "w": round(fw, 3), "h": round(fh, 3),
+                   "west": west, "south": south, "east": east, "north": north}
     layer_img = Image.new("RGBA", img.size, (255, 255, 255, 0))
     ld = ImageDraw.Draw(layer_img)
     if layer.overlay is not None:

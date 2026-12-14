@@ -324,12 +324,18 @@ def _mapeire(q: dict) -> Optional[dict]:
     """MapEIre: one value per year of the dataset (2015, 2016, 2019) for one sector and pollutant."""
     meta = mapeire.load_metadata()
     code, sector = q.get("gas"), q.get("sector")
-    if code not in meta.get("pollutants", {}) or sector not in meta.get("sectors", {}):
+    total = sector == mapeire.TOTAL           # national total (GNFR A–L), as on the Air Quality map
+    if code not in meta.get("pollutants", {}) or (not total and sector not in meta.get("sectors", {})):
         return None
-    years = [y for y in meta["years"] if mapeire.band_info(str(y), sector, code) is not None]
+    if total:
+        grids_y = [(y, mapeire.total_values(str(y), code)) for y in meta["years"]]
+        grids_y = [(y, g) for y, g in grids_y if g is not None]
+        years, grids = [y for y, _ in grids_y], [g for _, g in grids_y]
+    else:
+        years = [y for y in meta["years"] if mapeire.band_info(str(y), sector, code) is not None]
+        grids = [mapeire.values(str(y), sector, code) for y in years]
     if not years:
         return None
-    grids = [mapeire.values(str(y), sector, code) for y in years]
     stack = np.stack([g.ravel() for g in grids])                     # years × all grid cells
     cand = np.flatnonzero(np.isfinite(stack).any(axis=0))           # cells inside the layer's clip buffer
     c = mapeire.centres()
@@ -343,7 +349,8 @@ def _mapeire(q: dict) -> Optional[dict]:
     sel, fallback = _pick(q, lat, lng, pixel_index, *mapeire_half(lat))
     block = stack[:, cand[sel]]
     agg = _agg(q)
-    p, s = meta["pollutants"][code], meta["sectors"][sector]
+    p = meta["pollutants"][code]
+    s = {"name": "National total (GNFR A–L)", "code": ""} if total else meta["sectors"][sector]
     formula = p["formula"]
     unit = p["unit_long"] or "unit not stated in the MapEIre report"
     if agg == "sum":
