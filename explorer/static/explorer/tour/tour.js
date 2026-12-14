@@ -316,25 +316,37 @@
         auto: async c => { if (!tsOn(c)) await c.click("#msTabTs"); }
       },
       {
-        id: "dataset", phase: "Select the data", where: "map",
-        title: "Step 1 · Choose the gas and dataset",
-        summary: "First pick the gas (Methane, CH₄, here), then one of the datasets that has it (MapEIre, EDGAR or the Inverse model); this example uses MapEIre, the EPA national inventory on a 1 km grid.",
-        text: `<p>Start with the <b>gas</b>: a greenhouse gas or an air pollutant. Choose <b>CH&#8324; &middot; Methane</b>. Each dataset card then shows the years it has for that gas; a dataset without it is greyed out.</p>
-               <p>Three independent datasets describe Ireland&rsquo;s emissions:</p>
-               <ul><li><b>MapEIre</b>: the EPA national inventory mapped on a 1&nbsp;km grid (2015, 2016, 2019).</li>
-                   <li><b>EDGAR</b>: the European Commission&rsquo;s bottom-up inventory: greenhouse gases 2000&ndash;2024, and air pollutants (NO&#8339;, NH&#8323;, PM&#8322;.&#8325; and others) 1970&ndash;2022.</li>
-                   <li><b>Inverse model</b>: top-down estimates derived from atmospheric measurements.</li></ul>
-               <p>Then select <b>MapEIre</b>, the dataset with the finest spatial detail.</p>`,
-        target: '[data-step="1"]', place: "right",
+        id: "gas", phase: "Select the data", where: "map",
+        title: "Step 1a · Choose the gas",
+        summary: "The analysis starts with what you want to follow: a greenhouse gas or an air pollutant. This example uses Methane (CH₄).",
+        text: `<p>Step 1 starts with the <b>gas</b>. The list joins the three datasets and groups the substances: <b>greenhouse gases</b> (CO&#8322;, CH&#8324;, N&#8322;O), <b>fluorinated gases</b>, <b>air pollutants</b> (NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC), <b>particulate matter</b> (PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon, TSP), <b>heavy metals</b> and <b>persistent organic pollutants</b>.</p>
+               <p>Choose <b>CH&#8324; &middot; Methane</b>, which all three datasets provide.</p>`,
+        tip: `The gas stays chosen while you change dataset, so you can plot the same gas from MapEIre, EDGAR and the Inverse model in one graph. Choosing another gas clears step 2.`,
+        target: ".ms-gas", place: "right",
         prepare: c => c.openStep("msStep1Btn"),
-        task: "Set the gas to CH₄ · Methane, then select the MapEIre card.",
+        task: "Set the gas to CH₄ · Methane.",
+        done: c => { const g = c.q("#msGas"); return !!g && g.value === "CH4"; },
+        auto: c => c.select("#msGas", "CH4")
+      },
+      {
+        id: "dataset", phase: "Select the data", where: "map",
+        title: "Step 1b · Choose a dataset that has it",
+        summary: "Each dataset card now shows the years it has for CH₄; a dataset without the gas is greyed out. This example uses MapEIre, the EPA national inventory on a 1 km grid.",
+        text: `<p>Three independent datasets describe Ireland&rsquo;s emissions. Each card now shows the <b>years it has for CH&#8324;</b>; a dataset without the chosen gas is greyed out and cannot be selected.</p>
+               <ul><li><b>MapEIre</b>: the EPA national inventory mapped on a 1&nbsp;km grid (2015, 2016, 2019), with the widest list of substances.</li>
+                   <li><b>EDGAR</b>: the European Commission&rsquo;s bottom-up inventory: greenhouse gases 2000&ndash;2024, and air pollutants (NO&#8339;, NH&#8323;, PM&#8322;.&#8325; and others) 1970&ndash;2022.</li>
+                   <li><b>Inverse model</b>: top-down estimates of CH&#8324; and N&#8322;O derived from atmospheric measurements.</li></ul>
+               <p>Select <b>MapEIre</b>, the dataset with the finest spatial detail.</p>`,
+        target: ".ms-ds", place: "right",
+        prepare: c => c.openStep("msStep1Btn"),
+        task: "Select the MapEIre card.",
         done: c => { const g = c.q("#msGas"), s = c.q("#mapDataset"); return !!g && g.value === "CH4" && !!s && s.value === "mapeire"; },
-        auto: async c => { await c.select("#msGas", "CH4"); await c.click('.ms-ds-card[data-ds="mapeire"]'); }
+        auto: async c => { if (c.q("#msGas")?.value !== "CH4") await c.select("#msGas", "CH4"); await c.click('.ms-ds-card[data-ds="mapeire"]'); }
       },
       {
         id: "year", phase: "Select the data", where: "map",
         title: "Step 2 · Select the layer: year",
-        text: `<p>The drop-downs in <b>Select the layer</b> narrow the dataset down to a single map. They unlock one after another, from left to right.</p>
+        text: `<p>The drop-downs in <b>Select the layer</b> narrow the dataset down to a single map. They unlock one after another. The gas is already set from step 1, so they only offer the years and sectors with <b>CH&#8324;</b> emissions.</p>
                <p>Start with the <b>Year</b> and choose <b>2019</b>, the most recent MapEIre year.</p>`,
         tip: `The year chosen here sets only the map. The time series always uses <b>every year</b> of the layer.`,
         target: c => { const e = c.q("#rasterYear"); return e && e.closest(".raster-field"); }, place: "right",
@@ -371,7 +383,7 @@
         text: `<p>This step summarises the layer you have selected. Press <b>Add to plot</b> to calculate its time series. The graph appears in the panel to the right of the map.</p>`,
         target: '[data-step="add"]', place: "right",
         prepare: c => c.openStep("msStepAddBtn"),
-        tip: `Only layers of the same gas can share a graph. If the plot already holds another gas, a warning appears here: press <b>Remove all</b> under <b>Layers in the plot</b> first.`,
+        tip: `Only layers of the same gas can share a graph. If you change the gas in step 1 while the plot holds another one, a warning appears here: press <b>Remove all</b> under <b>Layers in the plot</b> first.`,
         task: "Press Add to plot.",
         done: inPlot,
         auto: async c => {
@@ -387,7 +399,7 @@
         title: "Read the time series graph",
         text: `<p>Each layer you add becomes a line in the graph and an entry under <b>Layers in the plot</b>, where it can be shown, hidden or removed.</p>
                <p>MapEIre provides three years, so this series has <b>three data points</b>. The dashed line between 2016 and 2019 only connects them: no values exist for the years in between.</p>`,
-        tip: `To compare sectors, go back to Step 2, choose another sector with the <b>same gas</b> and press <b>Add to plot</b> again.`,
+        tip: `To compare sectors, go back to Step 2, choose another sector and press <b>Add to plot</b> again. To compare datasets, pick another card in Step 1: the gas (CH&#8324;) is kept.`,
         target: ["#tsResults .ts-chart", "#tsList"], place: "left",
         prepare: async c => { await c.wait(() => +c.q("#tsCount").textContent > 0, 4000); }
       },
@@ -618,7 +630,7 @@
         text: `<p>You have built a complete Spatial Mapping analysis: you selected a layer, plotted its time series, styled and downloaded the map, focused on a county, exported a grid of maps with the graph, animated the maps over time and mapped the change from 2015.</p>
                <p><b>Next, try this:</b></p>
                <ul><li>Repeat the analysis with <b>EDGAR</b>, which has every year from 2000 to 2024 and monthly values.</li>
-                   <li>Add a second sector with the same gas to compare the two lines.</li>
+                   <li>Add a second sector, or the same gas from EDGAR or the Inverse model (another card in step 1), to compare the lines.</li>
                    <li>Switch the area to <b>Pixel</b> and click a cell to follow one square kilometre.</li>
                    <li>Animate <b>EDGAR</b> to watch 25 years of maps, with a shorter time per frame.</li></ul>`,
         finish: [
@@ -720,16 +732,29 @@
         auto: async c => { if (!cmpOn(c)) await c.click("#msTabCompare"); }
       },
       {
-        id: "dataset", phase: "Choose the layers", where: "map",
-        title: "Step 1 · Choose the gas and dataset",
-        summary: "Both layers always come from one gas and one dataset, so like is compared with like. Choose CH₄, then the Inverse model.",
-        text: `<p>Both layers come from the <b>same dataset</b> and the <b>same gas</b>, so the difference is meaningful. What you can vary depends on the dataset: the year, month or sector, or, for the inverse model, the inversion system, the transport model and the estimate.</p>
-               <p>First set the gas to <b>CH&#8324; &middot; Methane</b>, then select <b>Inverse model</b>: top-down estimates from the PARIS project, derived from atmospheric measurements. Comparing two inversion systems shows how far independent estimates of the same emissions agree.</p>`,
-        target: '[data-step="1"]', place: "right",
+        id: "gas", phase: "Choose the layers", where: "map",
+        title: "Step 1a · Choose the gas",
+        summary: "Both layers are always of one gas, chosen first. Choose Methane (CH₄).",
+        text: `<p>A comparison starts with the <b>gas</b>: both layers A and B are of this gas, so the difference is meaningful. The list holds every greenhouse gas and air pollutant of the three datasets.</p>
+               <p>Choose <b>CH&#8324; &middot; Methane</b>.</p>`,
+        tip: `Choosing another gas later clears both layers, as a difference between two gases would mean nothing.`,
+        target: ".ms-gas", place: "right",
         prepare: c => c.openStep("msStep1Btn"),
-        task: "Set the gas to CH₄ · Methane, then select the Inverse model card.",
+        task: "Set the gas to CH₄ · Methane.",
+        done: c => { const g = c.q("#msGas"); return !!g && g.value === "CH4"; },
+        auto: c => c.select("#msGas", "CH4")
+      },
+      {
+        id: "dataset", phase: "Choose the layers", where: "map",
+        title: "Step 1b · Choose the dataset",
+        summary: "Both layers always come from one dataset, so like is compared with like. Choose the Inverse model.",
+        text: `<p>Both layers come from the <b>same dataset</b> and the <b>same gas</b>, so the difference is meaningful. What you can vary depends on the dataset: the year, month or sector, or, for the inverse model, the inversion system, the transport model and the estimate.</p>
+               <p>The cards show the years each dataset has for CH&#8324;. Select <b>Inverse model</b>: top-down estimates from the PARIS project, derived from atmospheric measurements. Comparing two inversion systems shows how far independent estimates of the same emissions agree.</p>`,
+        target: ".ms-ds", place: "right",
+        prepare: c => c.openStep("msStep1Btn"),
+        task: "Select the Inverse model card.",
         done: c => { const g = c.q("#msGas"), s = c.q("#mapDataset"); return !!g && g.value === "CH4" && !!s && s.value === "inverse"; },
-        auto: async c => { await c.select("#msGas", "CH4"); await c.click('.ms-ds-card[data-ds="inverse"]'); }
+        auto: async c => { if (c.q("#msGas")?.value !== "CH4") await c.select("#msGas", "CH4"); await c.click('.ms-ds-card[data-ds="inverse"]'); }
       },
       {
         id: "layerA", phase: "Choose the layers", where: "map",
@@ -751,7 +776,7 @@
         id: "layerB", phase: "Choose the layers", where: "map",
         title: "Step 2 · Layer B: what you compare",
         summary: "Change only the inverse model of layer B to InTEM; the gas is locked to layer A's.",
-        text: `<p><b>Layer B</b> holds the same choices as A. Its <b>Gas</b> is locked (&ldquo;Same as layer A&rdquo;): a difference between two gases would mean nothing.</p>
+        text: `<p><b>Layer B</b> holds the same choices as A. Its <b>Gas</b> is the one from step 1, shown locked (&ldquo;Same as layer A&rdquo;), and its lists offer the same layers as A&rsquo;s: only those with emissions of that gas.</p>
                <p>Change only the <b>Inverse model</b> to <b>InTEM</b>, the UK Met Office&rsquo;s inversion system. Keep FLEXPART, 2024 and Posterior, so that the map shows the difference between the two <b>models</b> and nothing else.</p>`,
         tip: `Changing one field at a time is what makes a comparison clear. Change the <b>Year</b> instead to see how emissions changed over time.`,
         target: "#cmpColB", place: "right",
