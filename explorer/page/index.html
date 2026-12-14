@@ -3255,6 +3255,32 @@ a.ug-go.alt:hover{color:var(--navy)}
   .ug-step.open .ug-step-body,.ug-spot{animation:none}
   .ug-bar span,.ug-play,.ug-chev{transition:none}
 }
+/* ============ SECTION FULL SCREEN (every section but the Explorer page) ============
+   Each section has a "Full screen" button (added by the script below the tour script). It puts the whole page
+   in full screen with html.sec-full, which hides the header, the menu rail and the footer, so the open section
+   fills the screen and its dialogs, tooltips and tours still work. Esc or the button again leaves it.
+   (Spatial Mapping has its own button in the map toolbar, which takes only the map workspace.) */
+html.sec-full{--header-h:0px!important;--rail-w:0px!important}
+html.sec-full .app-header,html.sec-full .app-footer,html.sec-full .tab-nav,html.sec-full .hdr-nav,html.sec-full .nav-toggle{display:none!important}
+html.sec-full .nav-stack,html.sec-full .tab-pane,html.sec-full .app-footer{margin-left:0!important}
+html.sec-full body{background:var(--grey-panel,#F4F7F6)}
+.sec-fs{
+  height:32px;min-width:32px;padding:0 .65rem;border-radius:8px;cursor:pointer;flex:0 0 auto;
+  display:inline-flex;align-items:center;justify-content:center;gap:.4rem;white-space:nowrap;
+  border:1px solid var(--grey-border);background:#fff;color:var(--navy);
+  font-family:inherit;font-size:.78rem;font-weight:600;line-height:1;transition:background .15s,border-color .15s;
+}
+.sec-fs:hover{background:var(--teal-light);border-color:var(--teal)}
+.sec-fs:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.sec-fs i{font-size:.9rem}
+/* On the dark section banners: the look of the Spatial Mapping toolbar button, in the top-right corner */
+.sec-fs.on-dark{position:absolute;top:.9rem;right:.9rem;z-index:3;
+  border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.10);color:#fff;backdrop-filter:blur(2px)}
+.sec-fs.on-dark:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5)}
+.sec-fs.on-dark:focus-visible{outline-color:#9FE8C2}
+.fb-hero{position:relative}
+.sec-fs.in-row{margin-left:auto}
+@media (max-width:575px){ .sec-fs .lbl{display:none} .sec-fs.on-dark{top:.6rem;right:.6rem} }
 </style>
 <!-- "Atmosphere" header look (static/explorer/header/); remove this line and atmosphere.js to go back -->
 <link href="/static/explorer/header/atmosphere.css?v=20261127a" rel="stylesheet">
@@ -7127,6 +7153,56 @@ a.ug-go.alt:hover{color:var(--navy)}
 <script src="/static/explorer/trend/plot-style.js?v=20261128e"></script>
 <script src="/static/explorer/trend/trend-chart.js?v=20261209g"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
+<script>
+/* Section full screen: a "Full screen" button in every section but the Explorer page (see .sec-fs in the CSS).
+   The page itself goes full screen with html.sec-full, which hides the header, the menu and the footer. */
+(() => {
+  const root = document.documentElement;
+  if (!root.requestFullscreen || document.fullscreenEnabled === false) return;
+  const HOSTS = [                                   // [where, how]: on-dark = top-right of a dark banner
+    ["#tab-policy .pt-tools", "append"],
+    ["#trChartTitle", "row"],                       // the Trend Analysis chart title row
+    ["#tab-data .dc-hero", "on-dark"],
+    ["#tab-about .about-hero.has-pano", "on-dark"],
+    ["#tab-guide .ug-hero", "on-dark"],             // one per chapter
+    ["#tab-feedback .fb-hero", "on-dark"]
+  ];
+  const btns = [];
+  const make = cls => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "sec-fs" + (cls ? " " + cls : "");
+    b.innerHTML = '<i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span class="lbl">Full screen</span>';
+    b.title = "Full screen: show this section on the whole screen (Esc to leave)";
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", toggle);
+    btns.push(b); return b;
+  };
+  HOSTS.forEach(([sel, how]) => document.querySelectorAll(sel).forEach(host => {
+    if (how === "append") host.appendChild(make());
+    else if (how === "row") host.parentElement.appendChild(make("in-row"));
+    else host.appendChild(make("on-dark"));
+  }));
+  function toggle(){
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else root.requestFullscreen().catch(() => {});
+  }
+  document.addEventListener("fullscreenchange", () => {
+    const on = document.fullscreenElement === root;
+    root.classList.toggle("sec-full", on);
+    btns.forEach(b => {
+      b.setAttribute("aria-pressed", String(on));
+      b.querySelector("i").className = on ? "bi bi-fullscreen-exit" : "bi bi-arrows-fullscreen";
+      b.querySelector(".lbl").textContent = on ? "Exit full screen" : "Full screen";
+      b.title = on ? "Leave full screen (Esc)" : "Full screen: show this section on the whole screen (Esc to leave)";
+    });
+    window.dispatchEvent(new Event("resize"));     // the Policy Timeline frame and the charts re-measure
+  });
+  // Opening the Explorer page (the only section without the button) leaves full screen
+  document.querySelectorAll('.tab-btn[data-tab="explorer"]').forEach(t => t.addEventListener("click", () => {
+    if (document.fullscreenElement === root) document.exitFullscreen?.();
+  }));
+})();
+</script>
 <script src="/static/explorer/tour/tour.js?v=20261214d" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261209a" defer></script>
