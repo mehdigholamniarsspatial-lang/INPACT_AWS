@@ -1784,14 +1784,29 @@ html.map-standalone .ov-about{margin-top:auto;padding:.1rem .9rem .2rem;border-t
 .ov-filter .ov-note.err{color:#B03A2E}
 /* ---- Air pollutant map: two compact rows (Pollutant · Year / Source · opacity · remove) ---- */
 .aqr{margin:0 0 .75rem}
-.aqr-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
-.aqr-head .ov-group{margin-bottom:.35rem}
-.aqr-live{display:none;align-items:center;gap:.3rem;font-size:.62rem;font-weight:800;letter-spacing:.04em;color:var(--teal);margin-bottom:.35rem}
-.aqr-live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 3px rgba(14,140,138,.18)}
-.aqr.on .aqr-live{display:inline-flex}
-.aqr-card{border:1px solid var(--grey-border);border-radius:10px;background:#fff;padding:.45rem;display:grid;gap:.4rem;
+.aqr-card{border:1px solid var(--grey-border);border-radius:10px;background:#fff;padding:.1rem .45rem .45rem;display:grid;gap:.4rem;
   transition:border-color .15s,box-shadow .15s}
-.aqr.on .aqr-card{border-color:var(--teal);box-shadow:0 0 0 2px rgba(14,140,138,.14)}
+.aqr.checked .aqr-card{border-color:#9FCFCE;box-shadow:0 0 0 2px rgba(14,140,138,.12)}
+.aqr.checked.active .aqr-card{border-color:var(--teal);box-shadow:0 0 0 2px rgba(14,140,138,.22)}
+.aqr-top{margin:0 -.45rem;border-bottom:1px solid var(--grey-border)}
+.aqr-top .ov-item-head{padding:.5rem .75rem}
+.aqr-top .ov-item-head input:disabled{cursor:not-allowed}
+.aqr.active .aqr-top .ov-open{background:var(--teal);color:#fff;border-color:var(--teal)}
+.aqr-sub{font-size:.66rem;font-weight:600;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aqr.checked .aqr-sub{color:var(--teal)}
+.aqr-top + .aqr-row{margin-top:.1rem}
+/* its settings card (right panel) */
+.aqr-scale{display:flex;padding:2px;border-radius:8px;background:var(--grey-panel);border:1px solid var(--grey-border)}
+.aqr-scale button{flex:1 1 0;border:0;border-radius:6px;background:transparent;color:var(--navy);font:inherit;font-size:.72rem;font-weight:700;
+  padding:.22rem .3rem;cursor:pointer}
+.aqr-scale button[aria-pressed="true"]{background:#fff;color:var(--teal);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.aqr-scale button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.aqr-leg .aqr-bar{height:12px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(16,42,67,.14)}
+.aqr-leg .aqr-ticks{display:flex;justify-content:space-between;margin-top:.2rem;font-size:.66rem;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.aqr-leg .aqr-unit{font-size:.68rem;color:var(--text-muted);margin-bottom:.3rem}
+.aqr-stats{display:grid;grid-template-columns:auto 1fr;gap:.15rem .6rem;margin:.1rem 0 0;font-size:.7rem}
+.aqr-stats dt{color:var(--text-muted);font-weight:600}
+.aqr-stats dd{margin:0;color:var(--navy);font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
 .aqr-row{display:flex;gap:.4rem;align-items:stretch;min-width:0}
 .aqr-f{position:relative;display:flex;flex-direction:column;justify-content:center;min-width:0;margin:0;
   border:1px solid var(--grey-border);border-radius:7px;background:var(--grey-panel);padding:.16rem .5rem .1rem;cursor:pointer}
@@ -1813,15 +1828,10 @@ html.map-standalone .ov-about{margin-top:auto;padding:.1rem .9rem .2rem;border-t
 .aqr-src button:not([aria-checked="true"]):hover:not(:disabled){background:#fff}
 .aqr-src button[aria-checked="true"]{background:var(--teal);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .aqr-src button[aria-checked="true"] small{color:rgba(255,255,255,.85)}
+.aqr:not(.checked) .aqr-src button[aria-checked="true"]{background:#fff;color:var(--teal);box-shadow:0 0 0 1px #9FCFCE}
+.aqr:not(.checked) .aqr-src button[aria-checked="true"] small{color:var(--text-muted)}
 .aqr-src button:disabled{opacity:.42;cursor:not-allowed}
-.aqr-src button:focus-visible,.aqr-x:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
-.aqr-op{flex:0 0 70px;display:flex;align-items:center;gap:.2rem;color:var(--text-muted);font-size:.8rem}
-.aqr-op input{width:100%;min-width:0;margin:0;accent-color:var(--teal);cursor:pointer}
-.aqr-op input:disabled{cursor:not-allowed;opacity:.5}
-.aqr-x{flex:0 0 30px;border:1px solid var(--grey-border);border-radius:7px;background:#fff;color:var(--navy);cursor:pointer;
-  display:flex;align-items:center;justify-content:center;font-size:.72rem;padding:0}
-.aqr-x:hover:not(:disabled){border-color:#C0392B;color:#C0392B}
-.aqr-x:disabled{opacity:.4;cursor:not-allowed}
+.aqr-src button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
 .aqr-status{margin:.3rem .1rem 0;font-size:.64rem;line-height:1.3;color:var(--text-muted);min-height:.85em;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .aqr-status.warn{color:#9A6212}
@@ -3487,11 +3497,16 @@ a.ug-go.alt:hover{color:var(--navy)}
               <!-- Air pollutant emission map: national total of one pollutant, year and source (EDGAR 0.1° / MapEIre 1 km),
                    drawn under the overlay layers. Built by the "4g" script from /api/edgar/ and /api/mapeire/. -->
               <section class="aqr" id="aqr" aria-labelledby="aqrLbl">
-                <div class="aqr-head">
-                  <p class="ov-group" id="aqrLbl">Air pollutant emissions</p>
-                  <span class="aqr-live" aria-hidden="true">On map</span>
-                </div>
+                <p class="ov-group" id="aqrLbl">Air pollutant emissions</p>
                 <div class="aqr-card">
+                  <div class="ov-item-row aqr-top">
+                    <label class="ov-item-head" title="Show or hide the air pollutant emission map">
+                      <input type="checkbox" class="ov-on" id="aqrOn" aria-controls="aqrSym" disabled>
+                      <span class="ov-item-txt"><span class="ov-item-name">Emission map</span>
+                        <span class="aqr-sub" id="aqrSub">Choose a pollutant, year and source</span></span></label>
+                    <button type="button" class="ov-open" id="aqrOpen" aria-label="Open the settings and details of the emission map"
+                            title="Show this layer's settings and details" hidden><i class="bi bi-chevron-double-right" aria-hidden="true"></i></button>
+                  </div>
                   <div class="aqr-row">
                     <label class="aqr-f aqr-f-pol"><span class="aqr-k">Pollutant</span>
                       <select id="aqrPol" disabled><option>Loading…</option></select></label>
@@ -3505,9 +3520,6 @@ a.ug-go.alt:hover{color:var(--navy)}
                       <button type="button" role="radio" data-src="mapeire" aria-checked="false" disabled
                               title="MapEIre (EPA): national total of sectors A–L, 1 km grid, 2015, 2016 and 2019">MapEIre <small>1&nbsp;km</small></button>
                     </div>
-                    <label class="aqr-op" title="Opacity"><i class="bi bi-circle-half" aria-hidden="true"></i>
-                      <input type="range" id="aqrOpacity" min="10" max="100" step="5" value="75" aria-label="Pollutant map opacity" disabled></label>
-                    <button type="button" class="aqr-x" id="aqrClear" aria-label="Remove the pollutant map" title="Remove from map" disabled><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                   </div>
                 </div>
                 <p class="aqr-status" id="aqrStatus" role="status"></p>
@@ -13909,7 +13921,11 @@ if (MAP_STANDALONE) (function overlayLayers(){
   btn.addEventListener("click", () => setView(true));
   mappingBtn.addEventListener("click", () => setView(false));
   document.getElementById("ovBack").addEventListener("click", () => { setView(false); mappingBtn.focus(); });
-  const syncEmpty = () => { settingsEmpty.hidden = states.some(s => s.on && s.symEl); };
+  const syncEmpty = () => { settingsEmpty.hidden = states.some(s => s.on && s.symEl) || !!document.querySelector("#aqr.checked"); };
+  document.addEventListener("aqr:active", () => setActive(null, true));
+  // The emission map was unticked while active: the last ticked overlay layer becomes active
+  document.addEventListener("aqr:off", () => { syncEmpty(); setActive([...states].reverse().find(t => t.on) || null, true); });
+  document.addEventListener("aqr:sync", syncEmpty);
 
   // ---- Layer list row: the layer name only; » (shown while ticked) makes it the active layer ----
   const ITEM_HEAD = (s, uid) => `<div class="ov-item-row">
@@ -13920,9 +13936,12 @@ if (MAP_STANDALONE) (function overlayLayers(){
 
   // ---- Active layer: the one whose settings card is open (right) and whose details are shown (left).
   //      The other ticked layers keep their settings folded to a header; » opens one of them. ----
+  // The air pollutant emission map (4g) takes part too: it reports "aqr:active" when it becomes the
+  // active layer (every overlay card then folds) and hears "ov:active" when an overlay layer does.
   let activeId = null;
-  function setActive(s){
+  function setActive(s, quiet){
     activeId = s ? s.cfg.id : null;
+    if (!quiet) document.dispatchEvent(new CustomEvent("ov:active", { detail: activeId }));
     states.forEach(t => {
       const act = !!s && t === s;
       t.el?.classList.toggle("active", act && t.on);
@@ -14980,21 +14999,25 @@ if (MAP_STANDALONE) (function overlayLayers(){
 })();
 
 /* ------------- 4g. Air Quality: air pollutant emission map (Pollutant · Year · Source) -------------
- * Two compact rows at the top of the Layer Overlay list. One pollutant's national total for one year
- * from EDGAR v8.1 (All sectors, 0.1° cells, /api/edgar/layer/ sector TOTAL) or MapEIre (sum of GNFR
- * sectors A–L, 1 km cells, /api/mapeire/layer/ sector TOTAL), drawn on its own pane under the overlay
- * layers and shown only in the Air Quality view. Log colour scale fixed over the years of each source,
- * in the viewer's palette. Selections are remembered per viewer. */
+ * A layer at the top of the Layer Overlay list that behaves like the overlay layers: a checkbox shows
+ * or hides it, » makes it the active layer, its "Map style" card sits in the right panel (folded
+ * unless active) and its "About this dataset" box under the list. Two compact rows pick the data:
+ * one pollutant's national total for one year from EDGAR v8.1 (All sectors, 0.1° cells,
+ * /api/edgar/layer/ sector TOTAL) or MapEIre (sum of GNFR sectors A–L, 1 km cells, /api/mapeire/layer/
+ * sector TOTAL). Drawn on its own pane under the overlay layers, shown only in the Air Quality view.
+ * Selections and map style are remembered per viewer. */
 if (MAP_STANDALONE) (function aqPollutantMap(){
   const $ = id => document.getElementById(id);
   const box = $("aqr"), polSel = $("aqrPol"), yearSel = $("aqrYear"), srcBox = $("aqrSrc");
-  const opEl = $("aqrOpacity"), clearBtn = $("aqrClear"), statusEl = $("aqrStatus");
-  if (!box || !polSel || !yearSel || !srcBox) return;
+  const onBox = $("aqrOn"), openBtn = $("aqrOpen"), subEl = $("aqrSub"), statusEl = $("aqrStatus");
+  const settingsBody = $("ovSettingsBody"), ovView = $("msOverlay");
+  if (!box || !polSel || !yearSel || !srcBox || !onBox || !settingsBody || !ovView) return;
   const root = document.documentElement;
-  const { esc, fmtVal } = GRID_UI;
+  const { esc, fmtVal, palette } = GRID_UI;
   const srcBtns = [...srcBox.querySelectorAll("button[data-src]")];
   const KEY = "inpact.aqPollutantMap";
   const SRC_NAME = { edgar: "EDGAR v8.1", mapeire: "MapEIre" };
+  const SRC_GRID = { edgar: "0.1° grid", mapeire: "1 km grid" };
 
   map.createPane("aqrPane").style.zIndex = 420;          // above the basemap, under the overlay layers (450)
   const renderer = L.canvas({ pane: "aqrPane", padding: .3 });
@@ -15007,14 +15030,26 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
   const EXTRA_GROUPS = ["Heavy metals", "Persistent organic pollutants"];   // MapEIre only
 
   let E = null, M = null;          // catalogues: /api/edgar/ and /api/mapeire/
-  let POL = {};                    // key -> { key, label, formula, name, edgar, mapeire, group }
-  let st = { pol: "NOx", year: "", src: "", opacity: 75 };
-  try { st = { ...st, ...(JSON.parse(localStorage.getItem(KEY)) || {}) }; } catch (e) { /* defaults */ }
-  let current = null;              // { src, pol, year, layer, draw } on the map
-  let edgarCells = null;           // { group, rects, pos: Map(grid index -> value index) }
+  let POL = {};                    // key -> { key, group, formula, name, edgar, mapeire, note }
+  const SYM_DEFAULT = { ramp: palette.DEFAULT.seq, reverse: false, scale: "log", range: "fixed", opacity: 75 };
+  let st = { pol: "NOx", year: "", src: "", on: false, sym: { ...SYM_DEFAULT } };
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY)) || {};
+    st = { ...st, ...s, sym: { ...SYM_DEFAULT, ...(s.sym || {}) } };
+    if (s.opacity && !s.sym) st.sym.opacity = +s.opacity;          // (earlier version kept opacity alone)
+  } catch (e) { /* defaults */ }
+  if (!palette.PALETTES.seq[st.sym.ramp]) st.sym.ramp = SYM_DEFAULT.ramp;
+  if (!["log", "linear"].includes(st.sym.scale)) st.sym.scale = "log";
+  if (!["fixed", "layer"].includes(st.sym.range)) st.sym.range = "fixed";
+  st.sym.opacity = Math.min(Math.max(+st.sym.opacity || 75, 10), 100);
+  st.sym.reverse = st.sym.reverse === true;
+
+  let current = null;              // { src, pol, year, layer } on the map
+  let edgarCells = null;           // { group, rects, pos: Map(grid index -> value index), g }
   let grid = null;                 // MapEIre GridCanvas
   let legend = null, tip = null, tipOn = false, token = 0, loadP = null;
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ pol: st.pol, year: st.year, src: st.src, opacity: st.opacity })); } catch (e) {} };
+  let active = false, symEl = null, aboutEl = null, aboutKey = "";
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ pol: st.pol, year: st.year, src: st.src, on: st.on, sym: st.sym })); } catch (e) {} };
   const setStatus = (html, warn) => { statusEl.innerHTML = html || ""; statusEl.classList.toggle("warn", !!warn); };
 
   // ---- catalogues (loaded the first time the Air Quality view opens) ----
@@ -15028,8 +15063,12 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
       E = e.status === "fulfilled" ? e.value : null;
       M = m.status === "fulfilled" ? m.value : null;
       if (!E && !M) throw new Error("The emission maps are not available.");
-      buildPollutants(); fillPollutants(); onPollutant(true);
-      setStatus(st.src ? "" : "Choose a source to show the map.");
+      buildPollutants(); fillPollutants();
+      fillYears(POL[st.pol]); fixSource(); syncSources();
+      onBox.disabled = false;
+      buildCard();
+      setStatus("");
+      if (st.on) setOn(true, true); else syncHead();
     }).catch(err => { loadP = null; setStatus(esc(err.message || "The emission maps could not be loaded."), true); });
     return loadP;
   }
@@ -15066,7 +15105,8 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
     if (!POL[st.pol]) st.pol = POL.NOx ? "NOx" : Object.keys(POL)[0];
     polSel.value = st.pol; polSel.disabled = false;
   }
-  const yearsOf = (p, src) => src === "edgar" ? edgarYears(p.edgar) : mapeireYears(p.mapeire);
+  const yearsOf = (p, src) => !p ? [] : src === "edgar" ? edgarYears(p.edgar) : mapeireYears(p.mapeire);
+  const rangeText = ys => { const s = [...ys].sort((a, b) => a - b); return s.length > 4 ? `${s[0]}–${s.at(-1)}` : s.join(", "); };
   // Years of the pollutant, newest first, grouped by the sources that have them
   function fillYears(p){
     const ey = new Set(yearsOf(p, "edgar")), my = new Set(yearsOf(p, "mapeire"));
@@ -15085,39 +15125,54 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
     const keep = all.includes(+st.year) ? +st.year : (groups[0][1][0] || all[0]);
     st.year = String(keep); yearSel.value = st.year; yearSel.disabled = !all.length;
   }
-  // Source buttons: enabled where the source has the pollutant in that year
-  function syncSources(p){
+  // The chosen source must have the pollutant in the year: else the other source, else MapEIre / EDGAR
+  function fixSource(){
+    const p = POL[st.pol], has = s => yearsOf(p, s).includes(+st.year);
+    if (st.src && has(st.src)) return;
+    st.src = ["mapeire", "edgar"].find(s => s !== st.src && has(s)) || (has(st.src) ? st.src : "");
+  }
+  function syncSources(){
+    const p = POL[st.pol];
     srcBtns.forEach(b => {
-      const ok = yearsOf(p, b.dataset.src).includes(+st.year);
+      const s = b.dataset.src, ok = yearsOf(p, s).includes(+st.year);
       b.disabled = !ok;
-      b.setAttribute("aria-checked", String(st.src === b.dataset.src && ok));
-      b.title = ok ? `${SRC_NAME[b.dataset.src]}: ${p.formula}, ${st.year}`
-        : `${SRC_NAME[b.dataset.src]} has no ${p.formula} map for ${st.year}` +
-          (yearsOf(p, b.dataset.src).length ? ` (years: ${rangeText(yearsOf(p, b.dataset.src))})` : "");
+      b.setAttribute("aria-checked", String(st.src === s && ok));
+      b.tabIndex = st.src === s ? 0 : -1;
+      b.title = ok ? `${SRC_NAME[s]} (${SRC_GRID[s]}): ${p.formula}, ${st.year}`
+        : `${SRC_NAME[s]} has no ${p?.formula || ""} map for ${st.year}` + (yearsOf(p, s).length ? ` (years: ${rangeText(yearsOf(p, s))})` : "");
     });
   }
-  const rangeText = ys => { const s = [...ys].sort((a, b) => a - b); return s.length > 4 ? `${s[0]}–${s.at(-1)}` : s.join(", "); };
-
-  function onPollutant(initial){
+  // Header: "NOₓ · 2019 · MapEIre 1 km" under the layer name; checkbox, », active / ticked styles
+  function syncHead(){
     const p = POL[st.pol];
-    if (!p) return;
-    fillYears(p); onYear(initial);
-  }
-  function onYear(initial){
-    const p = POL[st.pol];
-    // a chosen source without this year switches to the other one (only while a map is shown)
-    if (st.src && !yearsOf(p, st.src).includes(+st.year)) {
-      const other = st.src === "edgar" ? "mapeire" : "edgar";
-      st.src = (current || initial) && yearsOf(p, other).includes(+st.year) ? other : "";
+    subEl.textContent = p && st.src ? `${p.formula} · ${st.year} · ${SRC_NAME[st.src]} ${st.src === "edgar" ? "0.1°" : "1 km"}` : "Choose a pollutant, year and source";
+    onBox.checked = st.on;
+    box.classList.toggle("checked", st.on);
+    box.classList.toggle("active", st.on && active);
+    openBtn.hidden = !st.on;
+    openBtn.setAttribute("aria-pressed", String(active));
+    if (symEl) {
+      symEl.hidden = !st.on;
+      symEl.classList.toggle("collapsed", !active);
+      symEl.classList.toggle("active-card", active);
+      symEl.querySelector(".ov-card-h")?.setAttribute("aria-expanded", String(active));
     }
-    syncSources(p); save();
-    if (st.src && (current || initial)) draw(); else if (!st.src) removeLayer();
+    if (aboutEl) aboutEl.hidden = !(st.on && active);
+    document.dispatchEvent(new Event("aqr:sync"));
   }
-  polSel.addEventListener("change", () => { st.pol = polSel.value; onPollutant(false); });
-  yearSel.addEventListener("change", () => { st.year = yearSel.value; onYear(false); });
+
+  // ---- selection changes ----
+  function changed(){
+    fixSource(); syncSources(); save();
+    if (st.on) { st.src ? draw() : removeLayer(); refreshPanels(); }
+    syncHead();
+  }
+  polSel.addEventListener("change", () => { st.pol = polSel.value; fillYears(POL[st.pol]); changed(); });
+  yearSel.addEventListener("change", () => { st.year = yearSel.value; changed(); });
   srcBtns.forEach(b => b.addEventListener("click", () => {
     if (b.disabled) return;
-    st.src = b.dataset.src; syncSources(POL[st.pol]); save(); draw();
+    st.src = b.dataset.src; syncSources(); save();
+    if (!st.on) setOn(true); else { draw(); refreshPanels(); syncHead(); }
   }));
   srcBox.addEventListener("keydown", e => {     // arrow keys move between the two sources (radio group)
     if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
@@ -15125,20 +15180,62 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
     const i = on.indexOf(document.activeElement), n = on[(i + (e.key === "ArrowRight" ? 1 : -1) + on.length) % on.length];
     if (n) { n.focus(); n.click(); e.preventDefault(); }
   });
-  opEl.value = st.opacity;
-  opEl.addEventListener("input", () => {
-    st.opacity = +opEl.value; save();
-    if (!current) return;
-    if (current.src === "mapeire") grid?.setOpacity(st.opacity / 100); else styleEdgar();
-  });
-  clearBtn.addEventListener("click", () => { st.src = ""; save(); token++; removeLayer(); syncSources(POL[st.pol]); setStatus("Choose a source to show the map."); });
 
-  // ---- colours: log scale between the layer's fixed lo / hi, in the viewer's palette ----
-  const tLog = (v, s) => {
+  // ---- show / hide (the checkbox) and the active layer ----
+  function setOn(on, restoring){
+    if (on && !st.src) { fixSource(); syncSources(); }
+    if (on && !st.src) { onBox.checked = false; setStatus("No source has this pollutant for this year.", true); return; }
+    st.on = on; save();
+    if (on) { draw(); refreshPanels(); setActive(true, restoring); }
+    else {
+      token++; removeLayer(); setStatus("");
+      const was = active; active = false; syncHead();
+      if (was) document.dispatchEvent(new Event("aqr:off"));
+    }
+  }
+  onBox.addEventListener("change", () => setOn(onBox.checked));
+  openBtn.addEventListener("click", () => setActive(true));
+  // restoring: on page load, keep an overlay layer that is already active
+  function setActive(on, restoring){
+    if (on && restoring && document.querySelector("#ovSettingsBody .ov-sym.active-card:not([hidden])")) on = false;
+    active = on && st.on;
+    syncHead();
+    if (active) {
+      document.dispatchEvent(new Event("aqr:active"));
+      symEl?.scrollIntoView({ block: "nearest" });
+    }
+  }
+  // An overlay layer became active: fold this one. No overlay layer is active any more: take over.
+  document.addEventListener("ov:active", e => {
+    if (e.detail) { if (active) { active = false; syncHead(); } }
+    else if (st.on && !active) setActive(true);
+  });
+
+  // ---- colours ----
+  function scaleOf(c = current){
+    if (!c) return null;
+    const fixed = c.src === "edgar" ? c.layer.scale : c.layer.colour;
+    if (st.sym.range === "fixed" || !fixed) return fixed;
+    if (!c.layer._own) {                       // this layer's own spread: 1st – 99.5th percentile of non-zero cells
+      const pos = Array.from(c.layer.values).filter(v => v > 0).sort((a, b) => a - b);
+      const q = f => pos[Math.min(pos.length - 1, Math.floor(f * (pos.length - 1)))];
+      const hi = pos.length > 200 ? q(.995) : pos.at(-1);
+      c.layer._own = pos.length ? { lo: Math.max(q(.01), hi * 1e-5), hi } : fixed;
+    }
+    return c.layer._own;
+  }
+  // 0..1 position of a value on the colour ramp (null: not drawn)
+  function tOf(v, s){
+    if (!(v > 0)) return null;
+    if (st.sym.scale === "linear") return Math.min(v / s.hi, 1);
     const lo = Math.log10(s.lo), hi = Math.log10(s.hi);
     return hi > lo ? (Math.log10(Math.min(Math.max(v, s.lo), s.hi)) - lo) / (hi - lo) : .5;
-  };
-  const scaleOf = c => c.src === "edgar" ? c.layer.scale : c.layer.colour;
+  }
+  const colour = t => palette.seqColour(st.sym.ramp, t, st.sym.reverse);
+  const gradient = dir => `linear-gradient(${dir}, ${Array.from({ length: 9 }, (_, i) => colour(i / 8)).join(",")})`;
+  const ticks = s => st.sym.scale === "linear"
+    ? [fmtVal(0), fmtVal(s.hi / 2), `≥ ${fmtVal(s.hi)}`]
+    : [`≤ ${fmtVal(s.lo)}`, fmtVal(Math.sqrt(s.lo * s.hi)), `≥ ${fmtVal(s.hi)}`];
 
   // ---- drawing ----
   function draw(){
@@ -15152,17 +15249,18 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
           .then(r => r.json()).then(j => j.ok ? j : Promise.reject(new Error(j.detail || "The EDGAR layer could not be loaded.")))
       : MAPEIRE.getLayer({ year, sector: "TOTAL", pollutant: p.mapeire });
     req.then(layer => {
-      if (my !== token) return;
+      if (my !== token || !st.on) return;
       removeLayer();
       current = { src, pol: p.key, year, layer };
       if (layer.all_zero || !scaleOf(current)) {
         setStatus(`${esc(label)}: no emission is assigned to any cell, so there is nothing to map.`, true);
-        current = null; return;
+        current = null; refreshPanels(); return;
       }
-      if (src === "edgar") drawEdgar(layer); else drawMapeire(layer);
+      paint();
+      if (src === "edgar") edgarCells.group.addTo(map); else grid.addTo(map);
       legend = buildLegend(); legend.addTo(map);
-      box.classList.add("on"); clearBtn.disabled = false; opEl.disabled = false;
       setStatus(`National total <b>${fmtVal(layer.total)}</b> ${esc(totalUnit(current))} · hover the map for cell values`);
+      refreshPanels();
     }).catch(err => { if (my === token) setStatus(esc(err.message || "The map could not be loaded."), true); })
       .finally(() => { if (my === token) box.removeAttribute("aria-busy"); });
   }
@@ -15172,46 +15270,40 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
     if (legend) { map.removeControl(legend); legend = null; }
     hideTip();
     current = null;
-    box.classList.remove("on"); clearBtn.disabled = true; opEl.disabled = true;
   }
-  // EDGAR: one rectangle per 0.1° cell of the air-pollutant grid (built once, restyled per layer)
-  function drawEdgar(){
-    if (!edgarCells) {
-      const g = E.families.ap.grid, group = L.featureGroup(), pos = new Map();
-      const rects = g.cells.map((idx, i) => {
-        pos.set(idx, i);
-        const row = Math.floor(idx / g.cols), col = idx % g.cols, n = g.north - row * g.res, w = g.west + col * g.res;
-        return L.rectangle([[n - g.res, w], [n, w + g.res]], { renderer, stroke: false, fillOpacity: 0, interactive: false }).addTo(group);
-      });
-      edgarCells = { group, rects, pos, g };
-    }
-    styleEdgar();
-    edgarCells.group.addTo(map);
-  }
-  function styleEdgar(){
-    if (!current || current.src !== "edgar") return;
-    const { values, scale } = current.layer, a = st.opacity / 100;
-    edgarCells.rects.forEach((r, i) => {
-      const v = values[i];
-      r.setStyle(v > 0 ? { fillColor: GRID_UI.rainbow(tLog(v, scale)), fillOpacity: a } : { fillOpacity: 0 });
-    });
-  }
-  // MapEIre: the 1 km grid painted into an image and drawn tile by tile (MAPEIRE.GridCanvas)
-  function drawMapeire(layer){
-    const s = layer.colour;
-    const img = MAPEIRE.paint(layer.values, v => (v > 0 ? tLog(v, s) : null), GRID_UI.rainbow);
-    if (!grid) grid = new MAPEIRE.GridCanvas({ pane: "aqrPane", opacity: st.opacity / 100 });
-    grid.setOpacity(st.opacity / 100);
-    grid.addTo(map); grid.setImage(img);
-  }
-  // The viewer's palette changed (Raster Layer view, step 3): recolour
-  document.addEventListener("mappalette:change", () => {
+  // Colour the current layer with the map style (EDGAR cells restyled; MapEIre repainted)
+  function paint(){
     if (!current) return;
-    if (current.src === "edgar") styleEdgar(); else drawMapeire(current.layer);
+    const s = scaleOf(), a = st.sym.opacity / 100;
+    if (current.src === "edgar") {
+      if (!edgarCells) {
+        const g = E.families.ap.grid, group = L.featureGroup(), pos = new Map();
+        const rects = g.cells.map((idx, i) => {
+          pos.set(idx, i);
+          const row = Math.floor(idx / g.cols), col = idx % g.cols, n = g.north - row * g.res, w = g.west + col * g.res;
+          return L.rectangle([[n - g.res, w], [n, w + g.res]], { renderer, stroke: false, fillOpacity: 0, interactive: false }).addTo(group);
+        });
+        edgarCells = { group, rects, pos, g };
+      }
+      const vals = current.layer.values;
+      edgarCells.rects.forEach((r, i) => {
+        const t = tOf(vals[i], s);
+        r.setStyle(t == null ? { fillOpacity: 0 } : { fillColor: colour(t), fillOpacity: a });
+      });
+    } else {
+      if (!grid) grid = new MAPEIRE.GridCanvas({ pane: "aqrPane", opacity: a });
+      grid.setOpacity(a);
+      grid.setImage(MAPEIRE.paint(current.layer.values, v => tOf(v, s), colour));
+    }
+  }
+  function restyle(){
+    if (!current) { refreshPanels(); return; }
+    paint();
     if (legend) { map.removeControl(legend); legend = buildLegend(); legend.addTo(map); }
-  });
+    refreshPanels();
+  }
 
-  // ---- legend (bottom left; foldable) ----
+  // ---- units and wording ----
   const cellText = c => c.src === "edgar" ? "0.1° cell" : "1 km cell";
   // Mass unit of a value (a cell or the national total): "t NOₓ" (EDGAR), "kt NOₓ" (MapEIre, where it states one)
   const totalUnit = c => {
@@ -15220,17 +15312,20 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
     const code = M.pollutants[p.mapeire]?.unit_code;
     return code ? `${code} ${p.formula}` : `${p.formula} (unit not stated)`;
   };
+  const cellUnit = c => c.src === "edgar" ? `t ${POL[c.pol].formula} per 0.1° cell per year`
+    : c.layer.unit_long ? `${c.layer.unit_long[0].toUpperCase()}${c.layer.unit_long.slice(1)} per year`
+    : "Per 1 km cell per year (unit not stated in the MapEIre report)";
+  const srcInfo = src => src === "edgar" ? (E?.families?.ap?.source || E?.source || {}) : (M?.source || {});
+  const scaleNote = c => `${st.sym.scale === "log" ? "Log" : "Linear"} scale, ${st.sym.range === "fixed"
+    ? `fixed over ${rangeText(yearsOf(POL[c.pol], c.src))}` : "stretched to this map"}`;
+
+  // ---- map legend (bottom left; foldable) ----
   let folded = false;
   function buildLegend(){
-    const c = current, p = POL[c.pol], s = scaleOf(c);
-    const src = c.src === "edgar" ? E.families.ap.source || E.source : M.source;
-    const yrs = c.src === "edgar" ? edgarYears(p.edgar) : mapeireYears(p.mapeire);
+    const c = current, p = POL[c.pol], s = scaleOf(), [t0, t1, t2] = ticks(s), src = srcInfo(c.src);
     const ctrl = L.control({ position: "bottomleft" });
     ctrl.onAdd = () => {
       const div = L.DomUtil.create("div", "aqr-cb" + (folded ? " folded" : ""));
-      const unit = c.src === "edgar" ? `t ${p.formula} per 0.1° cell per year`
-        : c.layer.unit_long ? `${c.layer.unit_long[0].toUpperCase()}${c.layer.unit_long.slice(1)} per year`
-        : "Per 1 km cell per year (unit not stated in the MapEIre report)";
       div.innerHTML = `
         <div class="aqr-cb-h"><div class="aqr-cb-t">
           <div class="aqr-kick">${esc(SRC_NAME[c.src])} · ${esc(c.year)}</div>
@@ -15239,13 +15334,11 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
           <button type="button" class="aqr-fold" aria-expanded="${!folded}" title="${folded ? "Show" : "Hide"} the colour scale">
             <i class="bi bi-chevron-${folded ? "up" : "down"}" aria-hidden="true"></i></button></div>
         <div class="aqr-body">
-          <div class="aqr-unit">${esc(unit)}</div>
-          <div class="aqr-bar" style="background:linear-gradient(to right, ${GRID_UI.palette.stops().join(",")})"></div>
-          <div class="aqr-ticks"><span>≤ ${fmtVal(s.lo)}</span><span>${fmtVal(Math.sqrt(s.lo * s.hi))}</span><span>≥ ${fmtVal(s.hi)}</span></div>
-          <div class="aqr-note">Log scale, fixed over ${esc(rangeText(yrs))}; cells with no emission are not drawn.
-            ${c.src === "mapeire" ? "Sum of GNFR sectors A–L (no aviation cruise or international shipping)." : "EDGAR All sectors total."}
-            ${p.note && c.src === "mapeire" ? esc(p.note) + "." : ""}
-            Source: ${src?.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.dataset || SRC_NAME[c.src])}</a>` : esc(SRC_NAME[c.src])}${src?.credit ? `, ${esc(src.credit)}` : ""}.</div>
+          <div class="aqr-unit">${esc(cellUnit(c))}</div>
+          <div class="aqr-bar" style="background:${gradient("to right")}"></div>
+          <div class="aqr-ticks"><span>${t0}</span><span>${t1}</span><span>${t2}</span></div>
+          <div class="aqr-note">${esc(scaleNote(c))}; cells with no emission are not drawn.
+            Source: ${src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.dataset || SRC_NAME[c.src])}</a>` : esc(SRC_NAME[c.src])}${src.credit ? `, ${esc(src.credit)}` : ""}.</div>
         </div>`;
       div.querySelector(".aqr-fold").addEventListener("click", () => {
         folded = !folded; map.removeControl(legend); legend = buildLegend(); legend.addTo(map);
@@ -15255,6 +15348,170 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
     };
     return ctrl;
   }
+
+  // ---- "Map style" card in the right panel (like the overlay layers' symbology cards) ----
+  function buildCard(){
+    const rampGroups = {};
+    Object.entries(palette.PALETTES.seq).forEach(([pid, p]) => { (rampGroups[p.group || "Palettes"] ||= []).push([pid, p.name]); });
+    const rampOpts = Object.entries(rampGroups).map(([g, ps]) => `<optgroup label="${esc(g)}">${
+      ps.map(([pid, name]) => `<option value="${esc(pid)}">${esc(name)}</option>`).join("")}</optgroup>`).join("");
+    symEl = document.createElement("div");
+    symEl.className = "ov-sym collapsed"; symEl.id = "aqrSym"; symEl.hidden = true;
+    symEl.innerHTML = `
+      <button type="button" class="ov-card-h" aria-expanded="false" title="Show or fold this layer's settings">
+        <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>Emission map<i class="bi bi-chevron-double-right ov-chev" aria-hidden="true"></i></button>
+      <dl class="aqr-stats" data-stats></dl>
+      <div class="ov-f"><label for="aqrRamp">Colour ramp</label>
+        <div class="ov-ramp-row">
+          <select class="form-select form-select-sm" id="aqrRamp" data-k="ramp">${rampOpts}</select>
+          <label class="ov-rev"><input type="checkbox" data-k="reverse">Reverse</label>
+        </div>
+        <div class="ov-ramp" aria-hidden="true"></div></div>
+      <div class="ov-2">
+        <div class="ov-f"><span class="ov-lbl" id="aqrScaleLbl">Scale</span>
+          <div class="aqr-scale" role="group" aria-labelledby="aqrScaleLbl">
+            <button type="button" data-scale="log" title="Logarithmic: shows the low and the high cells">Log</button>
+            <button type="button" data-scale="linear" title="Linear: only the highest cells stand out">Linear</button></div></div>
+        <div class="ov-f"><span class="ov-lbl" id="aqrRangeLbl">Range</span>
+          <div class="aqr-scale" role="group" aria-labelledby="aqrRangeLbl">
+            <button type="button" data-range="fixed" title="The same colours in every year of the source, so years compare directly">All years</button>
+            <button type="button" data-range="layer" title="Stretched to this map's own cells (1st – 99.5th percentile)">This map</button></div></div>
+      </div>
+      <div class="ov-f"><label for="aqrOpacity">Layer opacity <span data-out="opacity"></span></label>
+        <input type="range" id="aqrOpacity" data-k="opacity" min="10" max="100" step="5"></div>
+      <div class="ov-legend aqr-leg" aria-live="polite"></div>
+      <p class="ov-credit" data-credit></p>`;
+    settingsBody.prepend(symEl);
+    const h = symEl.querySelector(".ov-card-h");
+    h.addEventListener("click", () => {
+      if (!active) return setActive(true);
+      const fold = !symEl.classList.contains("collapsed");
+      symEl.classList.toggle("collapsed", fold); h.setAttribute("aria-expanded", String(!fold));
+    });
+    symEl.querySelector("#aqrRamp").value = st.sym.ramp;
+    symEl.querySelector('[data-k="reverse"]').checked = st.sym.reverse;
+    symEl.querySelector("#aqrOpacity").value = st.sym.opacity;
+    const onInput = e => {
+      const k = e.target.dataset.k; if (!k) return;
+      st.sym[k] = e.target.type === "checkbox" ? e.target.checked : k === "opacity" ? +e.target.value : e.target.value;
+      save();
+      if (k === "opacity") {
+        syncCard();
+        if (!current) return;
+        if (current.src === "mapeire") grid?.setOpacity(st.sym.opacity / 100); else paint();
+      } else restyle();
+    };
+    symEl.addEventListener("input", onInput);
+    symEl.addEventListener("change", onInput);
+    symEl.addEventListener("click", e => {
+      const b = e.target.closest("[data-scale],[data-range]"); if (!b) return;
+      if (b.dataset.scale) st.sym.scale = b.dataset.scale; else st.sym.range = b.dataset.range;
+      save(); restyle();
+    });
+    syncCard();
+  }
+  function syncCard(){
+    if (!symEl) return;
+    symEl.querySelector('[data-out="opacity"]').textContent = `${st.sym.opacity}%`;
+    symEl.querySelector(".ov-ramp").innerHTML = Array.from({ length: 16 }, (_, i) => `<span style="background:${colour(i / 15)}"></span>`).join("");
+    symEl.querySelectorAll("[data-scale]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.scale === st.sym.scale)));
+    symEl.querySelectorAll("[data-range]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.range === st.sym.range)));
+    const c = current, p = POL[st.pol], src = srcInfo(st.src);
+    symEl.querySelector("[data-stats]").innerHTML = p && st.src ? `
+      <dt>Pollutant</dt><dd>${esc(p.formula)} · ${esc(p.name)}</dd>
+      <dt>Year · source</dt><dd>${esc(st.year)} · ${esc(SRC_NAME[st.src])} (${esc(SRC_GRID[st.src])})</dd>
+      ${c ? `<dt>Ireland total</dt><dd>${fmtVal(c.layer.total)} ${esc(totalUnit(c))}</dd>
+             <dt>Cells with emissions</dt><dd>${(c.layer.nonzero_cells ?? 0).toLocaleString("en-IE")}</dd>` : ""}` : "";
+    const leg = symEl.querySelector(".aqr-leg");
+    if (c) {
+      const s = scaleOf(), [t0, t1, t2] = ticks(s);
+      leg.innerHTML = `<div class="aqr-unit">${esc(cellUnit(c))}</div>
+        <div class="aqr-bar" style="background:${gradient("to right")}"></div>
+        <div class="aqr-ticks"><span>${t0}</span><span>${t1}</span><span>${t2}</span></div>
+        <p class="ov-credit" style="margin-top:.3rem">${esc(scaleNote(c))}; cells with no emission are not drawn.</p>`;
+    } else leg.innerHTML = "";
+    symEl.querySelector("[data-credit]").innerHTML = st.src
+      ? `Source: ${esc(src.dataset || SRC_NAME[st.src])}${src.credit ? `, ${esc(src.credit)}` : ""}${src.url ? ` · <a href="${esc(src.url)}" target="_blank" rel="noopener">data</a>` : ""}` : "";
+  }
+
+  // ---- "About this dataset" (under the list, while this layer is active), per source and pollutant ----
+  function buildAbout(){
+    const p = POL[st.pol], src = st.src, s = srcInfo(src), c = current;
+    const key = `${src}|${st.pol}|${st.year}|${c ? c.layer.total : ""}`;
+    if (!p || !src || (aboutEl && aboutKey === key)) return;
+    aboutKey = key;
+    const ys = rangeText(yearsOf(p, src)), tot = c ? `${fmtVal(c.layer.total)} ${totalUnit(c)}` : "—";
+    const a = src === "edgar" ? {
+      lead: `<b>${esc(s.dataset || "EDGAR v8.1 Global Air Pollutant Emissions")}</b> &ndash; Ireland: modelled annual emissions of ` +
+            `<b>${esc(p.formula)}</b> (${esc(p.name.toLowerCase())}) from all sectors on a 0.1° grid, from the Emissions Database ` +
+            `for Global Atmospheric Research of the European Commission&rsquo;s Joint Research Centre.`,
+      more: ["EDGAR distributes each country&rsquo;s emissions by sector over a global grid using spatial proxies such as population, " +
+             "road networks and point-source locations. The map shows the <b>All sectors</b> total for the selected year.",
+             ...(s.notes || []).map(esc)],
+      facts: [["Shown here", `${p.formula}, ${st.year}, all sectors`], ["Ireland total", tot], ["Grid", s.resolution || "0.1° × 0.1°"],
+              ["Years available", ys], ["Coverage", s.coverage || "Republic of Ireland"], ["Release", E?.families?.ap?.release || "EDGAR v8.1"],
+              ["Unit", `t ${p.formula} per cell per year`], ["Producer", s.credit || "European Commission JRC"]],
+      notes: ["A modelled inventory: the spatial pattern comes from proxies, so single cells are not measurements or facility data.",
+              "Emissions are not concentrations: compare with Google Air View or monitoring stations with care."],
+      cite: s.citation || "",
+      links: [["bi-database", "EDGAR v8.1 air pollutants", s.url || "https://edgar.jrc.ec.europa.eu/dataset_ap81"]],
+    } : {
+      lead: `<b>${esc(s.dataset || "MapEIre national gridded emissions")}</b>: emissions of <b>${esc(p.formula)}</b> ` +
+            `(${esc(p.name.toLowerCase())}) on a 1&nbsp;km grid for ${esc(st.year)}, from the EPA-funded MapEIre project ` +
+            `(${esc(s.credit || "EPA Ireland / Aarhus University")}).`,
+      more: ["MapEIre maps Ireland&rsquo;s national inventory to 1&nbsp;km cells sector by sector. The map shows the <b>national total</b>: " +
+             "the sum of the GNFR sectors A&ndash;L (public power to agriculture), without the memo items aviation cruise and " +
+             "international shipping and without land use (LULUCF), as in the national total reported under the Air Convention.",
+             ...(p.note ? [esc(p.note) + "."] : []), ...(s.units_note ? [esc(s.units_note)] : [])],
+      facts: [["Shown here", `${p.formula}, ${st.year}, national total (GNFR A–L)`], ["Ireland total", tot],
+              ["Grid", `${s.resolution || "1 km × 1 km"}, ${s.projection || "Irish Grid"}`], ["Years available", ys],
+              ["Coverage", s.coverage || "Ireland"], ["Unit", cellUnit(c || { src, layer: {}, pol: st.pol })],
+              ["Producer", s.credit || "EPA Ireland / Aarhus University"]],
+      notes: ["Cells hold the emissions allocated to them by sector-specific proxies, not measured values.",
+              "Emissions are not concentrations: compare with Google Air View or monitoring stations with care.",
+              "MapEIre and EDGAR use different methods and grids, so their totals and patterns differ."],
+      cite: s.report || "",
+      links: [["bi-file-earmark-text", "EPA Research Report 317 (MapEIre)", s.url || "https://www.epa.ie/"]],
+    };
+    const id = "aqr-about";
+    const el = document.createElement("div");
+    el.className = "ov-about" + (aboutEl?.classList.contains("more-open") ? " more-open" : "");
+    const wasOpen = !aboutEl || aboutEl.querySelector(".ms-step")?.classList.contains("is-open");
+    el.innerHTML = `<section class="ms-step${wasOpen ? " is-open" : ""}">
+      <h3 class="ms-step-h"><button type="button" class="ms-step-btn" aria-expanded="${wasOpen}" aria-controls="${id}">
+        <span class="ms-badge info"><i class="bi bi-info-lg"></i></span>
+        <span class="ms-step-txt"><span class="ms-step-title">About this dataset</span><span class="ms-step-sum">Emission map · ${esc(SRC_NAME[src])}</span></span>
+        <i class="bi bi-chevron-down ms-chev" aria-hidden="true"></i></button></h3>
+      <div class="ms-step-body" id="${id}" role="region"><div class="ms-step-inner">
+        <div class="ms-info">
+          <p class="ms-info-lead">${a.lead}</p>
+          <div class="ms-info-more" id="${id}-more"><div>
+            ${a.more.map(t => `<p class="ms-info-lead">${t}</p>`).join("")}
+            <dl class="ms-facts">${a.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+            <ul class="ms-notes">${a.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
+            ${a.cite ? `<p class="ov-cite"><b>Cite as:</b> &ldquo;${esc(a.cite)}&rdquo;</p>` : ""}
+          </div></div>
+          <div class="ms-info-links">${a.links.map(([icon, label, url]) =>
+            `<a href="${esc(url)}" target="_blank" rel="noopener"><i class="bi ${esc(icon)}"></i>${esc(label)}<i class="bi bi-box-arrow-up-right ext"></i></a>`).join("")}</div>
+        </div>
+        <button type="button" class="ms-more" aria-expanded="${el.classList.contains("more-open")}" aria-controls="${id}-more"><span class="lbl">${
+          el.classList.contains("more-open") ? "Fewer details" : "More details"}</span><i class="bi bi-chevron-down"></i></button>
+      </div></div></section>`;
+    const step = el.querySelector(".ms-step"), head = el.querySelector(".ms-step-btn"), more = el.querySelector(".ms-more");
+    head.addEventListener("click", () => {
+      const open = !step.classList.contains("is-open");
+      step.classList.toggle("is-open", open); head.setAttribute("aria-expanded", String(open));
+    });
+    more.addEventListener("click", () => {
+      const open = !el.classList.contains("more-open");
+      el.classList.toggle("more-open", open); more.setAttribute("aria-expanded", String(open));
+      more.querySelector(".lbl").textContent = open ? "Fewer details" : "More details";
+    });
+    el.hidden = !(st.on && active);
+    if (aboutEl) aboutEl.replaceWith(el); else ovView.appendChild(el);
+    aboutEl = el;
+  }
+  function refreshPanels(){ syncCard(); buildAbout(); syncHead(); }
 
   // ---- hover: the cell's value and its share of the national total ----
   function cellValue(lat, lng){
@@ -15274,10 +15531,9 @@ if (MAP_STANDALONE) (function aqPollutantMap(){
     const v = cellValue(e.latlng.lat, e.latlng.lng);
     if (v == null || !Number.isFinite(v)) return hideTip();
     const c = current, p = POL[c.pol], share = c.layer.total > 0 && v > 0 ? v / c.layer.total * 100 : 0;
-    const unit = totalUnit(c);
     if (!tip) tip = L.tooltip({ direction: "top", className: "edgar-tip aqr-tip", offset: [0, -8] });
     tip.setLatLng(e.latlng).setContent(
-      `<div class="popup-title">${fmtVal(v)} ${esc(unit)}</div>
+      `<div class="popup-title">${fmtVal(v)} ${esc(totalUnit(c))}</div>
        <div class="k">${esc(p.formula)} · ${esc(c.year)} · ${esc(SRC_NAME[c.src])} (${cellText(c)})</div>
        ${v > 0 ? `<div>${share < 0.01 ? "&lt; 0.01" : share.toFixed(2)}% of the national total</div>` : `<div class="k">No emission assigned to this cell</div>`}`);
     if (!tipOn) { tip.addTo(map); tipOn = true; }
