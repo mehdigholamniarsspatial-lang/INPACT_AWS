@@ -5574,7 +5574,20 @@ a.ug-go.alt:hover{color:var(--navy)}
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugM1">
-              <p>Open <b>Spatial Mapping</b> from the Main Menu. <b>Time series</b> opens by default: under <b>Choose an analysis</b>, at the top of the left panel, its tab shows <b>ON</b>, the panel lists the steps for the area and the plot, and the graph panel is open on the right. If it does not show ON, select it. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>, first pick the <b>gas</b> (a greenhouse gas or an air pollutant), then one of the dataset cards: each card shows the years it has for that gas, and a dataset without it is greyed out. Tap a dataset to see its time span:</p>
+              <p>Open <b>Spatial Mapping</b> from the Main Menu. <b>Time series</b> opens by default: under <b>Choose an analysis</b>, at the top of the left panel, its tab shows <b>ON</b>, the panel lists the steps for the area and the plot, and the graph panel is open on the right. If it does not show ON, select it. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>:</p>
+              <ol class="ug-list">
+                <li><b>Emission gas or air pollutant</b>: pick what you want to follow, a greenhouse gas or an air pollutant. The list joins the three datasets, in groups (greenhouse gases, fluorinated gases, air pollutants, particulate matter, heavy metals, persistent organic pollutants).</li>
+                <li><b>Dataset</b>: pick one of the cards. Each card shows the years it has for the chosen gas; a dataset without it is greyed out and cannot be selected.</li>
+              </ol>
+              <p><b>Which datasets have which gas</b> (the cards show it as soon as you pick a gas):</p>
+              <ul class="ug-list">
+                <li><b>CH&#8324;</b> and <b>N&#8322;O</b>: all three datasets.</li>
+                <li><b>CO&#8322;</b>: MapEIre and EDGAR (EDGAR: fossil CO&#8322; only).</li>
+                <li><b>NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black carbon</b>: MapEIre and EDGAR (MapEIre reports sulphur oxides, SO&#8339;, as SO&#8322;).</li>
+                <li><b>Organic carbon</b>: EDGAR only. <b>Fluorinated gases, TSP, heavy metals and persistent organic pollutants</b>: MapEIre only.</li>
+              </ul>
+              <div class="ug-note"><i class="bi bi-lightbulb"></i><span>The gas stays chosen when you switch dataset, so the same gas can be plotted from several datasets in one graph. Choosing <b>another gas</b> clears step 2. The browser remembers your last gas, and a shared map link carries it.</span></div>
+              <p>Tap a dataset to see its time span:</p>
               <div class="ug-note"><i class="bi bi-exclamation-triangle"></i><span>The analysis tabs work as switches. Clicking <b>Time series</b> while it shows ON closes it: the graph panel and steps 3 and 4 disappear. Click it once more to bring them back.</span></div>
               <div class="ug-chips" role="group" aria-label="Datasets">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="1 km grid, 2015, 2016 and 2019. Every cell has its value: hover, restyle, compare and plot three-sample time series."><i class="bi bi-grid-3x3"></i>MapEIre</button>
@@ -5593,15 +5606,15 @@ a.ug-go.alt:hover{color:var(--navy)}
           <div class="ug-step" data-step="sm-ts-layer">
             <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugM2">
               <span class="ug-step-num">2</span><i class="bi bi-ui-checks ug-step-ic" aria-hidden="true"></i>
-              <span class="ug-step-txt"><b>Select the layer</b><span>Narrow the dataset down to the gas, sector and year you need.</span></span>
+              <span class="ug-step-txt"><b>Select the layer</b><span>Narrow the dataset down to the sector and year you need; the gas comes from step 1.</span></span>
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugM2">
-              <p>In <b>Step 2 &middot; Select the layer</b>, fill the drop-downs from left to right; each one unlocks the next, and the layer appears on the map as soon as the selection is complete. Tap a dataset to see its layers:</p>
+              <p>In <b>Step 2 &middot; Select the layer</b>, fill the drop-downs from top to bottom; each one unlocks the next, and the layer appears on the map as soon as the selection is complete. The gas is <b>not</b> chosen here: it is the one from step 1, and the lists only offer the years and sectors where it has emissions (for example, MapEIre HFCs: Industry only). Tap a dataset to see its layers:</p>
               <div class="ug-chips" role="group" aria-label="Layers of each dataset">
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Year</b> (2015, 2016 or 2019) &rarr; <b>Sector</b> (15 GNFR source sectors) &rarr; <b>Pollutant</b> (33 substances in seven groups)."><i class="bi bi-grid-3x3"></i>MapEIre layers</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Pollutant</b>: a greenhouse gas (CO&#8322; fossil, CH&#8324;, N&#8322;O) or an air pollutant (NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon) &rarr; <b>Sector</b> (<b>All sectors</b>, the total over every sector, first; then Power industry, Industrial combustion, Buildings, Transport, Fuel exploitation, Industrial processes, Agriculture, Waste; for air pollutants also &ldquo;All&rdquo; of a sector and its detailed IPCC sub-sectors) &rarr; <b>Year</b> (greenhouse gases 2000&ndash;2024; air pollutants 1970&ndash;2022, only years with emissions in Ireland) &rarr; <b>Period</b> (annual total or a single month; for air pollutants, months 2000&ndash;2022 for the sector totals and All sectors, detailed sub-sectors annual)."><i class="bi bi-layers"></i>EDGAR layers</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Inverse model</b> (ELRIS, InTEM or RHIME) &rarr; <b>Transport model</b> (FLEXPART or NAME) &rarr; <b>Gas</b> (CH&#8324; or N&#8322;O) &rarr; <b>Year</b> &rarr; <b>Estimate</b> (chosen last; nothing is drawn until it is). <em>Ensemble</em> as the inverse model gives the mean of the systems. Estimates: under <em>Flux</em>, the <em>prior</em> (the starting emission map) or the <em>posterior</em> (corrected by atmospheric observations); under <em>Uncertainty</em>, one of the five uncertainty layers below."><i class="bi bi-broadcast"></i>Inverse model layers</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="<b>Year</b> (2015, 2016 or 2019, those with the gas) &rarr; <b>Sector</b> (the GNFR source sectors with emissions of the gas that year). The pollutant is the gas of step 1 (33 substances in seven groups), and the map appears once the sector is chosen."><i class="bi bi-grid-3x3"></i>MapEIre layers</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="The pollutant is the gas of step 1: a greenhouse gas (CO&#8322; fossil, CH&#8324;, N&#8322;O) or an air pollutant (NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon). Then <b>Sector</b> (<b>All sectors</b>, the total over every sector, first; then Power industry, Industrial combustion, Buildings, Transport, Fuel exploitation, Industrial processes, Agriculture, Waste; for air pollutants also &ldquo;All&rdquo; of a sector and its detailed IPCC sub-sectors) &rarr; <b>Year</b> (greenhouse gases 2000&ndash;2024; air pollutants 1970&ndash;2022, only years with emissions in Ireland) &rarr; <b>Period</b> (annual total or a single month; for air pollutants, months 2000&ndash;2022 for the sector totals and All sectors, detailed sub-sectors annual)."><i class="bi bi-layers"></i>EDGAR layers</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="The gas is CH&#8324; or N&#8322;O, from step 1. Then <b>Inverse model</b> (ELRIS, InTEM or RHIME) &rarr; <b>Transport model</b> (FLEXPART or NAME) &rarr; <b>Year</b> &rarr; <b>Estimate</b> (chosen last; nothing is drawn until it is). <em>Ensemble</em> as the inverse model gives the mean of the systems. Estimates: under <em>Flux</em>, the <em>prior</em> (the starting emission map) or the <em>posterior</em> (corrected by atmospheric observations); under <em>Uncertainty</em>, one of the five uncertainty layers below."><i class="bi bi-broadcast"></i>Inverse model layers</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a dataset above.</div>
               <div class="ug-note"><i class="bi bi-lightbulb"></i><span>The <b>Year</b> and <b>Period</b> chosen here only set the map. The time series always uses <b>every year</b> of the layer.</span></div>
@@ -5728,7 +5741,7 @@ a.ug-go.alt:hover{color:var(--navy)}
               <p>Once a layer is in the plot, the graph panel gives you full control of the analysis:</p>
               <ul class="ug-list">
                 <li><b>Area</b>: the panel repeats the Pixel / Region / Whole image choice, with details of the current selection (the cell location, the region shape or the county). Change it at any time: every series in the graph is recalculated for the new area.</li>
-                <li><b>Overlay layers</b>: go back to Step 2, choose another layer of the <b>same gas</b> (for example another sector, or another inverse model) and press <b>Add to plot</b> again. Each layer gets its own line, listed under <b>Layers in the plot</b>, where it can be shown, hidden or removed (<b>Remove all</b> clears the plot). Its <b>Show on map</b> button puts it on the base map (step 8).</li>
+                <li><b>Overlay layers</b>: go back to Step 2 and choose another layer (for example another sector, or another inverse model), or pick another dataset card in Step 1 (the gas is kept, so you can set EDGAR against MapEIre or the Inverse model), and press <b>Add to plot</b> again. Each layer gets its own line, listed under <b>Layers in the plot</b>, where it can be shown, hidden or removed (<b>Remove all</b> clears the plot). Its <b>Show on map</b> button puts it on the base map (step 8).</li>
                 <li><b>Scale to first layer</b>: when the series differ greatly in size, this switch maps every other layer&rsquo;s minimum&ndash;maximum onto the first layer&rsquo;s range, so the shapes of the curves can be compared directly.</li>
                 <li><b>Uncertainty</b> (Inverse model, a pixel, or the whole image with Sum): shows or hides the 1&sigma;-equivalent band (15.9th&ndash;84.1st percentiles) around the line. A region or a mean has no band: cell ranges cannot be added up, because neighbouring cells&rsquo; errors are correlated.</li>
               </ul>
@@ -5961,11 +5974,17 @@ a.ug-go.alt:hover{color:var(--navy)}
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugC1">
-              <p>Open <b>Spatial Mapping</b> and, under <b>Choose an analysis</b> at the top of the left panel, select <b>Compare</b>. The <b>Comparison results</b> panel opens on the right of the map. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>, pick the gas and then the source of both layers:</p>
+              <p>Open <b>Spatial Mapping</b> and, under <b>Choose an analysis</b> at the top of the left panel, select <b>Compare</b>. The <b>Comparison results</b> panel opens on the right of the map. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>:</p>
+              <ol class="ug-list">
+                <li><b>Emission gas or air pollutant</b>: the gas of both layers, A and B.</li>
+                <li><b>Dataset</b>: the source of both layers. Each card shows the years it has for the gas; a dataset without it is greyed out.</li>
+              </ol>
+              <div class="ug-note"><i class="bi bi-lightbulb"></i><span>Choosing another gas clears both layers: a difference between two gases would mean nothing. To compare the <b>same gas in two datasets</b>, use the Time series instead, which plots their curves together.</span></div>
+              <p>Tap a dataset to see what can be compared:</p>
               <div class="ug-chips" role="group" aria-label="Datasets for comparison">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Compare two years, two months or two sectors of the same gas or air pollutant; for example, CH&#8324; from Agriculture in 2005 and in 2024, or NH&#8323; from manure management in 1990 and in 2022. Greenhouse gases cover 2000&ndash;2024 (also monthly), air pollutants 1970&ndash;2022 (monthly from 2000 for the sector totals and All sectors)."><i class="bi bi-layers"></i>EDGAR</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Compare two years, two inversion systems (ELRIS, InTEM, RHIME), two transport models (FLEXPART, NAME), or the prior against the posterior, for the same gas. The results also report how many cells differ by more than the models&rsquo; uncertainty."><i class="bi bi-broadcast"></i>Inverse model</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Two MapEIre layers of the same pollutant: another year and / or sector, on the same 1 km grid."><i class="bi bi-grid-3x3"></i>MapEIre</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Two MapEIre layers of the same pollutant: another year and / or sector, on the same 1 km grid. Only the years and sectors with emissions of the pollutant are offered (some, such as HFCs, have a single sector)."><i class="bi bi-grid-3x3"></i>MapEIre</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a dataset above.</div>
               <div class="ug-actions">
@@ -5979,11 +5998,11 @@ a.ug-go.alt:hover{color:var(--navy)}
           <div class="ug-step" data-step="sm-cmp-layers">
             <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugC2">
               <span class="ug-step-num">2</span><i class="bi bi-intersect ug-step-ic" aria-hidden="true"></i>
-              <span class="ug-step-txt"><b>Select Layer A and Layer B</b><span>Two layers of the same dataset and gas (or MapEIre pollutant), side by side.</span></span>
+              <span class="ug-step-txt"><b>Select Layer A and Layer B</b><span>Two layers of the gas and dataset of step 1, side by side.</span></span>
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugC2">
-              <p>In <b>Step 2 &middot; Select the layer</b>, the panel shows two columns. Fill <b>Layer A</b> (the reference) first, then <b>Layer B</b>; the gas of B (for MapEIre, the pollutant) follows A automatically. As soon as both are complete, the difference map is drawn and the statistics appear on the right.</p>
+              <p>In <b>Step 2 &middot; Select the layer</b>, the panel shows two columns. Fill <b>Layer A</b> (the reference) first, then <b>Layer B</b>. Both are of the gas chosen in step 1 (shown locked in B, &ldquo;Same as layer A&rdquo;), and both columns offer the same layers: only the years, sectors and runs with emissions of that gas. B starts as a copy of A; change only what you want to compare. As soon as both are complete, the difference map is drawn and the statistics appear on the right.</p>
               <ul class="ug-list">
                 <li><b>Map shows B &minus; A as</b>: choose <b>Absolute</b> (difference in the layer&rsquo;s units) or <b>% change</b> (difference relative to A).</li>
                 <li>Hover over a cell to read its values in A and B and their difference.</li>
