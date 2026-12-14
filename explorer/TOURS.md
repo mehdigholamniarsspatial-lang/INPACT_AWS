@@ -38,6 +38,20 @@ below the map, under the map's left panel: the results steps call `c.uncover(el)
 and `c.openStep(...)` opens it again for the left-panel steps. The floating help button in Spatial Mapping starts
 this tour when Compare is on, and the time series tour otherwise.
 
+## The Spatial Mapping Air Quality tour (`TOURS["mapping-airquality"]`)
+
+28 steps, recorded with Playwright on 14 Dec 2026. Example: SO₂ in 2016 from EDGAR v8.1, with the OpenStreetMap
+*Health facilities (dispensing status)* layer filtered to County Dublin (pharmacies in magenta #E6007E, symbols
+11 px), the emission map in Plasma with the cells below about 4 t hidden; then, in the Plot tab, MapEIre and EDGAR
+for a rectangle drawn half over the sea and dragged onto Dublin, MapEIre removed, and the JPG with its two maps.
+The example values are in `AQ`, just above the tour.
+
+`requireMode: "aq"` keeps the Air Quality view open during the map steps (and `ensureMapping` does not switch back
+to Raster Layer while this tour runs). The rectangle is drawn and moved through `window.inpactAqPlot`, a small hook
+of the Plot tab in `explorer/page/index.html` ("4h"): `state()`, `drawRect(s, w, n, e)`, `moveBy(dLat, dLng)` and
+`fit(bounds)`. They fire the same map events as a mouse, so the viewer sees the rectangle drawn and dragged. The
+floating help button starts this tour when the Air Quality view is open.
+
 ## The Explorer Dashboard overview (`TOURS["dashboard"]`)
 
 28 steps that walk through every section of the Explorer page. The pattern for each section is the same: a step
