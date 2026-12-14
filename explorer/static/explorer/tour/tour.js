@@ -1082,6 +1082,8 @@
     if (!await c.wait(() => plotReady(c, src) || (aqState(c) || { layers: [] }).layers.some(l => l.src === src && l.error), 25000))
       throw new Error("The time series is still loading. Please try again in a moment.");
   }
+  // The emission card folds when another section of the panel opens: open it again for its steps
+  const aqrUnfold = async c => { const a = c.q("#aqr"); if (a && a.classList.contains("folded") && c.q("#aqrFold")) { await c.click("#aqrFold"); await sleep(250); } };
   const isRect = c => { const s = aqState(c); return !!s && s.where === "region" && !!s.loc && s.loc.type === "rect"; };
   async function aqAddSrc(c, src) {
     await aqTab(c, "plot");
@@ -1141,7 +1143,7 @@
         title: "Show the emission map",
         summary: "Tick Emission map: the national emissions of one air pollutant, all sectors together, drawn under the other layers.",
         text: `<p>The <b>Emission map</b> shows where one air pollutant is emitted, all sectors together, for a year you choose. It is drawn <b>under</b> the overlay layers, so you can see which communities and services sit in the areas of highest emissions.</p>
-               <p>Tick <b>Emission map</b>.</p>`,
+               <p>Tick <b>Emission map</b>. The card opens to show its pollutant, year and source; when you open another part of the panel it folds again, and its chevron opens it.</p>`,
         target: "#aqr .aqr-card", place: "right",
         task: "Tick Emission map.",
         done: c => { const b = c.q("#aqrOn"); return !!b && b.checked; },
@@ -1158,6 +1160,7 @@
         text: `<p>The <b>Pollutant</b> list groups every substance of the two air pollutant datasets: nitrogen oxides, sulphur dioxide, ammonia and other <b>air pollutants</b>, <b>particulate matter</b> (PM&#8322;.&#8325;, PM&#8321;&#8320;, black carbon), <b>heavy metals</b> and <b>persistent organic pollutants</b>.</p>
                <p>Choose <b>SO&#8322; &middot; Sulphur dioxide</b>, which comes mainly from burning coal, peat and heavy oil in power plants, industry and homes.</p>`,
         target: "#aqr .aqr-f-pol", place: "right",
+        prepare: aqrUnfold,
         task: "Set Pollutant to SO₂ · Sulphur dioxide.",
         done: c => { const e = c.q("#aqrPol"); return !!e && e.value === AQ.pol; },
         auto: c => c.select("#aqrPol", AQ.pol)
@@ -1172,6 +1175,7 @@
                <p>Keep <b>EDGAR</b>. The line under the card gives Ireland&rsquo;s national total for the year: about 33,800 tonnes of SO&#8322; in 2016.</p>`,
         tip: `Hover over the map to read the emissions of any grid cell.`,
         target: c => [c.q("#aqr .aqr-f-yr"), c.q("#aqrSrc")].filter(Boolean), place: "right",
+        prepare: aqrUnfold,
         task: "Set Year to 2016 and keep EDGAR as the source.",
         done: c => { const y = c.q("#aqrYear"); return !!y && y.value === AQ.year && c.pressed('#aqrSrc [data-src="edgar"]'); },
         auto: async c => {
