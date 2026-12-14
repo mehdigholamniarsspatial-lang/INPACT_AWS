@@ -4064,7 +4064,7 @@ a.ug-go.alt:hover{color:var(--navy)}
                     <button type="button" class="csv" id="aqpCsv" title="Download the values as CSV" aria-label="Download the values as CSV" disabled><i class="bi bi-filetype-csv"></i></button>
                   </div>
                 </div>
-                <p class="aqp-hint aqp-maphint" id="aqpMapHint" hidden><i class="bi bi-image" aria-hidden="true"></i> The JPG holds the emission map of the area (as styled now) with the ticked overlay layers drawn on it, the graph and a key.</p>
+                <p class="aqp-hint aqp-maphint" id="aqpMapHint" hidden><i class="bi bi-image" aria-hidden="true"></i> The JPG holds two maps of the area: the emission map (as styled now) and the ticked overlay layers on the base map, then the graph, with the map's year marked, and a key.</p>
                 <div class="ts-chart">
                   <canvas id="aqpChart" role="img" aria-label="Time series graph"></canvas>
                   <div class="ts-empty" id="aqpEmpty">
@@ -16337,6 +16337,37 @@ if (MAP_STANDALONE) (function aqPlot(){
     return scaling;
   }
   const scaleTxt = tf => `× ${fmtVal(tf.a)} ${tf.b < 0 ? "−" : "+"} ${fmtVal(Math.abs(tf.b))}`;
+  // The year of the emission map on the graph (as the Time series view's "Map: year"): a dashed red line,
+  // a red dot on every line with a value that year, and a label. Only while the map shows the plot's pollutant.
+  const mapYear = () => { const c = E()?.current; return c && st.layers.some(l => l.pol === c.pol) ? +c.year : null; };
+  const mapYearPlugin = exp => ({
+    id: "aqpMapYear",
+    afterDatasetsDraw(c){
+      const yr = mapYear();
+      if (yr == null) return;
+      const { ctx, chartArea: a, scales: { x } } = c, k = exp ? 1.15 : 1, px = x.getPixelForValue(yr);
+      if (!(px >= a.left - 1 && px <= a.right + 1)) return;
+      ctx.save();
+      ctx.strokeStyle = "rgba(214,40,40,.6)"; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(Math.round(px) + 0.5, a.top); ctx.lineTo(Math.round(px) + 0.5, a.bottom); ctx.stroke();
+      ctx.setLineDash([]);
+      c.data.datasets.forEach((d, i) => {
+        if (!c.isDatasetVisible(i)) return;
+        const j = d.data.findIndex(pt => Math.abs(pt.x - yr) < 0.01 && pt.y != null && Number.isFinite(pt.y));
+        const el = j >= 0 && c.getDatasetMeta(i).data[j];
+        if (!el) return;
+        ctx.beginPath(); ctx.arc(el.x, el.y, 5.5 * k, 0, Math.PI * 2);
+        ctx.fillStyle = "#D62828"; ctx.fill(); ctx.lineWidth = 2 * k; ctx.strokeStyle = "#fff"; ctx.stroke();
+      });
+      const txt = `Map: ${yr}`;
+      ctx.font = `700 ${9.5 * k}px 'Source Sans 3', Arial, sans-serif`;
+      const pw = ctx.measureText(txt).width + 10 * k, ph = 15 * k;
+      const lx = Math.max(a.left, Math.min(px - pw / 2, a.right - pw)), ly = a.top + 2;
+      ctx.fillStyle = "#D62828"; ctx.beginPath(); ctx.roundRect(lx, ly, pw, ph, 4 * k); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(txt, lx + 5 * k, ly + ph / 2 + 0.5);
+      ctx.restore();
+    },
+  });
   function config(exp){
     const vis = visible(), scaling = scales(vis), ref = vis[0];
     const mixed = !scaling && new Set(vis.map(l => l.data.unit)).size > 1;
@@ -16382,7 +16413,7 @@ if (MAP_STANDALONE) (function aqPlot(){
                ticks: { font: { size: fs }, color: "#4A5A6A", callback: v => fmtVal(v), maxTicksLimit: 7 } },
         },
       },
-      plugins: exp ? [{
+      plugins: [mapYearPlugin(exp), ...(exp ? [{
         id: "aqpPaper",
         beforeDraw(c){ const { ctx, width, height } = c; ctx.save(); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, width, height); ctx.restore(); },
         afterDraw(c){
@@ -16391,7 +16422,7 @@ if (MAP_STANDALONE) (function aqPlot(){
           ctx.fillStyle = "#6B7B8A"; ctx.font = "10px 'Source Sans 3', Arial, sans-serif"; ctx.textBaseline = "bottom";
           ctx.fillText(exp.source, 8, height - 6); ctx.restore();
         },
-      }] : [],
+      }] : [])],
     };
   }
 
@@ -16709,8 +16740,6 @@ if (MAP_STANDALONE) (function aqPlot(){
   const mx = lng => lng * Math.PI / 180, my = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
   async function exportWithMap(vis){
     const dpi = +dpiSel.value, dpr = dpi / 96;
-    const CW = 1600, CH = 720, MW = 960;                      // as the Time series JPG: map 60%, graph and key 40%
-    const GX = MW + 14, GY = 14, GW = CW - MW - 28, GH = 410;
     const q = E().exportQuery();
     if (st.where === "region" && st.loc) { q.set("region", "1"); regionParams(q); }
     const r = await fetch(`/api/map/export/jpeg/?${q}`);
@@ -16718,6 +16747,14 @@ if (MAP_STANDALONE) (function aqPlot(){
     let fr = null;
     try { fr = JSON.parse(r.headers.get("X-Map-Frame") || "null"); } catch (e) { fr = null; }
     const mapImg = await createImageBitmap(await r.blob());
+    if (!fr) throw new Error("the map frame is missing from the server's answer");
+    // Two maps of the same extent: the pollutant map (the server's figure, no overlay layers) and the
+    // overlay layers on the base map, its frame at the same height; then the graph and the key
+    const CH = 720, MW = 960, k = MW / fr.W;
+    const ov = { x: MW + 26, y: fr.t * k, w: fr.w * k, h: fr.h * k };
+    const PW = ov.w + 52, CW = MW + PW + 640;
+    const GX = MW + PW + 14, GY = 14, GW = CW - GX - 14, GH = 410;
+    const tiles = await baseTiles(fr, ov, dpr);
     const g = await chartImage(GW, GH, { dpr, title: plotTitle(), subtitle: locationText()
       + (scaleEl.checked && vis.length > 1 ? " · scaled to the reference layer" : ""), source: "" });
     try {
@@ -16728,10 +16765,11 @@ if (MAP_STANDALONE) (function aqPlot(){
       ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, CW, CH);
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
       ctx.drawImage(mapImg, 0, 0, MW, CH);
-      if (fr) drawOverlays(ctx, fr, MW / fr.W);
+      markPixel(ctx, frameProj(fr, { x: fr.l * k, y: fr.t * k, w: fr.w * k, h: fr.h * k }));
+      drawOverlayMap(ctx, fr, ov, tiles);
       ctx.drawImage(g.cv, GX, GY, GW, GH);
       ctx.strokeStyle = "#DDE4EA"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(MW + 0.5, 24); ctx.lineTo(MW + 0.5, CH - 24); ctx.stroke();
+      [MW, MW + PW].forEach(x => { ctx.beginPath(); ctx.moveTo(x + 0.5, 24); ctx.lineTo(x + 0.5, CH - 24); ctx.stroke(); });
       const IY = GY + GH + 10;
       drawInfo(ctx, GX, IY, GW, CH - IY - 16, vis);
       const blob = await new Promise(res => out.toBlob(res, "image/jpeg", 0.93));
@@ -16739,38 +16777,95 @@ if (MAP_STANDALONE) (function aqPlot(){
         `air_quality_map_${vis[0].pol}_${fileArea()}_${dpi}dpi.jpg`);
     } finally { g.done(); mapImg.close?.(); }
   }
-  // The ticked overlay layers on the map image: inside the map frame, and inside the region when there is one
-  function drawOverlays(ctx, fr, k){
+  // (lat, lng) -> (x, y) in a box showing the server's map frame (same Web Mercator extent)
+  function frameProj(fr, box){
     const x0 = mx(fr.west), x1 = mx(fr.east), y0 = my(fr.south), y1 = my(fr.north);
-    const proj = (lat, lng) => [(fr.l + (mx(lng) - x0) / (x1 - x0) * fr.w) * k, (fr.t + (y1 - my(lat)) / (y1 - y0) * fr.h) * k];
-    const L0 = st.loc, region = st.where === "region" && L0;
+    return (lat, lng) => [box.x + (mx(lng) - x0) / (x1 - x0) * box.w, box.y + (y1 - my(lat)) / (y1 - y0) * box.h];
+  }
+  // Esri World Imagery tiles (the map's base map) covering the frame, at about the image's resolution
+  const TILE_URL = "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+  async function baseTiles(fr, box, dpr){
+    const x0 = mx(fr.west), x1 = mx(fr.east), y0 = my(fr.south), y1 = my(fr.north), TAU = 2 * Math.PI;
+    let z = Math.ceil(Math.log2(box.w * dpr * TAU / (x1 - x0) / 256));
+    z = Math.min(17, Math.max(3, z));
+    const range = z => {
+      const n = 2 ** z, tx = v => Math.floor((v + Math.PI) / TAU * n), ty = v => Math.floor((Math.PI - v) / TAU * n);
+      return { n, xa: tx(x0), xb: tx(x1), ya: ty(y1), yb: ty(y0) };
+    };
+    let R = range(z);
+    while (z > 3 && (R.xb - R.xa + 1) * (R.yb - R.ya + 1) > 80) R = range(--z);     // at most 80 tiles
+    const jobs = [];
+    for (let tx = R.xa; tx <= R.xb; tx++) for (let ty = R.ya; ty <= R.yb; ty++) jobs.push(new Promise(res => {
+      const im = new Image();
+      im.crossOrigin = "anonymous";
+      im.onload = () => res({ im, w: tx / R.n * TAU - Math.PI, e: (tx + 1) / R.n * TAU - Math.PI,
+                               n: Math.PI - ty / R.n * TAU, s: Math.PI - (ty + 1) / R.n * TAU });
+      im.onerror = () => res(null);
+      setTimeout(() => res(null), 15000);
+      im.src = TILE_URL.replace("{z}", z).replace("{y}", ty).replace("{x}", tx);
+    }));
+    const got = (await Promise.all(jobs)).filter(Boolean);
+    return { tiles: got, missing: jobs.length - got.length };
+  }
+  // The second map: the base map, the ticked overlay layers (inside the region when there is one), the
+  // region's boundary or the pixel, a frame, a title and the base map credit
+  function drawOverlayMap(ctx, fr, box, base){
+    const proj = frameProj(fr, box), x0 = mx(fr.west), x1 = mx(fr.east), y0 = my(fr.south), y1 = my(fr.north);
+    const L0 = st.loc, region = st.where === "region" && L0, ov = O(), names = ov ? ov.shown() : [];
+    const FONT = "'Source Sans 3', Arial, sans-serif";
     const ringsOf = () => L0.type === "county" ? L0.rings : L0.type === "rect"
       ? [[[L0.s, L0.w], [L0.s, L0.e], [L0.n, L0.e], [L0.n, L0.w]]] : [L0.pts];
     const path = () => {
       ctx.beginPath();
       ringsOf().forEach(ring => { ring.forEach(([la, ln], j) => { const [x, y] = proj(la, ln); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); });
     };
-    // symbols at the scale of the image: as on the map at the zoom it would need, kept legible
-    const pxDeg = fr.w * k / (fr.east - fr.west), screenDeg = 256 * 2 ** map.getZoom() / 360;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+    ctx.fillStyle = "#DCE3E8"; ctx.fillRect(box.x, box.y, box.w, box.h);
+    base.tiles.forEach(t => {
+      const X = v => box.x + (v - x0) / (x1 - x0) * box.w, Y = v => box.y + (y1 - v) / (y1 - y0) * box.h;
+      ctx.drawImage(t.im, X(t.w), Y(t.n), X(t.e) - X(t.w) + 0.4, Y(t.s) - Y(t.n) + 0.4);
+    });
+    if (region) {                                     // outside the region: dimmed
+      ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h);
+      ringsOf().forEach(ring => { ring.forEach(([la, ln], j) => { const [x, y] = proj(la, ln); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); });
+      ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fill("evenodd"); ctx.restore();
+    }
+    // symbols at the scale of the image: as on the screen map at the zoom it would need, kept legible
+    const pxDeg = box.w / (fr.east - fr.west), screenDeg = 256 * 2 ** map.getZoom() / 360;
     const f = Math.min(0.8, Math.max(0.35, pxDeg / screenDeg));
-    const ov = O();
-    ctx.save();
-    ctx.beginPath(); ctx.rect(fr.l * k, fr.t * k, fr.w * k, fr.h * k); ctx.clip();
-    if (region) { path(); ctx.clip("evenodd"); }
-    if (ov) ov.drawTo(ctx, proj, f);
-    ctx.restore();
-    ctx.save();
-    if (region && ov && ov.shown().length) {          // the region's boundary again, above the overlay features
+    if (ov) { ctx.save(); if (region) { path(); ctx.clip("evenodd"); } ov.drawTo(ctx, proj, f); ctx.restore(); }
+    if (region) {
       ctx.lineJoin = "round";
-      path(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 10 * k; ctx.stroke();
-      path(); ctx.strokeStyle = "#000"; ctx.lineWidth = 5 * k; ctx.stroke();
+      path(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 4.8; ctx.stroke();
+      path(); ctx.strokeStyle = "#000"; ctx.lineWidth = 2.4; ctx.stroke();
     }
-    if (st.where === "pixel" && L0) {                 // the pixel of the plot
-      const [x, y] = proj(L0.lat, L0.lng);
-      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2);
-      ctx.fillStyle = "#0B5563"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.strokeStyle = "#0B5563"; ctx.lineWidth = 1.5; ctx.stroke();
-    }
+    markPixel(ctx, proj);
+    ctx.restore();
+    ctx.strokeStyle = "#1F2A36"; ctx.lineWidth = 1; ctx.strokeRect(box.x, box.y, box.w, box.h);
+    // title, subtitle, credit
+    const cx = box.x + box.w / 2;
+    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#16324F"; ctx.font = `700 20px ${FONT}`;
+    ctx.fillText("Overlay layers", cx, 36);
+    ctx.fillStyle = "#2C3E50"; ctx.font = `600 12.5px ${FONT}`;
+    const sub = names.length ? names.join(" · ") : "No overlay layer ticked";
+    wrapText(ctx, sub, box.w + 40).slice(0, 2).forEach((t, i) => ctx.fillText(t, cx, 58 + i * 15));
+    ctx.textAlign = "left"; ctx.fillStyle = "#5B6B7A"; ctx.font = `10px ${FONT}`;
+    const credit = `Base map: Esri World Imagery (Esri, Maxar, Earthstar Geographics)${base.missing ? ` · ${base.missing} tile${base.missing > 1 ? "s" : ""} not loaded` : ""}`;
+    wrapText(ctx, credit, box.w).forEach((t, i) => ctx.fillText(t, box.x, box.y + box.h + 16 + i * 12));
+    if (region) ctx.fillText(`Black line: ${st.loc.type === "county" ? `County ${st.loc.name}` : "the region"}; outside it dimmed`, box.x, box.y + box.h + 16 + (credit.length > 60 ? 24 : 12));
+    ctx.restore();
+  }
+  // The pixel of the plot, on either map
+  function markPixel(ctx, proj){
+    const L0 = st.loc;
+    if (st.where !== "pixel" || !L0) return;
+    const [x, y] = proj(L0.lat, L0.lng);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = "#D62828"; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.strokeStyle = "#D62828"; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.restore();
   }
   function wrapText(ctx, text, width){
@@ -16792,7 +16887,7 @@ if (MAP_STANDALONE) (function aqPlot(){
     ].filter(Boolean).join(" ");
     const cites = ov ? ov.credits() : [];
     return [
-      ["Map", { text: cur ? `${cur.label}${st.where === "region" ? " · the cells of the region, colours fitted to them" : ""}` : "–" }],
+      ["Maps", { text: cur ? `Left: ${cur.label}${st.where === "region" ? ", the cells of the region (colours fitted to them)" : ""}; the red dot on the graph marks ${cur.year}. Middle: the overlay layers on the base map, same extent.` : "–" }],
       ...(legends.length ? [["Overlays", { legends }]] : []),
       ["Graph", { lines: vis.map(l => ({ colour: l.colour, dashed: !!l.tf?.sc, text: `${l.short} — national total, all sectors` })) }],
       ["Area", { text: locationText() }],
@@ -16800,7 +16895,7 @@ if (MAP_STANDALONE) (function aqPlot(){
       ["Units", { text: units }],
       ...(notes ? [["Notes", { text: notes }]] : []),
       ["Sources", { text: [...new Set(vis.map(l => SRC_LONG[l.src]).concat(cur ? [SRC_LONG[cur.src]] : []))].join("; ")
-        + (cites.length ? `. Overlays: ${cites.join(" ")}` : "") }],
+        + (cites.length ? `. Overlays: ${cites.join(" ")}` : "") + ". Base map: Esri World Imagery" }],
       ["Produced", { text: `Ireland GHG Policy Impact Explorer · ${new Date().toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric" })}` }],
     ];
   }
@@ -16872,7 +16967,12 @@ if (MAP_STANDALONE) (function aqPlot(){
   csvBtn.addEventListener("click", csv);
 
   // ---- follow the emission map and the view ----
-  ["aqr:change", "aqr:off", "aqr:sync"].forEach(ev => document.addEventListener(ev, () => { syncLayerCard(); syncMapBox(); }));
+  let shownYear = null;
+  ["aqr:change", "aqr:off", "aqr:sync"].forEach(ev => document.addEventListener(ev, () => {
+    syncLayerCard();
+    const yr = mapYear();
+    if (yr !== shownYear) { shownYear = yr; render(); } else syncMapBox();
+  }));
   new MutationObserver(() => { if (!inAq()) setDraw(false); syncMarks(); })
     .observe(root, { attributes: true, attributeFilter: ["class"] });
   syncAll();
