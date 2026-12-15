@@ -24,19 +24,17 @@
 <section class="section aq-explorer" id="explorer" aria-labelledby="explorer-h">
   <div class="section-head"><h2 id="explorer-h">Milestones, 1987–2040</h2><p>National and EU air quality measures in order. Select a milestone or a policy to see its summary.</p></div>
 
-  <div class="aq-toolbar">
-    <div class="aq-seg" role="tablist" aria-label="List view">
-      <button type="button" role="tab" class="on" aria-selected="true" data-view="year">By year</button>
-      <button type="button" role="tab" aria-selected="false" data-view="policy">By policy</button>
+  <div class="panel aq-filter-panel">
+    <div class="filters">
+      <div class="control"><label for="aqSearch">Search</label><input type="search" id="aqSearch" placeholder="e.g. coal, ammonia, NO₂" autocomplete="off"></div>
+      <div class="control"><label for="aqTheme">Theme</label><select id="aqTheme"><option value="all">All themes</option>{% for k, lab, c in theme_filters %}<option value="{{ k }}">{{ lab }}</option>{% endfor %}</select></div>
+      <div class="control"><span class="label" id="aqViewLab">Show</span><div class="seg" role="group" aria-labelledby="aqViewLab"><button type="button" data-view="year" aria-pressed="true">By year</button><button type="button" data-view="policy" aria-pressed="false">By policy</button></div></div>
+      <button class="btn ghost" id="aqReset" type="button">Clear filters</button>
     </div>
-    <div class="aq-chips" role="group" aria-label="Filter by theme">
-      <button type="button" class="aq-chip on" data-theme="all" aria-pressed="true">All themes</button>
-      {% for k, lab, c in theme_filters %}<button type="button" class="aq-chip" data-theme="{{ k }}" aria-pressed="false" style="--c: {{ c }}"><span class="dot-inline" style="background:{{ c }}"></span>{{ lab }}</button>{% endfor %}
-    </div>
-    <label class="aq-search"><span class="sr-only">Search policies</span><input type="search" id="aqSearch" placeholder="Search, e.g. coal, ammonia, NO₂" autocomplete="off"></label>
+    <p class="result-count" id="aqCount" aria-live="polite"></p>
   </div>
 
-  <div class="aq-split">
+  <div class="split aq-split">
     <div class="aq-list-wrap">
       <!-- By year -->
       <div class="aq-list" data-list="year">
@@ -63,31 +61,26 @@
 
     <!-- Summary panel -->
     <aside class="aq-preview" aria-live="polite" aria-label="Policy summary">
-      <div class="aq-pv aq-pv-empty" data-pv="none">
-        <p class="aq-pv-kicker">Summary</p>
-        <h3>Select a milestone or policy</h3>
-        <p>Its short description appears here, with a link to the full profile.</p>
-      </div>
-      {% for p in profiles %}<div class="aq-pv" data-pv="{{ p.key }}" hidden style="--c: {{ p.color }}">
-        <p class="aq-pv-kicker"><span class="dot-inline" style="background:{{ p.theme_color }}"></span>{{ p.theme_title }}</p>
-        <p class="aq-pv-ms" hidden></p>
+      <section class="panel aq-pv" data-pv="none">
+        <h3>Summary</h3>
+        <p class="small muted">Select a milestone or policy. Its short description appears here, with a link to the full profile.</p>
+      </section>
+      {% for p in profiles %}<section class="panel aq-pv" data-pv="{{ p.key }}" hidden style="--c: {{ p.color }}">
+        <p class="small muted aq-pv-theme"><span class="dot-inline" style="background:{{ p.theme_color }}"></span>{{ p.theme_title }}</p>
         <h3>{{ p.title }}</h3>
-        <p class="aq-meta">
-          <span class="tag"><span class="dot" style="background:{{ p.color }}"></span>{{ p.mech_label }}</span>
-          <span class="tag">{{ p.jurisdiction }}</span>
-          <span class="tag">{{ p.period }}</span>
-        </p>
+        <p class="aq-pv-ms small" hidden></p>
+        <p class="small muted">{{ p.mech_label }} · {{ p.jurisdiction }} · {{ p.period }}</p>
         <p class="aq-pv-def">{{ p.definition }}</p>
-        <p class="aq-pv-pol">{% for x in p.pollutants %}<span class="tag aq-pol">{{ x }}</span> {% endfor %}</p>
-        <button type="button" class="btn aq-open" data-open="{{ p.key }}">Read full profile ↓</button>
-      </div>{% endfor %}
-      <div class="aq-pv" data-pv="health" hidden style="--c: #C0567A">
-        <p class="aq-pv-kicker"><span class="dot-inline" style="background:#C0567A"></span>Air quality and public health frameworks</p>
-        <p class="aq-pv-ms" hidden></p>
+        <div class="tags">{% for x in p.pollutants %}<span class="tag">{{ x }}</span>{% endfor %}</div>
+        <button type="button" class="btn aq-open" data-open="{{ p.key }}">Open full profile</button>
+      </section>{% endfor %}
+      <section class="panel aq-pv" data-pv="health" hidden style="--c: #C0567A">
+        <p class="small muted aq-pv-theme"><span class="dot-inline" style="background:#C0567A"></span>Air quality and public health frameworks</p>
         <h3>Air quality in health policy</h3>
+        <p class="aq-pv-ms small" hidden></p>
         <p class="aq-pv-def">How far health policies cover air quality, the conditions linked to air pollution and the groups most at risk. Includes the Warmth and Wellbeing Scheme, which upgrades the homes of people with chronic respiratory conditions.</p>
-        <button type="button" class="btn aq-open" data-tab="health">Open health policy ↓</button>
-      </div>
+        <button type="button" class="btn aq-open" data-tab="health">Open health policy</button>
+      </section>
     </aside>
   </div>
 </section>
@@ -96,49 +89,89 @@
 <section class="section aq-profiles" id="profiles" aria-labelledby="profiles-h">
   <div class="section-head"><h2 id="profiles-h">Policy profile</h2><p class="aq-js-only">Showing one policy at a time. Use the list above, or the previous and next buttons, to move between policies.</p></div>
   {% for p in profiles %}
-  <article class="instrument aq-profile anchor-link" id="{{ p.key }}" data-profile="{{ p.key }}" style="--c: {{ p.color }}">
-    <header class="aq-prof-head">
-      <p class="aq-pv-kicker"><span class="dot-inline" style="background:{{ p.theme_color }}"></span>{{ p.theme_title }}</p>
-      <h2>{{ p.title }}</h2>
-      <p class="aq-meta">
-        <span class="tag"><span class="dot" style="background:{{ p.color }}"></span>{{ p.mech_label }}</span>
-        <span class="tag">{{ p.jurisdiction }}</span>
-        <span class="tag">{{ p.period }}</span>
-      </p>
-      <nav class="aq-jump" aria-label="Sections of this profile">
-        <a href="#{{ p.key }}-what">What it is</a><a href="#{{ p.key }}-why">Why</a><a href="#{{ p.key }}-ie">In Ireland</a><a href="#{{ p.key }}-health">Health</a><a href="#{{ p.key }}-status">Status</a><a href="#{{ p.key }}-ghg">GHG link</a><a href="#{{ p.key }}-src">Sources</a>
-      </nav>
+  <article class="aq-profile" id="{{ p.key }}" data-profile="{{ p.key }}">
+    <header class="detail-head" style="border-left-color: {{ p.color }}">
+      <p class="crumbs"><a href="#explorer" class="aq-back">Air quality policies</a> <span class="sep">/</span> {% if p.theme != "theme-other" %}<a href="#{{ p.theme }}" data-ref="{{ p.theme }}">{{ p.theme_title }}</a>{% else %}<span>{{ p.theme_title }}</span>{% endif %} <span class="sep">/</span> <span class="muted">{{ p.jurisdiction }}</span></p>
+      <h1>{{ p.title }}</h1>
+      <p class="muted" style="margin:6px 0 0">{{ p.mech_label }} measure, {{ p.jurisdiction }}; {{ p.period }}.</p>
+      <div class="tags">
+        <span class="tag"><span class="dot" style="background:{{ p.theme_color }}"></span>{{ p.theme_title }}</span>
+        <span class="tag" data-term="mechanisms.{{ p.mechanism }}"><span class="dot" style="background:{{ p.color }}"></span>{{ p.mech_label }}</span>
+        <span class="tag layer">{{ p.jurisdiction }}</span>
+        {% for x in p.sectors %}<span class="tag">{{ x }}</span>{% endfor %}
+      </div>
     </header>
 
-    <div class="aq-prof-body">
-      <div class="aq-prof-main">
-        <section class="aq-block" id="{{ p.key }}-what"><h3><span class="aq-n">1</span>What it is</h3><p class="lead-def">{{ p.definition }}</p></section>
-        <section class="aq-block" id="{{ p.key }}-why"><h3><span class="aq-n">2</span>Why it was introduced</h3><p>{{ p.rationale }}</p></section>
-        <section class="aq-block" id="{{ p.key }}-ie"><h3><span class="aq-n">3</span>In Ireland</h3><p>{{ p.ireland }}</p></section>
-        <section class="aq-block" id="{{ p.key }}-health"><h3><span class="aq-n">4</span>Health relevance and evidence</h3><p>{{ p.health }}</p></section>
-        <section class="aq-block" id="{{ p.key }}-status"><h3><span class="aq-n">5</span>Status</h3><p>{{ p.status }}</p></section>
-        <section class="aq-block measure" id="{{ p.key }}-ghg"><h3><span class="aq-n">6</span>Link to the greenhouse-gas policy record</h3><p>{{ p.inpact }}</p></section>
-        <section class="aq-block" id="{{ p.key }}-src"><h3><span class="aq-n">7</span>Key sources</h3><ol class="refs">{% for r in p.refs %}<li>{{ r.text }} <a href="{{ r.url }}" target="_blank" rel="noopener">Open source</a></li>{% endfor %}</ol></section>
-      </div>
-      <aside class="aq-prof-side">
-        <h3>At a glance</h3>
-        <dl class="kv aq-kv">
-          <dt>Period</dt><dd>{{ p.period }}</dd>
-          <dt>Jurisdiction</dt><dd>{{ p.jurisdiction }}</dd>
-          <dt>Legal basis</dt><dd>{{ p.instrument }}</dd>
-          <dt>Pollutants</dt><dd>{% for x in p.pollutants %}<span class="tag aq-pol">{{ x }}</span> {% endfor %}</dd>
-          <dt>Sectors</dt><dd>{{ p.sectors|join:", " }}</dd>
-        </dl>
-        {% if p.milestones %}<h3>Timeline of this policy</h3>
-        <ol class="aq-mini-tl">{% for e in p.milestones %}<li style="--c: {{ e.color }}"><b>{{ e.year }}</b><span>{{ e.text }}</span></li>{% endfor %}</ol>{% endif %}
-      </aside>
+    <div class="glance">
+      <div><b>{{ p.period }}</b><span>period</span></div>
+      <div><b>{{ p.pollutants|length }}</b><span>pollutants: {{ p.pollutants|join:", " }}</span></div>
+      <div><b>{{ p.milestones|length|default:"–" }}</b><span>milestone{{ p.milestones|length|pluralize }} in the timeline</span></div>
+      <div><b>{{ p.refs|length }}</b><span>official source{{ p.refs|length|pluralize }}</span></div>
     </div>
 
-    <footer class="aq-prof-nav">
-      {% if p.prev %}<button type="button" class="btn ghost" data-open="{{ p.prev.key }}">← {{ p.prev.title }}</button>{% else %}<span></span>{% endif %}
-      <button type="button" class="btn ghost aq-back">↑ Back to milestones</button>
-      {% if p.next %}<button type="button" class="btn ghost" data-open="{{ p.next.key }}">{{ p.next.title }} →</button>{% else %}<span></span>{% endif %}
-    </footer>
+    <div class="split">
+      <div>
+        <section class="panel">
+          <h3>About this policy</h3>
+          <p class="prose">{{ p.definition }}</p>
+          <h3 style="margin-top:16px">Why it was introduced</h3>
+          <p class="prose">{{ p.rationale }}</p>
+          {% if p.milestones %}
+          <h3 style="margin-top:16px">Key milestones</h3>
+          <ol class="milestones">{% for e in p.milestones %}<li><b>{{ e.year }}</b><span>{{ e.text }}</span></li>{% endfor %}</ol>
+          <p class="note">Legal commencement, adoption or publication dates from official sources.</p>
+          {% endif %}
+        </section>
+
+        <section class="panel" style="margin-top:20px">
+          <h3>In Ireland</h3>
+          <p class="prose">{{ p.ireland }}</p>
+        </section>
+
+        <section class="panel" style="margin-top:20px">
+          <h3>Health relevance and evidence</h3>
+          <p class="prose">{{ p.health }}</p>
+        </section>
+
+        <section class="panel instrument-box" style="margin-top:20px;--c: {{ p.color }}">
+          <h3>Link to the greenhouse-gas policy record</h3>
+          <p>{{ p.inpact }}</p>
+        </section>
+
+        <section class="panel" style="margin-top:20px">
+          <h3>Sources</h3>
+          <ol class="citations">{% for r in p.refs %}<li>{{ r.text }} <a href="{{ r.url }}" target="_blank" rel="noopener">Open source</a></li>{% endfor %}</ol>
+        </section>
+      </div>
+
+      <aside>
+        <section class="panel">
+          <h3>Classification</h3>
+          <dl class="kv">
+            <dt>Mechanism</dt><dd>{{ p.mech_label }}</dd>
+            <dt>Theme</dt><dd>{{ p.theme_title }}</dd>
+            <dt>Jurisdiction</dt><dd>{{ p.jurisdiction }}</dd>
+            <dt>Legal basis</dt><dd>{{ p.instrument }}</dd>
+            <dt>Pollutants</dt><dd>{{ p.pollutants|join:", " }}</dd>
+            <dt>Sectors</dt><dd>{{ p.sectors|join:", " }}</dd>
+          </dl>
+        </section>
+
+        <section class="panel" style="margin-top:20px">
+          <h3>Status</h3>
+          <p class="small">{{ p.status }}</p>
+        </section>
+
+        <section class="panel" style="margin-top:20px">
+          <h3>More air quality policies</h3>
+          <ul class="small" style="padding-left:18px">
+            {% if p.prev %}<li>Previous: <a href="#{{ p.prev.key }}" data-open="{{ p.prev.key }}">{{ p.prev.title }}</a></li>{% endif %}
+            {% if p.next %}<li>Next: <a href="#{{ p.next.key }}" data-open="{{ p.next.key }}">{{ p.next.title }}</a></li>{% endif %}
+            <li><a href="#explorer" class="aq-back">Back to the milestones</a></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
   </article>
   {% endfor %}
 </section>
@@ -308,4 +341,4 @@
 </section>
 {% endblock %}
 
-{% block scripts %}<script src="{% static 'policies/js/air_quality.js' %}?v=20261215a"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'policies/js/air_quality.js' %}?v=20261215b"></script>{% endblock %}

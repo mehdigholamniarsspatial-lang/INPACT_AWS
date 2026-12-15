@@ -114,20 +114,25 @@
     });
     $$(".aq-group", root).forEach((g) => { g.hidden = !$$(".aq-item", g).some((li) => !li.hidden); });
     $(".aq-empty", root).hidden = shown > 0;
+    const total = $$(`.aq-list[data-list="${view}"] .aq-item`, root).length;
+    const noun = view === "year" ? "milestones" : "policies";
+    $("#aqCount").textContent = shown === total ? `${total} ${noun} shown.` : `${shown} of ${total} ${noun} shown.`;
   }
-  $$(".aq-seg [data-view]", root).forEach((b) => b.addEventListener("click", () => {
-    view = b.dataset.view;
-    $$(".aq-seg [data-view]", root).forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", on ? "true" : "false"); });
+  function setView(v) {
+    view = v;
+    $$(".seg [data-view]", root).forEach((x) => x.setAttribute("aria-pressed", x.dataset.view === v ? "true" : "false"));
     applyFilter();
     if (current) select(current);
-  }));
-  $$(".aq-chip", root).forEach((b) => b.addEventListener("click", () => {
-    theme = b.dataset.theme;
-    $$(".aq-chip", root).forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
-    applyFilter();
-  }));
+  }
+  $$(".seg [data-view]", root).forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+  const themeSel = $("#aqTheme");
+  themeSel.addEventListener("change", () => { theme = themeSel.value; applyFilter(); });
   const search = $("#aqSearch");
   search.addEventListener("input", () => { query = search.value.trim().toLowerCase(); applyFilter(); });
+  $("#aqReset").addEventListener("click", () => {
+    search.value = ""; query = ""; themeSel.value = "all"; theme = "all"; setView("year");
+  });
+  applyFilter();
 
   /* ---------- start state ---------- */
   openTab("why", false);
