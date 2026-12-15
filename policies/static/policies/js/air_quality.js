@@ -32,7 +32,7 @@
     $$(".aq-item", root).forEach((li) => {
       const on = ms != null ? li.dataset.ms === String(ms) : li.dataset.ref === ref;
       li.classList.toggle("sel", on);
-      const a = $("a", li); if (a) a.setAttribute("aria-current", on ? "true" : "false");
+      const a = $("a.aq-text, a.aq-pol-link", li); if (a) a.setAttribute("aria-current", on ? "true" : "false");
     });
     current = ref;
     return true;
@@ -97,7 +97,7 @@
   /* Keyboard: arrow keys move through the visible list */
   root.addEventListener("keydown", (e) => {
     if (!["ArrowDown", "ArrowUp"].includes(e.key) || !e.target.closest(".aq-list a")) return;
-    const links = $$(".aq-list:not([hidden]) .aq-item:not([hidden]) a", root).filter((a) => a.offsetParent);
+    const links = $$(".aq-list:not([hidden]) .aq-item:not([hidden]) :is(a.aq-text, a.aq-pol-link)", root).filter((a) => a.offsetParent);
     const i = links.indexOf(e.target);
     const n = links[i + (e.key === "ArrowDown" ? 1 : -1)];
     if (n) { e.preventDefault(); n.focus(); n.click(); n.scrollIntoView({ block: "nearest" }); }

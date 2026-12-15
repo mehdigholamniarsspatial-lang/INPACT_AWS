@@ -38,12 +38,13 @@
     <div class="aq-list-wrap">
       <!-- By year -->
       <div class="aq-list" data-list="year">
+        <p class="aq-hint"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 1.5v8.2l-1.6-1.6a1.2 1.2 0 0 0-1.7 1.7l3.6 3.7h6.4l1.3-5.2a1 1 0 0 0-.8-1.2L8.5 6.4V1.5a1.5 1.5 0 0 0-3 0Z" fill="currentColor"/></svg><span><b>Click a year or a milestone</b> to see its summary on the right, then open the full profile.</span></p>
         <p class="aq-legend">{% for k, c, lab in mech_legend %}<span><span class="dot-inline" style="background:{{ c }}"></span>{{ lab }}</span>{% endfor %}</p>
         <ol class="aq-tl">
           {% for e in milestones %}<li style="--c: {{ e.color }}" class="aq-item{% if e.year > 2025 %} future{% endif %}" data-ref="{{ e.ref }}" data-theme="{{ e.theme }}" data-ms="{{ e.i }}" data-search="{{ e.year }} {{ e.text|lower }} {{ e.ref_title|lower }}">
-            <span class="aq-year">{{ e.year }}</span>
+            <a class="aq-year" href="#{{ e.ref }}" data-ref="{{ e.ref }}" data-ms="{{ e.i }}" tabindex="-1" aria-hidden="true">{{ e.year }}</a>
             <span class="aq-dot" aria-hidden="true"></span>
-            <a class="aq-text" href="#{{ e.ref }}" data-ref="{{ e.ref }}" data-ms="{{ e.i }}">{{ e.text }}<small>{{ e.jur }} · {{ e.mech_label }}{% if e.year > 2025 %} · target or deadline{% endif %}</small></a>
+            <a class="aq-text" href="#{{ e.ref }}" data-ref="{{ e.ref }}" data-ms="{{ e.i }}">{{ e.text }}<small>{{ e.jur }} · {{ e.mech_label }}{% if e.year > 2025 %} · target or deadline{% endif %}</small><span class="aq-cue" aria-hidden="true">View details <span>›</span></span></a>
           </li>{% endfor %}
         </ol>
       </div>
@@ -341,4 +342,4 @@
 </section>
 {% endblock %}
 
-{% block scripts %}<script src="{% static 'policies/js/air_quality.js' %}?v=20261215c"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'policies/js/air_quality.js' %}?v=20261215d"></script>{% endblock %}
