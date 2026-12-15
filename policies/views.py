@@ -74,8 +74,10 @@ def air_quality_view(request):
     for p in air_quality.PROFILES:
         c, label, _ = mech[p["mechanism"]]
         th = theme_of.get(p["key"], "theme-other")
+        more = air_quality.PREVIEW_MORE.get(p["key"], ("", ""))
         profiles.append({**p, "color": c, "mech_label": label, "theme": th,
-                         "theme_title": theme_info[th][0], "theme_color": theme_info[th][1]})
+                         "theme_title": theme_info[th][0], "theme_color": theme_info[th][1],
+                         "pv_ireland": more[0], "pv_health": more[1]})
     by_key = {p["key"]: p for p in profiles}
     milestones = []
     for i, (y, t, j, k, r) in enumerate(air_quality.MILESTONES):

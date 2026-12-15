@@ -499,6 +499,8 @@ html.embedded main#main { padding-top: 22px; }
 .aq-pv-ms { background: var(--surface-2); border-left: 3px solid var(--c, var(--atlantic)); padding: 6px 10px; margin: 8px 0; }
 .aq-pv-ms b { color: var(--atlantic); margin-right: 4px; }
 .aq-pv-def { font-size: 14.5px; line-height: 1.55; margin: 10px 0; }
+.aq-pv-more { font-size: 14px; line-height: 1.55; margin: 0 0 10px; color: var(--ink-2); }
+.aq-pv-more b { color: var(--ink); }
 .aq-pv .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .aq-open { width: 100%; justify-content: center; }
 

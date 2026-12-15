@@ -72,6 +72,8 @@
         <p class="aq-pv-ms small" hidden></p>
         <p class="small muted">{{ p.mech_label }} · {{ p.jurisdiction }} · {{ p.period }}</p>
         <p class="aq-pv-def">{{ p.definition }}</p>
+        {% if p.pv_ireland %}<p class="aq-pv-more"><b>In Ireland.</b> {{ p.pv_ireland }}</p>{% endif %}
+        {% if p.pv_health %}<p class="aq-pv-more"><b>Health.</b> {{ p.pv_health }}</p>{% endif %}
         <div class="tags">{% for x in p.pollutants %}<span class="tag">{{ x }}</span>{% endfor %}</div>
         <button type="button" class="btn aq-open" data-open="{{ p.key }}">Open full profile</button>
       </section>{% endfor %}
@@ -80,6 +82,8 @@
         <h3>Air quality in health policy</h3>
         <p class="aq-pv-ms small" hidden></p>
         <p class="aq-pv-def">How far health policies cover air quality, the conditions linked to air pollution and the groups most at risk. Includes the Warmth and Wellbeing Scheme, which upgrades the homes of people with chronic respiratory conditions.</p>
+        <p class="aq-pv-more"><b>Policies.</b> The Clean Air Strategy is the main policy that treats air quality as a health issue, but it is led by the environment department. The HSE Climate Action Strategy (2023) names air pollution as a climate-linked health risk; the Healthy Ireland Framework covers it only indirectly.</p>
+        <p class="aq-pv-more"><b>Who is most at risk.</b> People with asthma, COPD or heart disease are more sensitive to short-term peaks, and households in fuel poverty that rely on solid fuel are both exposed and less able to switch.</p>
         <button type="button" class="btn aq-open" data-tab="health">Open health policy</button>
       </section>
     </aside>
@@ -301,4 +305,4 @@
 </section>
 {% endblock %}
 
-{% block scripts %}<script src="{% static 'policies/js/air_quality.js' %}?v=20261215g"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'policies/js/air_quality.js' %}?v=20261215h"></script>{% endblock %}
