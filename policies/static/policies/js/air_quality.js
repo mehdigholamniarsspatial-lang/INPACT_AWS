@@ -13,7 +13,18 @@
   const msText = new Map($$(".aq-tl .aq-text").map((a) => [a.dataset.ms, a.firstChild.textContent.trim()]));
   const msYear = new Map($$(".aq-tl .aq-item").map((li) => [li.dataset.ms, $(".aq-year", li).textContent]));
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const scrollTo = (el) => el && el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  /* Scroll only this page. Element.scrollIntoView would also scroll the dashboard page that
+     embeds this one in a frame, pushing the frame's top under the dashboard's header bar. */
+  const scrollTo = (el, offset = 8) => {
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - offset;
+    window.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? "auto" : "smooth" });
+  };
+  const scrollNearest = (el) => {
+    const r = el.getBoundingClientRect(), h = window.innerHeight;
+    if (r.top < 8) window.scrollBy(0, r.top - 8);
+    else if (r.bottom > h - 8) window.scrollBy(0, r.bottom - h + 8);
+  };
 
   let current = null;
 
@@ -45,7 +56,7 @@
     if (ms == null && current === ref) {
       /* keep the milestone already selected for this policy */
     } else select(ref, ms);
-    if (scroll) scrollTo(profiles.get(ref));
+    if (scroll) scrollTo($("#profiles") || profiles.get(ref));
     return true;
   }
 
@@ -121,7 +132,7 @@
     const links = $$(".aq-list:not([hidden]) .aq-item:not([hidden]) :is(a.aq-text, a.aq-pol-link)", root).filter((a) => a.offsetParent);
     const i = links.indexOf(e.target);
     const n = links[i + (e.key === "ArrowDown" ? 1 : -1)];
-    if (n) { e.preventDefault(); n.focus(); n.scrollIntoView({ block: "nearest" }); }
+    if (n) { e.preventDefault(); n.focus({ preventScroll: true }); scrollNearest(n); }
   });
 
   /* ---------- view toggle, theme filter and search ---------- */
