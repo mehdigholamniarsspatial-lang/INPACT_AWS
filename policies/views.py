@@ -63,14 +63,39 @@ def air_quality_view(request):
     ctx = _base_context("air_quality")
     mech = glossary.MECHANISMS
     slugs = {(x.policy_id, x.sector): x for x in m.PolicySeries.objects.all()}
+    # Theme of each profile, from the theme cards; anything else is "other".
+    theme_of = {"health": "theme-health", "apa": "theme-health", "cobenefits": "theme-other"}
+    for t in air_quality.THEMES:
+        for k, _ in t["policies"]:
+            theme_of.setdefault(k, t["key"])
+    theme_info = {t["key"]: (t["title"], t["color"]) for t in air_quality.THEMES}
+    theme_info["theme-other"] = ("Industry and climate links", "#8C969C")
     profiles = []
     for p in air_quality.PROFILES:
         c, label, _ = mech[p["mechanism"]]
-        profiles.append({**p, "color": c, "mech_label": label})
+        th = theme_of.get(p["key"], "theme-other")
+        profiles.append({**p, "color": c, "mech_label": label, "theme": th,
+                         "theme_title": theme_info[th][0], "theme_color": theme_info[th][1]})
     by_key = {p["key"]: p for p in profiles}
-    milestones = [{"year": y, "text": t, "jur": j, "color": mech[k][0], "mech_label": mech[k][1],
-                   "ref": r, "ref_title": by_key[r]["title"] if r in by_key else "GHG co-benefits"}
-                  for y, t, j, k, r in air_quality.MILESTONES]
+    milestones = []
+    for i, (y, t, j, k, r) in enumerate(air_quality.MILESTONES):
+        th = theme_of.get(r, "theme-other")
+        milestones.append({"i": i, "year": y, "text": t, "jur": j, "color": mech[k][0], "mech_label": mech[k][1],
+                           "ref": r, "ref_title": by_key[r]["title"] if r in by_key else {
+                               "health": "Air quality in health policy", "cobenefits": "GHG policies with air-quality effects"}.get(r, r),
+                           "theme": th, "theme_color": theme_info[th][1]})
+    for p in profiles:
+        p["milestones"] = [e for e in milestones if e["ref"] == p["key"]]
+    for i, p in enumerate(profiles):
+        p["prev"] = profiles[i - 1] if i > 0 else None
+        p["next"] = profiles[i + 1] if i + 1 < len(profiles) else None
+    # Profiles grouped by theme, for the "By policy" list
+    groups = []
+    for key in [t["key"] for t in air_quality.THEMES] + ["theme-other"]:
+        members = [p for p in profiles if p["theme"] == key]
+        if members:
+            groups.append({"key": key, "title": theme_info[key][0], "color": theme_info[key][1], "profiles": members})
+    theme_filters = [(k, theme_info[k][0], theme_info[k][1]) for k in [g["key"] for g in groups]]
     cobenefits = []
     for pid, sector, effect, pollutants, note in air_quality.COBENEFITS:
         srs = slugs.get((pid, sector))
@@ -90,6 +115,8 @@ def air_quality_view(request):
                 "health_refs": air_quality._refs("WHO2021", "EPAAQ2024", "EEAIE2025"),
                 "coherence": coherence, "crossborder": air_quality.CROSSBORDER,
                 "crossborder_refs": air_quality.CROSSBORDER_REFS,
+                "groups": groups, "theme_filters": theme_filters,
+                "health_milestones": [e for e in milestones if e["ref"] == "health"],
                 "mech_legend": [(k, mech[k][0], mech[k][1]) for k in
                                 ("framework", "standards", "practice_regulation", "information_voluntary", "subsidies_finance")]})
     return render(request, "policies/air_quality.html", ctx)
