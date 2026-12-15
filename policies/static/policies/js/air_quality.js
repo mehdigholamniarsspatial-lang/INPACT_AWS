@@ -79,8 +79,11 @@
     if (listLink) {
       e.preventDefault();
       const ref = listLink.dataset.ref;
+      /* Click: show the summary and open the complete description below */
+      clearTimeout(hoverTimer);
       route(ref, { preview: true, ms: listLink.dataset.ms });
-      if (profiles.has(ref)) openProfile(ref, false, listLink.dataset.ms);
+      if (profiles.has(ref)) openProfile(ref, true, listLink.dataset.ms);
+      else if (panels.has(ref)) openTab(ref, true);
       return;
     }
     const open = e.target.closest("[data-open]");
@@ -94,13 +97,31 @@
     if (jump) { e.preventDefault(); scrollTo(document.getElementById(jump.getAttribute("href").slice(1))); }
   });
 
-  /* Keyboard: arrow keys move through the visible list */
+  /* Hover (or keyboard focus) on a milestone or policy: update the summary panel only */
+  let hoverTimer = null;
+  function previewItem(li) {
+    if (!li || li.classList.contains("sel")) return;
+    const link = $("a.aq-text, a.aq-pol-link", li);
+    if (link) route(link.dataset.ref, { preview: true, ms: link.dataset.ms });
+  }
+  root.addEventListener("mouseover", (e) => {
+    const li = e.target.closest(".aq-list .aq-item");
+    if (!li) return;
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => previewItem(li), 70);
+  });
+  root.addEventListener("focusin", (e) => {
+    const li = e.target.closest(".aq-list .aq-item");
+    if (li) previewItem(li);
+  });
+
+  /* Keyboard: arrow keys move through the visible list (preview); Enter opens the full description */
   root.addEventListener("keydown", (e) => {
     if (!["ArrowDown", "ArrowUp"].includes(e.key) || !e.target.closest(".aq-list a")) return;
     const links = $$(".aq-list:not([hidden]) .aq-item:not([hidden]) :is(a.aq-text, a.aq-pol-link)", root).filter((a) => a.offsetParent);
     const i = links.indexOf(e.target);
     const n = links[i + (e.key === "ArrowDown" ? 1 : -1)];
-    if (n) { e.preventDefault(); n.focus(); n.click(); n.scrollIntoView({ block: "nearest" }); }
+    if (n) { e.preventDefault(); n.focus(); n.scrollIntoView({ block: "nearest" }); }
   });
 
   /* ---------- view toggle, theme filter and search ---------- */
