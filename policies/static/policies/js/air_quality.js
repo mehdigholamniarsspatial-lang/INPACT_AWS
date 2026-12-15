@@ -46,8 +46,29 @@
       const a = $("a.aq-text, a.aq-pol-link", li); if (a) a.setAttribute("aria-current", on ? "true" : "false");
     });
     current = ref;
+    alignPreview();
     return true;
   }
+
+  /* ---------- line the summary card up with the selected row ----------
+     The card sits beside the milestone (or policy) it describes, so it moves with the
+     list as the page scrolls. It is kept inside the list's height. One-column layouts
+     (narrow screens) keep the card in the normal flow above the list. */
+  const aside = $(".aq-preview", root);
+  const listWrap = $(".aq-list-wrap", root);
+  function alignPreview() {
+    if (!aside || !listWrap) return;
+    const twoCols = getComputedStyle(aside).position === "relative";
+    const li = $$(".aq-list:not([hidden]) .aq-item.sel:not([hidden])", root)[0];
+    const card = previews.get(current);
+    if (!twoCols || !li || !card) { aside.style.removeProperty("--aq-pv-y"); return; }
+    const base = aside.getBoundingClientRect().top;
+    const row = li.getBoundingClientRect();
+    const max = Math.max(0, listWrap.getBoundingClientRect().bottom - base - card.offsetHeight);
+    const y = Math.min(max, Math.max(0, row.top - base - 14));
+    aside.style.setProperty("--aq-pv-y", Math.round(y) + "px");
+  }
+  window.addEventListener("resize", () => alignPreview());
 
   /* ---------- full profile: show one at a time ---------- */
   function openProfile(ref, scroll = true, ms = null) {
@@ -149,6 +170,7 @@
     const total = $$(`.aq-list[data-list="${view}"] .aq-item`, root).length;
     const noun = view === "year" ? "milestones" : "policies";
     $("#aqCount").textContent = shown === total ? `${total} ${noun} shown.` : `${shown} of ${total} ${noun} shown.`;
+    alignPreview();
   }
   function setView(v) {
     view = v;
