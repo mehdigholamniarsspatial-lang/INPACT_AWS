@@ -6,7 +6,7 @@
 <div class="page-head">
   <div>
     <h1>Air quality policy</h1>
-    <p class="lede">The fuels that drive Ireland's greenhouse-gas emissions also pollute the air people breathe. This section sets out the policies Ireland has used to control air pollution, from the 1990 Dublin smoky coal ban to the Clean Air Strategy's 2040 goal. For each policy it covers what it does, how Ireland has applied it, what is known about its effects on health, and how it connects to the greenhouse-gas policies in this dataset.</p>
+    <p class="lede">The fuels that drive Ireland's greenhouse-gas emissions also pollute the air people breathe. This section sets out the policies Ireland has used to control air pollution, from the 1990 Dublin smoky coal ban to the Clean Air Strategy's 2040 goal. It is organised around four themes: solid fuel burning, road transport, agriculture, and the public health frameworks. For each policy it covers what it does, how Ireland has applied it, what is known about its effects on health, and how it connects to the greenhouse-gas policies in this dataset. It then looks at how far health policy covers air quality, where climate, air and health policies pull together or apart, and how Northern Ireland handles the same issues.</p>
   </div>
 </div>
 
@@ -29,6 +29,19 @@
   </ol>
 </section>
 
+<section class="section" aria-labelledby="themes-h">
+  <div class="section-head"><h2 id="themes-h">Four policy themes</h2><p>The main sources of harmful air pollution in Ireland, the policies that address each one, and a short reading of how strong that response is.</p></div>
+  <div class="aq-themes">
+    {% for t in themes %}<article class="aq-theme" id="{{ t.key }}" style="--c: {{ t.color }}">
+      <h3>{{ t.title }}</h3>
+      <p class="aq-theme-pol"><b>Pollutants:</b> {{ t.pollutants }}</p>
+      <p>{{ t.source }}</p>
+      <ul class="aq-theme-links">{% for k, lab in t.policies %}<li><a href="#{{ k }}">{{ lab }}</a></li>{% endfor %}</ul>
+      <p class="aq-theme-reading">{{ t.reading }}</p>
+    </article>{% endfor %}
+  </div>
+</section>
+
 <section class="section">
   <div class="section-head"><h2>Milestones, 1987–2040</h2><p>National and EU air quality measures in order. Select a milestone to read its profile.</p></div>
   <div class="panel">
@@ -48,6 +61,9 @@
     <p class="toc-title">Policies</p>
     <ol>{% for p in profiles %}<li><a href="#{{ p.key }}"><span class="dot-inline" style="background:{{ p.color }}"></span>{{ p.title }}</a></li>{% endfor %}
       <li><a href="#cobenefits"><span class="dot-inline" style="background:#2F7D4A"></span>GHG policies with air-quality effects</a></li>
+      <li><a href="#health"><span class="dot-inline" style="background:#C0567A"></span>Air quality in health policy</a></li>
+      <li><a href="#coherence"><span class="dot-inline" style="background:#B03A2E"></span>Policy coherence by sector</a></li>
+      <li><a href="#crossborder"><span class="dot-inline" style="background:#46507A"></span>Ireland and Northern Ireland</a></li>
       <li><a href="#using"><span class="dot-inline" style="background:var(--atlantic)"></span>Using the platform</a></li>
     </ol>
   </nav>
@@ -100,6 +116,72 @@
       <p class="note">The effect column is a qualitative reading of how each instrument works, drawn from its design and published evidence. It is not an estimate from this dataset. Policy dot colours show the instrument type, as elsewhere in the Policy Timeline.</p>
     </article>
 
+    <article class="instrument anchor-link" id="health" style="--c: #C0567A">
+      <header><h2>Air quality in health policy</h2></header>
+      <p class="lead-def">Environmental policy increasingly cites health. This part asks the reverse question: how far do health policies cover air quality, and do they reach the people most at risk?</p>
+      <div class="grid-2">
+        <div>
+          <h3>Conditions linked to air pollution</h3>
+          <dl class="kv aq-kv aq-kv-wide">{% for n, t in health_conditions %}<dt>{{ n }}</dt><dd>{{ t }}</dd>{% endfor %}</dl>
+        </div>
+        <div>
+          <h3>Groups most at risk</h3>
+          <dl class="kv aq-kv aq-kv-wide">{% for n, t in health_groups %}<dt>{{ n }}</dt><dd>{{ t }}</dd>{% endfor %}</dl>
+        </div>
+      </div>
+      <h3>How health-side policies cover air quality</h3>
+      <div class="table-wrap">
+        <table class="data aq-table">
+          <caption class="sr-only">Health-side policies and how they cover air quality</caption>
+          <thead><tr><th>Policy</th><th>Lead</th><th>Air quality coverage</th><th>What it does</th></tr></thead>
+          <tbody>{% for h in health_policies %}<tr>
+            <td><b>{{ h.name }}</b><span class="small muted"> {{ h.period }}</span></td>
+            <td class="small" data-label="Lead">{{ h.lead }}</td>
+            <td data-label="Coverage"><span class="tag" style="color:{{ h.color }};border-color:{{ h.color }}">{{ h.coverage }}</span></td>
+            <td class="small" data-label="What it does">{{ h.text }}{% for r in h.refs %} <a href="{{ r.url }}" target="_blank" rel="noopener" title="{{ r.text }}">Source</a>{% endfor %}</td>
+          </tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      <div class="measure"><h3>Why this matters for INPACT</h3><p>Linking policies to health outcomes needs both sides: the environmental rules that change exposure, and the health policies that decide who is protected. Coverage is rated as direct (air quality is an explicit aim), partial (named as one of several risks), indirect (only through general goals) or to be reviewed.</p></div>
+      <details class="more"><summary>Key sources</summary><ol class="refs">{% for r in health_refs %}<li>{{ r.text }} <a href="{{ r.url }}" target="_blank" rel="noopener">Open source</a></li>{% endfor %}</ol></details>
+    </article>
+
+    <article class="instrument anchor-link" id="coherence" style="--c: #B03A2E">
+      <header><h2>Policy coherence by sector</h2></header>
+      <p class="lead-def">Where climate, air quality and health policies push in the same direction, and where one sector acts while another does not.</p>
+      <div class="table-wrap">
+        <table class="data aq-table aq-coh">
+          <caption class="sr-only">Policy coherence between climate, air quality and health by sector</caption>
+          <thead><tr><th>Sector</th><th>Reading</th><th>Where policies align</th><th>Where they pull apart</th></tr></thead>
+          <tbody>{% for c in coherence %}<tr>
+            <td><b>{{ c.sector }}</b><span class="aq-coh-links">{% for k, lab in c.links %}<a href="#{{ k }}">{{ lab }}</a>{% endfor %}</span></td>
+            <td data-label="Reading"><span class="tag" style="color:{{ c.color }};border-color:{{ c.color }}">{{ c.rating }}</span></td>
+            <td class="small" data-label="Align">{{ c.aligned }}</td>
+            <td class="small" data-label="Pull apart">{{ c.tension }}</td>
+          </tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      <p class="note">The readings are qualitative, based on how each policy is designed and on published evidence. They are a starting point for a scored assessment, not its result.</p>
+    </article>
+
+    <article class="instrument anchor-link" id="crossborder" style="--c: #46507A">
+      <header><h2>Ireland and Northern Ireland</h2></header>
+      <p class="lead-def">Air pollution crosses the border, but the two jurisdictions regulate it under different laws. The same themes, side by side.</p>
+      <div class="table-wrap">
+        <table class="data aq-table aq-xb">
+          <caption class="sr-only">Air quality policy in Ireland and Northern Ireland</caption>
+          <thead><tr><th>Theme</th><th>Ireland</th><th>Northern Ireland</th></tr></thead>
+          <tbody>{% for t, ie, ni in crossborder %}<tr>
+            <td><b>{{ t }}</b></td>
+            <td class="small" data-label="Ireland">{{ ie }}</td>
+            <td class="small" data-label="Northern Ireland">{{ ni }}</td>
+          </tr>{% endfor %}</tbody>
+        </table>
+      </div>
+      <p class="note">Northern Ireland entries are context only. They are not part of the Ireland policy record, and the platform does not yet hold Northern Ireland emissions or air quality data.</p>
+      <details class="more"><summary>Key sources</summary><ol class="refs">{% for r in crossborder_refs %}<li>{{ r.text }} <a href="{{ r.url }}" target="_blank" rel="noopener">Open source</a></li>{% endfor %}</ol></details>
+    </article>
+
     <article class="instrument anchor-link" id="using" style="--c: var(--atlantic)">
       <header><h2>Using the platform for air quality and health</h2></header>
       <p class="lead-def">How to combine this section with the rest of the INPACT platform, and what is planned next.</p>
@@ -108,6 +190,7 @@
           <h3>What you can do now</h3>
           <ul>
             <li><b>Find the policies.</b> Use this page for air quality measures and the <a href="{% url 'policies:explorer' %}">Policies</a> table (sector: Buildings or Transport) for related climate policies.</li>
+            <li><b>See exposure and services together.</b> The Spatial Mapping overlays include measured PM2.5 (Google Air View, Dublin) and the locations of HSE health centres and other health facilities.</li>
             <li><b>Map the sources.</b> In <a href="/#mapping" target="_top">Spatial Mapping</a>, the MapEIre layers show PM2.5, NOx, SOx and other pollutants by sector on a 1 km grid, including residential combustion, for 2015, 2016 and 2019. You can plot them as a time series or compare two years.</li>
             <li><b>Check the timing.</b> The Trend and Structural Break tools test whether an emission trend changed around a policy year.</li>
           </ul>
@@ -118,6 +201,10 @@
             <li>Tag every policy in the dataset with the air pollutants it affects and its health co-benefits.</li>
             <li>Add the EPA's annual air pollutant inventory (PM2.5, NOx, SO₂, NH₃ by sector, from 1990), so trends can be tested for air pollutants.</li>
             <li>Add measured concentrations from the EPA monitoring network, to link policy timing with air quality and, through partner studies, with health data.</li>
+            <li>Score air quality policies for stringency and coverage, using the same method as the greenhouse-gas dataset.</li>
+            <li>Add Northern Ireland policies and data, so the two jurisdictions can be compared on the same terms.</li>
+            <li>Use language models to extract retrofits, home heating upgrades, roads and industrial sites from planning application records, and map them over time.</li>
+            <li>Work with public health users to decide which health and exposure data the platform should show.</li>
           </ul>
         </div>
       </div>
