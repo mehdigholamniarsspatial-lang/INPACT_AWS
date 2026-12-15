@@ -66,6 +66,59 @@ SOURCES = {
                 "https://www.who.int/publications/i/item/9789240034228"),
     "WWB": ("Department of the Environment, Climate and Communications. Warmth and Wellbeing Scheme. gov.ie.",
             "https://www.gov.ie/en/publication/191db-warmth-and-wellbeing-scheme"),
+    # Agriculture and ammonia
+    "SI113_2022": ("S.I. No. 113/2022, European Union (Good Agricultural Practice for Protection of Waters) Regulations 2022 (Fifth Nitrates Action Programme). Irish Statute Book.",
+                   "https://www.irishstatutebook.ie/eli/2022/si/113"),
+    "TEAGASCNAP": ("Teagasc (October 2022). Nitrates Newsletter: low emission slurry spreading requirements, 2023–2025.",
+                   "https://teagasc.ie/wp-content/uploads/media/website/publications/2022/Nitrates-Newsletter---October-2022.pdf"),
+    "NAP6": ("Department of Housing, Local Government and Heritage (2026). Sixth Nitrates Action Programme (2026–2028) published. gov.ie.",
+             "https://www.gov.ie/en/department-of-housing-local-government-and-heritage/press-releases/sixth-nitrates-action-programme-2026-2028-published"),
+    "NH3CODE2019": ("Department of Agriculture, Food and the Marine (November 2019). Code of Good Agricultural Practice for Reducing Ammonia Emissions from Agriculture. gov.ie.",
+                    "https://www.gov.ie/en/publication/9a6c6-code-of-good-agricultural-practice-for-reducing-ammonia-emissions-from-agriculture"),
+    "EPANEC2026": ("Environmental Protection Agency (2026). Ireland meets EU emissions reduction targets for five major air pollutants.",
+                   "https://www.epa.ie/news-releases/news-releases-2026/ireland-meets-eu-emissions-reduction-targets-for-five-major-air-pollutants.php"),
+    "EPANH3_2024": ("Environmental Protection Agency (2024). Ammonia emissions down one per cent in 2022, however further reductions needed to protect health and the environment.",
+                    "https://www.epa.ie/news-releases/news-releases-2024/ammonia-emissions-down-one-per-cent-in-2022-however-further-reductions-needed-to-protect-health-and-the-environment.php"),
+    # Transport
+    "DUBAQP2021": ("Dublin City Council, Dún Laoghaire-Rathdown, Fingal and South Dublin County Councils (2021). Dublin Region Air Quality Plan 2021.",
+                   "https://www.dublincity.ie/sites/default/files/2021-12/dublin-region-air-quality-plan-2021.pdf"),
+    "EPANO2_2019": ("Environmental Protection Agency (2019). Nitrogen dioxide levels in Dublin, due to traffic, pose a public health risk.",
+                    "https://epa.ie/news-releases/news-releases-2019/nitrogen-dioxide-levels-in-dublin-due-to-traffic-pose-a-public-health-risk.php"),
+    "DUBINQ2022": ("Dublin Inquirer (6 April 2022). A spike in air pollution around Heuston Station prompted a new plan to improve the city's air quality.",
+                   "https://dublininquirer.com/2022/04/06/a-spike-in-air-pollution-around-heuston-station-prompted-a-new-plan-to-improve-the-city-s-air-quality"),
+    "NSMP2022": ("Department of Transport (2022). National Sustainable Mobility Policy. gov.ie.",
+                 "https://www.gov.ie/en/publication/848df-national-sustainable-mobility-policy"),
+    "SOE2024T": ("Environmental Protection Agency (2024). Ireland's State of the Environment Report 2024, chapter 11: Environment and transport.",
+                 "https://epa.ie/publications/monitoring--assessment/assessment/state-of-the-environment/EPA-SOER-2024-Chapter-11-EnvironmentTransport.pdf"),
+    "REG715_2007": ("Regulation (EC) No 715/2007 on type approval of motor vehicles with respect to emissions (Euro 5 and Euro 6). EUR-Lex.",
+                    "https://eur-lex.europa.eu/eli/reg/2007/715/oj"),
+    "REG2024_1257": ("Regulation (EU) 2024/1257 on type-approval of motor vehicles with respect to their emissions and battery durability (Euro 7). EUR-Lex.",
+                     "https://eur-lex.europa.eu/eli/reg/2024/1257/oj"),
+    # Legislation update
+    "APAAMEND2026": ("Office of the President (18 June 2026). President Connolly signs the Air Pollution (Amendment) Bill 2025.",
+                     "https://president.ie/media-library/news-releases/president-connolly-signs-the-air-pollution-amendment-bill-2025"),
+    "APAAMENDGOV": ("Department of Climate, Energy and the Environment. Government approves legislation to improve air quality, protecting our health and environment. gov.ie.",
+                    "https://www.gov.ie/en/department-of-climate-energy-and-the-environment/press-releases/government-approves-legislation-to-improve-air-quality-protecting-our-health-and-environment/"),
+    # Health policy
+    "HI2013": ("Department of Health. Healthy Ireland: A Framework for Improved Health and Wellbeing 2013–2025. gov.ie.",
+               "https://www.gov.ie/en/publication/e8f9b1-healthy-ireland-framework-2019-2025/"),
+    "HSECAS": ("Health Service Executive (2023). HSE Climate Action Strategy 2023–2050.",
+               "https://www.hse.ie/eng/about/who/climate-and-health/hse-climate-action-strategy-2023-50.pdf"),
+    "EEAIE2025": ("European Environment Agency (2025). Europe's environment 2025, country profile Ireland: health impacts of air pollution.",
+                  "https://www.eea.europa.eu/en/europe-environment-2025/countries/ireland/health-impacts-of-air-pollution"),
+    # Northern Ireland
+    "MLB": ("Department of Health (Northern Ireland). Making Life Better: a whole system strategic framework for public health 2013–2023.",
+            "https://www.health-ni.gov.uk/articles/making-life-better-strategic-framework-public-health"),
+    "NICAS2026": ("Department of Agriculture, Environment and Rural Affairs (1 September 2026). Muir launches consultation on draft Northern Ireland Clean Air Strategy.",
+                  "https://www.daera-ni.gov.uk/news/muir-launches-consultation-draft-northern-ireland-clean-air-strategy"),
+    "NIAMMONIA": ("Department of Agriculture, Environment and Rural Affairs (2023). Draft Ammonia Strategy for Northern Ireland: consultation.",
+                  "https://www.daera-ni.gov.uk/consultations/draft-ammonia-strategy-northern-ireland-consultation"),
+    "NISMOKE": ("Department of Agriculture, Environment and Rural Affairs. Air pollution and smoke control.",
+                "https://www.daera-ni.gov.uk/articles/air-pollution-and-smoke-control"),
+    "NICAO1981": ("The Clean Air (Northern Ireland) Order 1981 (S.I. 1981/158 (N.I. 4)). legislation.gov.uk.",
+                  "https://www.legislation.gov.uk/nisi/1981/158"),
+    "UKNECR2018": ("The National Emission Ceilings Regulations 2018 (S.I. 2018/129). legislation.gov.uk.",
+                   "https://www.legislation.gov.uk/uksi/2018/129"),
 }
 
 
@@ -81,7 +134,7 @@ FACTS = [
     ("2022", "Solid Fuel Regulations: smoky coal and wet wood off the market nationwide"),
     ("2040", "Clean Air Strategy goal: meet the WHO air quality guidelines"),
     ("≈1,700", "premature deaths a year linked to poor air quality (EPA, 2025)"),
-    ("115", "air quality monitoring stations reporting in 2024"),
+    ("99%", "of Ireland's ammonia emissions come from agriculture (EPA)"),
 ]
 
 # ---------------------------------------------------------------------------
@@ -96,13 +149,20 @@ MILESTONES = [
     (2011, "Air Quality Standards Regulations 2011 transpose the Ambient Air Quality Directive 2008/50/EC", "EU → National", "framework", "aqs"),
     (2012, "Consolidated smoky coal regulations add a ban on burning in ban areas", "National", "standards", "coal"),
     (2013, "Industrial Emissions Directive applied through EPA licensing", "EU → National", "practice_regulation", "industry"),
-    (2016, "Warmth and Wellbeing Scheme starts: home upgrades for people with chronic respiratory conditions", "National", "subsidies_finance", "cobenefits"),
+    (2015, "Euro 6 limits apply to all new cars (September); real-driving emissions tests follow from 2017", "EU", "standards", "vehicles"),
+    (2016, "Warmth and Wellbeing Scheme starts: home upgrades for people with chronic respiratory conditions", "National", "subsidies_finance", "health"),
     (2017, "National Ambient Air Quality Monitoring Programme begins; Medium Combustion Plant Regulations", "National", "information_voluntary", "monitoring"),
     (2018, "National Emission Ceilings Regulations transpose Directive (EU) 2016/2284", "EU → National", "framework", "nec"),
+    (2019, "NO₂ above the EU annual limit at St John's Road West, Dublin; Code of Good Agricultural Practice for Reducing Ammonia Emissions (November)", "National", "information_voluntary", "agri"),
     (2020, "Smoky coal ban covers every town over 10,000 people (13 more towns)", "National", "standards", "coal"),
+    (2021, "Dublin Region Air Quality Plan for NO₂ submitted by the four Dublin councils", "Regional", "framework", "dublin_no2"),
     (2022, "Solid Fuel Regulations 2022 in force (31 October); EU ecodesign limits for new stoves apply (1 January)", "National / EU", "standards", "solidfuel"),
-    (2023, "Clean Air Strategy published (April)", "National", "framework", "cas"),
+    (2022, "Fifth Nitrates Action Programme phases in low emission slurry spreading; National Sustainable Mobility Policy", "National", "practice_regulation", "agri"),
+    (2023, "Clean Air Strategy published (April); HSE Climate Action Strategy 2023–2050", "National", "framework", "cas"),
     (2024, "Revised EU Ambient Air Quality Directive (EU) 2024/2881 adopted, with stricter limits for 2030", "EU", "framework", "aqs"),
+    (2026, "Air Pollution (Amendment) Act signed (June): stronger enforcement by local authorities", "National", "framework", "apa"),
+    (2026, "Sixth Nitrates Action Programme (2026–2028) in force (1 January)", "National", "practice_regulation", "agri"),
+    (2026, "Euro 7 applies to new types of cars and vans (29 November), with the first limits on brake particles", "EU", "standards", "vehicles"),
     (2026, "Clean Air Strategy interim targets; directive transposition due 11 December; wood moisture limit falls to 20% (1 September)", "National / EU", "framework", "cas"),
     (2030, "Second interim targets; NEC 2030 reduction commitments; new EU limit values", "National / EU", "framework", "nec"),
     (2040, "Clean Air Strategy goal: WHO air quality guideline values", "National", "framework", "cas"),
@@ -125,9 +185,9 @@ PROFILES = [
         "rationale": "In the 1980s winter smog from coal fires was a serious public-health problem in Dublin. Government needed a legal basis to control the fuels sold to households and the emissions from industrial premises.",
         "ireland": "Almost every later Irish fuel rule is made under this Act, from the 1990 Dublin smoky coal ban to the Solid Fuel Regulations 2022. Local authorities enforce it through inspections of fuel retailers and distributors and through fixed-penalty notices.",
         "health": "The Act does not set health targets itself. Its value lies in the regulations it enables, which address smoke and fine particles from home heating, the largest source of PM2.5 exposure in Irish towns.",
-        "status": "In force and amended many times. The Clean Air Strategy (2023) commits to reviewing air-quality legislation, including a possible new Clean Air Act.",
+        "status": "In force and amended many times. The Air Pollution (Amendment) Bill 2025, a key action of the Clean Air Strategy, was signed into law on 18 June 2026. It strengthens enforcement by local authorities, with higher penalties and on-the-spot fines, and brings the definition of air pollution into line with EU law.",
         "inpact": "Framework layer: comparable in role to the Climate Action Acts in the greenhouse-gas dataset.",
-        "refs": _refs("APA1987", "CAS2023"),
+        "refs": _refs("APA1987", "CAS2023", "APAAMEND2026", "APAAMENDGOV"),
     },
     {
         "key": "coal",
@@ -215,6 +275,23 @@ PROFILES = [
         "refs": _refs("DIR2016_2284", "SI232_2018", "EPAAPE2026"),
     },
     {
+        "key": "agri",
+        "mechanism": "practice_regulation",
+        "title": "Ammonia controls in agriculture",
+        "period": "2019 – in force",
+        "jurisdiction": "National",
+        "instrument": "Nitrates Action Programmes (S.I. No. 113/2022; Sixth Programme 2026–2028); Code of Good Agricultural Practice for Reducing Ammonia Emissions (2019)",
+        "pollutants": ["NH₃", "Secondary PM2.5"],
+        "sectors": ["Agriculture"],
+        "definition": "The rules and guidance that limit ammonia losses from slurry, manure and fertiliser. The main binding measure is the requirement to spread slurry with low emission equipment (trailing shoe, trailing hose or injection) rather than a splash plate.",
+        "rationale": "Almost all of Ireland's ammonia comes from farming, and Ireland exceeded its EU ammonia ceiling in ten of the eleven years to 2022. The EU National Emission Ceilings Directive also requires each country to publish a code of good practice for ammonia.",
+        "ireland": "The Code of Good Agricultural Practice (November 2019) sets out measures for feeding, housing, manure storage and fertiliser, each rated by its expected cut in emissions. It is voluntary. Binding rules come through the Nitrates Action Programmes, which are water-quality law: the Fifth Programme phased in low emission slurry spreading for farms above 150 kg organic nitrogen per hectare from 2023, 130 kg from 2024 and 100 kg from 2025, and for all pig slurry from 2023. The Sixth Programme (2026–2028) keeps the 100 kg threshold.",
+        "health": "Ammonia combines with NOx and SO₂ to form fine particles that travel long distances, so farm emissions raise PM2.5 in towns and cities as well as rural areas. In 2024 ammonia emissions were 117,400 tonnes, 5.1% below 2005, the third year in a row within the EU limit. The EPA estimates that low emission slurry spreading avoided about 8,500 tonnes (7% of the national total), while ammonia from chemical fertiliser rose by 22%.",
+        "status": "In force. The 2030 commitment (5% below 2005) is modest compared with the cuts required for other pollutants.",
+        "inpact": "Low emission slurry spreading is already in the greenhouse-gas dataset, scored for its effect on nitrous oxide. The same measure is the main tool for ammonia, so one policy record serves both.",
+        "refs": _refs("NH3CODE2019", "SI113_2022", "TEAGASCNAP", "NAP6", "EPANH3_2024", "EPANEC2026"),
+    },
+    {
         "key": "industry",
         "mechanism": "practice_regulation",
         "title": "Industrial and combustion plant licensing",
@@ -230,6 +307,57 @@ PROFILES = [
         "status": "In force.",
         "inpact": "Most licensed plants are also in the EU Emissions Trading System, so the same installations appear in both policy records.",
         "refs": _refs("EPAACT1992", "DIR2010_75", "SI595_2017", "EPAMCP"),
+    },
+    {
+        "key": "vehicles",
+        "mechanism": "standards",
+        "title": "Vehicle emission standards (Euro 6 and Euro 7)",
+        "period": "1992 – in force; Euro 7 from 2026",
+        "jurisdiction": "EU",
+        "instrument": "Regulation (EC) No 715/2007 (Euro 5 and 6); Regulation (EU) 2024/1257 (Euro 7)",
+        "pollutants": ["NOx", "PM", "CO", "HC", "Brake and tyre particles"],
+        "sectors": ["Transport"],
+        "definition": "EU limits on the exhaust emissions of every new car, van, lorry and bus, applied through type approval before a vehicle can be sold.",
+        "rationale": "Road traffic is the main source of nitrogen dioxide in cities. Limits on new vehicles lower emissions as the fleet is replaced.",
+        "ireland": "Ireland applies the EU standards directly through vehicle type approval. Euro 6 applied to all new cars from September 2015. Laboratory tests underestimated diesel NOx in real driving, so real-driving emissions tests were added from 2017. Euro 7 applies to new types of cars and vans from 29 November 2026 and to all new cars and vans from 29 November 2027. It is the first standard to limit particles from brakes, which electric cars also emit.",
+        "health": "Across Europe, the gap between test and road NOx emissions from diesel cars slowed the expected fall in roadside NO₂. Non-exhaust particles from brakes, tyres and road wear are now a growing share of traffic PM.",
+        "status": "In force; Euro 7 phases in from 2026.",
+        "inpact": "The EU CO₂ standards for new cars in the greenhouse-gas dataset regulate the same vehicles. Early CO₂ rules favoured diesel; Euro 7 and the move to electric cars now push both goals the same way.",
+        "refs": _refs("REG715_2007", "REG2024_1257"),
+    },
+    {
+        "key": "dublin_no2",
+        "mechanism": "framework",
+        "title": "Dublin Region Air Quality Plan (nitrogen dioxide)",
+        "period": "2021 – in force",
+        "jurisdiction": "Regional",
+        "instrument": "Air quality plan under the Air Quality Standards Regulations 2011, prepared by the four Dublin local authorities",
+        "pollutants": ["NO₂"],
+        "sectors": ["Transport"],
+        "definition": "A statutory air quality plan for the Dublin region, required because a monitoring station recorded nitrogen dioxide above the EU annual limit value.",
+        "rationale": "In 2019 the station at St John's Road West, beside Heuston Station, recorded an annual mean of 43 µg/m³ against the limit of 40 µg/m³. The EPA linked the high levels to traffic and called them a public health risk.",
+        "ireland": "Dublin City, Dún Laoghaire-Rathdown, Fingal and South Dublin councils prepared the plan and submitted it to the Minister and the European Commission in 2021. Its measures focus on traffic, the main source of the exceedance. The plan notes that the councils do not have powers to create low emission or clean air zones.",
+        "health": "NO₂ irritates the airways and is linked to asthma in children. Later annual means at the station have been below the EU limit, but remain above the WHO guideline of 10 µg/m³.",
+        "status": "In force. The stricter EU limit for 2030 (20 µg/m³ annual NO₂) is likely to require further measures in Dublin.",
+        "inpact": "The plan shows how a concentration limit triggers local action. Transport policies in the greenhouse-gas dataset, such as electric vehicle support, act on the same roads.",
+        "refs": _refs("DUBAQP2021", "EPANO2_2019", "DUBINQ2022", "SI180_2011"),
+    },
+    {
+        "key": "mobility",
+        "mechanism": "framework",
+        "title": "National Sustainable Mobility Policy",
+        "period": "2022 – 2030",
+        "jurisdiction": "National",
+        "instrument": "Government policy (Department of Transport), with an action plan of 91 actions",
+        "pollutants": ["NO₂", "PM"],
+        "sectors": ["Transport"],
+        "definition": "Ireland's framework to 2030 for walking, cycling and public transport, aiming to move journeys out of private cars.",
+        "rationale": "Cleaner vehicles alone do not cut congestion or non-exhaust particles. Fewer car journeys reduce NO₂, PM and CO₂ together, and active travel brings its own health benefits.",
+        "ireland": "The policy aims for at least 500,000 extra daily walking, cycling and public transport journeys by 2030 and a 10% cut in kilometres driven by fossil-fuelled cars. The Climate Action Plan 2023 raised the ambition to a 20% cut in total vehicle kilometres by 2030.",
+        "health": "The EPA lists better air quality and more physical activity among the benefits of sustainable mobility. The policy is a climate measure first; its effect on air quality has not been estimated separately.",
+        "status": "In force to 2030.",
+        "inpact": "A clear example of a climate policy whose health case rests on air quality and activity rather than carbon.",
+        "refs": _refs("NSMP2022", "SOE2024T"),
     },
     {
         "key": "stoves",
@@ -293,7 +421,143 @@ COBENEFITS = [
      "Fleet CO₂ targets favoured efficient diesel cars at first; the shift to electric cars now cuts NO₂ as well."),
     ("CAPMF_EU_ETS", "Electricity", "co", "SO₂, NOx, PM",
      "Carbon pricing speeds the closure of coal and peat power stations, which were major SO₂ and NOx sources."),
+    ("IRL_P0068", "Agriculture", "co", "NH₃, secondary PM2.5",
+     "Trailing shoe, trailing hose and injection place slurry on the soil, cutting ammonia losses as well as nitrous oxide. The EPA credits it with about 7% of national ammonia in 2024."),
 ]
+
+# ---------------------------------------------------------------------------
+# The four policy themes used to organise the section. `profiles` are anchors.
+# ---------------------------------------------------------------------------
+THEMES = [
+    {
+        "key": "theme-solidfuel",
+        "title": "Solid fuel burning",
+        "color": "#8B5A38",
+        "pollutants": "PM2.5, smoke, SO₂",
+        "source": "Coal, turf and wet wood burned in homes are the largest source of PM2.5 exposure in Irish towns, mostly on winter evenings.",
+        "policies": [("coal", "Smoky coal ban"), ("solidfuel", "Solid Fuel Regulations 2022"), ("stoves", "Ecodesign limits for stoves"), ("apa", "Air Pollution (Amendment) Act 2026")],
+        "reading": "The longest-running and best-evaluated area of Irish air policy. Fuel rules are national; open fires, old stoves and wood are the remaining gaps.",
+    },
+    {
+        "key": "theme-transport",
+        "title": "Road transport",
+        "color": "#2F68A8",
+        "pollutants": "NO₂, PM (exhaust and non-exhaust)",
+        "source": "Traffic is the main source of nitrogen dioxide in cities and along busy roads.",
+        "policies": [("vehicles", "Euro 6 and Euro 7"), ("dublin_no2", "Dublin Region Air Quality Plan"), ("mobility", "National Sustainable Mobility Policy")],
+        "reading": "Climate and transport policy are well aware of the links to health. A past trade-off (the shift to diesel) is now reversing as cars electrify.",
+    },
+    {
+        "key": "theme-agriculture",
+        "title": "Agriculture",
+        "color": "#3D944B",
+        "pollutants": "NH₃, secondary PM2.5",
+        "source": "Slurry, manure and fertiliser release ammonia, which forms fine particles far from the farm.",
+        "policies": [("agri", "Ammonia controls in agriculture"), ("nec", "National Emission Ceilings")],
+        "reading": "The weakest link: binding rules come mainly through water-quality law and a voluntary code, and the 2030 target is a 5% cut on 2005.",
+    },
+    {
+        "key": "theme-health",
+        "title": "Air quality and public health frameworks",
+        "color": "#C0567A",
+        "pollutants": "All, against the WHO guidelines",
+        "source": "Exposure is highest for people who live near busy roads or in towns where solid fuel is burned, and harm is greatest for the most susceptible groups.",
+        "policies": [("cas", "Clean Air Strategy"), ("aqs", "Ambient air quality standards"), ("monitoring", "Monitoring programme"), ("health", "Air quality in health policy")],
+        "reading": "The Clean Air Strategy sets a health-based goal for 2040, but national health frameworks do not name air quality as a goal of their own.",
+    },
+]
+
+# ---------------------------------------------------------------------------
+# Health: conditions and groups (WHO 2021, EPA 2025, EEA 2025)
+# ---------------------------------------------------------------------------
+HEALTH_CONDITIONS = [
+    ("Heart and circulation", "Heart attack, stroke and other cardiovascular disease, the largest share of deaths attributed to PM2.5."),
+    ("Lungs and airways", "Asthma, chronic obstructive pulmonary disease, lung cancer and acute respiratory infections."),
+    ("Other conditions", "The EPA also lists dementia and type 2 diabetes among the conditions linked to long-term exposure."),
+    ("Pregnancy and early life", "Neonatal mortality is included in the EEA's estimates for Ireland; exposure in pregnancy is linked to low birth weight and preterm birth."),
+]
+
+HEALTH_GROUPS = [
+    ("Children", "Their lungs are still developing and they breathe more air for their body weight. NO₂ is linked to new cases of childhood asthma."),
+    ("Older people", "Higher rates of heart and lung disease make short pollution episodes more dangerous."),
+    ("Pregnant women", "Exposure affects the unborn child as well as the mother."),
+    ("People with chronic conditions", "Asthma, COPD and heart disease make people more sensitive to short-term peaks, which is why the Air Quality Index for Health gives separate advice for them."),
+    ("Households in fuel poverty", "Homes that rely on solid fuel, often in small towns and rural areas, are both exposed and less able to switch."),
+]
+
+# Health-side policies: (name, period, lead, what it says about air quality, refs)
+HEALTH_POLICIES = [
+    {"name": "Healthy Ireland Framework", "period": "2013–2025", "lead": "Department of Health",
+     "text": "The national framework for health and wellbeing. Air quality is not one of its named goals; its natural place is the goal to protect the public from threats to health and the whole-of-society approach of the framework.",
+     "coverage": "Indirect", "refs": _refs("HI2013")},
+    {"name": "HSE Climate Action Strategy", "period": "2023–2050", "lead": "Health Service Executive",
+     "text": "Commits the health service to halve its emissions by 2030 and reach net zero by 2050. It treats air pollution as one of the health risks linked to climate change.",
+     "coverage": "Partial", "refs": _refs("HSECAS")},
+    {"name": "Warmth and Wellbeing Scheme", "period": "2016 –", "lead": "Environment and health departments, SEAI and HSE",
+     "text": "Free home energy upgrades for people living with chronic respiratory conditions. One of the few schemes designed around health need rather than energy savings.",
+     "coverage": "Direct", "refs": _refs("WWB")},
+    {"name": "Clean Air Strategy", "period": "2023–2040", "lead": "Department of the Environment",
+     "text": "The main policy that frames air quality as a health issue, with targets based on the WHO guidelines. It is led by the environment department, not by health.",
+     "coverage": "Direct", "refs": _refs("CAS2023")},
+    {"name": "Strategies for maternity, early childhood and ageing", "period": "Various", "lead": "Department of Health; Department of Children",
+     "text": "Strategies for the groups most affected by air pollution, such as the National Maternity Strategy, First 5 and the National Positive Ageing Strategy. How far they address air quality is still to be reviewed.",
+     "coverage": "To be reviewed", "refs": []},
+]
+
+COVERAGE_COLOURS = {"Direct": "#2F7D4A", "Partial": "#A6611A", "Indirect": "#8C969C", "To be reviewed": "#46507A"}
+
+# ---------------------------------------------------------------------------
+# Policy coherence by sector: where climate, air and health policy align
+# ---------------------------------------------------------------------------
+COHERENCE = [
+    {"sector": "Residential heating", "rating": "Mostly aligned", "color": "#2F7D4A",
+     "aligned": "Carbon tax on solid fuels, retrofit grants, heat pumps and the Solid Fuel Regulations all move homes away from coal and turf.",
+     "tension": "Wood and biomass count as low-carbon but emit PM2.5; exemptions for turf cut under turbary rights; open fires and old stoves are not covered.",
+     "links": ["solidfuel", "stoves", "cobenefits"]},
+    {"sector": "Road transport", "rating": "Improving", "color": "#A6611A",
+     "aligned": "Electric vehicles, Euro 7 and the National Sustainable Mobility Policy cut CO₂ and NO₂ together.",
+     "tension": "The 2008 CO₂-based car taxes shifted buyers to diesel and raised NO₂; non-exhaust particles remain; Irish councils have no powers to create low emission zones.",
+     "links": ["vehicles", "dublin_no2", "mobility"]},
+    {"sector": "Agriculture", "rating": "Weakest link", "color": "#B03A2E",
+     "aligned": "Low emission slurry spreading, lower-protein feed and protected urea cut ammonia and nitrous oxide together.",
+     "tension": "Ammonia rules rely mainly on water-quality law and a voluntary code; the 2030 target is a 5% cut on 2005; ammonia from fertiliser rose by 22% in 2024.",
+     "links": ["agri", "nec"]},
+    {"sector": "Electricity and industry", "rating": "Aligned", "color": "#2F7D4A",
+     "aligned": "Emissions trading, licensing and the closure of coal and peat power stations cut CO₂, SO₂ and NOx together.",
+     "tension": "Few remain; burning biomass for power and heat can add particles where it replaces cleaner fuels.",
+     "links": ["industry", "cobenefits"]},
+    {"sector": "Health policy", "rating": "Limited integration", "color": "#B03A2E",
+     "aligned": "The Clean Air Strategy sets health-based targets; the Warmth and Wellbeing Scheme targets people with respiratory disease.",
+     "tension": "National health frameworks do not name air quality as a goal; strategies for children, pregnancy and older people have not been reviewed for it.",
+     "links": ["health", "cas"]},
+]
+
+# ---------------------------------------------------------------------------
+# Ireland and Northern Ireland: the same themes in both jurisdictions.
+# Northern Ireland entries are context only and are not part of the record.
+# ---------------------------------------------------------------------------
+CROSSBORDER = [
+    ("Main law",
+     "Air Pollution Act 1987, amended by the Air Pollution (Amendment) Act 2026.",
+     "Clean Air (Northern Ireland) Order 1981 (smoke control); Environment (Northern Ireland) Order 2002 (local air quality management)."),
+    ("Clean air strategy",
+     "Clean Air Strategy (April 2023), with a WHO-based goal for 2040; under review in 2026.",
+     "First draft Clean Air Strategy for Northern Ireland, to 2032, consulted on from 1 September to 27 October 2026. It will replace the 2007 UK Air Quality Strategy."),
+    ("Solid fuel in homes",
+     "One national standard for all solid fuels since October 2022; smoky coal and wet wood off the market.",
+     "Smoke control areas declared by district councils; inside them only authorised fuels or exempt appliances may be used. The draft Clean Air Strategy identifies coal and wet wood burned at home as a key source."),
+    ("Agricultural ammonia",
+     "Nitrates Action Programmes with mandatory low emission slurry spreading; voluntary code (2019). About 99% of ammonia from farming.",
+     "Draft Ammonia Strategy consulted on in 2023, with an environmental assessment consulted on in 2025. About 97% of ammonia from farming."),
+    ("National emission caps",
+     "EU National Emission Ceilings Directive, through S.I. No. 232/2018.",
+     "UK National Emission Ceilings Regulations 2018, with commitments set for the UK as a whole."),
+    ("Public health framework",
+     "Healthy Ireland Framework 2013–2025.",
+     "Making Life Better 2013–2023, kept in place with a thematic action plan in 2026."),
+]
+
+CROSSBORDER_REFS = _refs("NICAO1981", "NISMOKE", "NICAS2026", "NIAMMONIA", "UKNECR2018", "MLB")
 
 EFFECT_LABELS = {
     "co": ("Co-benefit", "#2F7D4A"),
@@ -306,4 +570,6 @@ CAVEATS = [
     ("Dates are legal dates.", " Years are commencement, adoption or publication dates from official sources, not modelled implementation profiles."),
     ("Association is not causation.", " Air quality also changes with weather, fuel prices, the economy and other policies. Studies such as the Dublin coal ban evaluations adjust for these factors; the timeline alone does not."),
     ("Rules are still changing.", " The EU directive is due to be transposed by December 2026, the Clean Air Strategy is under review, and some solid-fuel limits phase in to 2030. Check the official sources for the current position."),
+    ("Coherence ratings are qualitative.", " The sector ratings are an editorial reading of how the policies are designed, not a measured score. Scoring the stringency of air quality policies is planned."),
+    ("Northern Ireland is context only.", " The Northern Ireland entries show how the same issues are handled across the border. They are not part of the Ireland policy record, and the platform does not yet hold Northern Ireland data."),
 ]

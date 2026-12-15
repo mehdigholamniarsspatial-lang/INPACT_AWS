@@ -79,8 +79,17 @@ def air_quality_view(request):
         label, colour = air_quality.EFFECT_LABELS[effect]
         cobenefits.append({"s": srs, "effect": label, "effect_color": colour, "pollutants": pollutants, "note": note,
                            "mech_color": mech.get(srs.mechanism, ("#777",))[0]})
+    health_policies = [{**h, "color": air_quality.COVERAGE_COLOURS[h["coverage"]]} for h in air_quality.HEALTH_POLICIES]
+    titles = {**{p["key"]: p["title"] for p in profiles}, "cobenefits": "GHG policies with air-quality effects",
+              "health": "Air quality in health policy"}
+    coherence = [{**c, "links": [(k, titles[k]) for k in c["links"]]} for c in air_quality.COHERENCE]
     ctx.update({"facts": air_quality.FACTS, "milestones": milestones, "profiles": profiles,
                 "cobenefits": cobenefits, "caveats": air_quality.CAVEATS,
+                "themes": air_quality.THEMES, "health_conditions": air_quality.HEALTH_CONDITIONS,
+                "health_groups": air_quality.HEALTH_GROUPS, "health_policies": health_policies,
+                "health_refs": air_quality._refs("WHO2021", "EPAAQ2024", "EEAIE2025"),
+                "coherence": coherence, "crossborder": air_quality.CROSSBORDER,
+                "crossborder_refs": air_quality.CROSSBORDER_REFS,
                 "mech_legend": [(k, mech[k][0], mech[k][1]) for k in
                                 ("framework", "standards", "practice_regulation", "information_voluntary", "subsidies_finance")]})
     return render(request, "policies/air_quality.html", ctx)
