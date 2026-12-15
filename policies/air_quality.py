@@ -429,6 +429,39 @@ COBENEFITS = [
 ]
 
 # ---------------------------------------------------------------------------
+# Longer summaries for the summary card beside the timeline: (in Ireland, health).
+# Each is a short digest of the profile's own text and sources; no new claims.
+# ---------------------------------------------------------------------------
+PREVIEW_MORE = {
+    "apa": ("Almost every later Irish fuel rule is made under this Act, from the 1990 smoky coal ban to the Solid Fuel Regulations 2022. Local authorities enforce it through inspections and fixed-penalty notices.",
+            "It sets no health targets itself; its value lies in the rules it enables on smoke and fine particles from home heating. The 2026 amendment adds higher penalties and on-the-spot fines."),
+    "coal": ("The ban began in Dublin in 1990 and was extended to Cork, then to other cities and towns, and from 2020 to every town above 10,000 people. A nationwide standard replaced it in 2022.",
+             "Black smoke in Dublin fell by about 70% after the ban. Studies found fewer respiratory deaths; the cardiovascular result was less clear in later re-analysis."),
+    "solidfuel": ("Coal and manufactured fuels must emit under 10 g of smoke an hour, which ends the sale of smoky coal. Small bags of wood must be below 25% moisture, falling to 20% from September 2026, and the sale of turf is restricted.",
+                  "The rules target PM2.5, the pollutant most strongly linked to heart and lung disease. Solid fuel in homes is still the main air quality concern in Irish towns."),
+    "cas": ("Its interim targets follow the WHO interim targets for 2026 and 2030. It includes a review of air quality law and a possible new Clean Air Act, with an annual progress report to Government.",
+            "The EPA found in 2024 that Ireland was not on track for the 2026 targets for PM2.5, PM10, NO₂, SO₂ and ozone. Solid-fuel burning and road traffic are the sources to tackle."),
+    "aqs": ("The 2011 Regulations transpose the EU directive, and the EPA runs the national assessment. The recast 2024 directive sets stricter limits from 2030 (10 µg/m³ annual PM2.5) and must be transposed by December 2026.",
+            "Ireland met all EU limits in 2024. Against the 2030 limits the EPA projects only partial compliance: about 93% for PM2.5 and 78% for NO₂."),
+    "nec": ("By 2030 Ireland must cut SO₂ by 85%, NOx by 69%, NMVOC by 32%, ammonia by 5% and PM2.5 by 41% from 2005 levels. Ammonia exceeded its 2020 ceiling for several years.",
+            "Ammonia from farms forms fine particles far from where it is released, so national totals matter for health even where local readings look low."),
+    "agri": ("The 2019 Code of Good Agricultural Practice is voluntary. The binding rules come through the Nitrates Action Programmes, which phased in low emission slurry spreading for more farms each year from 2023 to 2025.",
+             "Ammonia forms fine particles that reach towns as well as rural areas. In 2024 emissions were 5.1% below 2005; low emission spreading avoided about 7% of the national total."),
+    "industry": ("The EPA has licensed major industry since the mid-1990s and applied the Industrial Emissions Directive through these licences from 2013. Boilers and generators of 1–50 MW must register and meet limits since 2018.",
+                 "Controls on large sources, with the move away from coal and heavy fuel oil, drove most of the large fall in Ireland's SO₂ emissions since 1990."),
+    "vehicles": ("Euro 6 applied to all new cars from 2015, with real-driving tests added from 2017. Euro 7 applies to new car and van types from November 2026 and is the first standard to limit brake particles.",
+                 "Diesel cars emitted far more NOx on the road than in tests, slowing the fall in roadside NO₂. Particles from brakes, tyres and roads are a growing share of traffic pollution."),
+    "dublin_no2": ("The four Dublin councils prepared the plan in 2021, focusing on traffic, the main source. The plan notes the councils have no power to create low emission or clean air zones.",
+                   "NO₂ irritates the airways and is linked to asthma in children. Readings are now below the EU limit but above the WHO guideline, and the stricter 2030 EU limit will need more action."),
+    "mobility": ("It aims for 500,000 extra daily walking, cycling and public transport journeys by 2030. The Climate Action Plan 2023 raised the goal to a 20% cut in total vehicle kilometres.",
+                 "The EPA lists cleaner air and more physical activity among its benefits, but its effect on air quality has not been estimated separately."),
+    "stoves": ("The limits apply to stoves sold in Ireland from January 2022. They work alongside the Solid Fuel Regulations, which control the fuel, and the Building Regulations, which cut how much heat a home needs.",
+               "The benefit builds up slowly because only new stoves are covered; existing open fires and old stoves are not."),
+    "monitoring": ("The programme began in late 2017. The network grew from about 30 stations to 115 reporting in 2024, with hourly readings, a three-day forecast and a health index on airquality.ie.",
+                   "The larger network showed winter PM2.5 above WHO guidelines in many small towns, which led to the nationwide fuel rules."),
+}
+
+# ---------------------------------------------------------------------------
 # The four policy themes used to organise the section. `profiles` are anchors.
 # ---------------------------------------------------------------------------
 THEMES = [
