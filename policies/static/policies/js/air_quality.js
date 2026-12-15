@@ -1,0 +1,141 @@
+/* Air quality section: milestone explorer, summary panel, one profile at a time, analysis tabs.
+   Without JavaScript every profile and tab panel stays visible (the page reads as one document). */
+(function () {
+  const root = document.querySelector(".aq-explorer");
+  if (!root) return;
+  document.documentElement.classList.add("aq-js");
+
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+  const profiles = new Map($$(".aq-profile").map((a) => [a.dataset.profile, a]));
+  const previews = new Map($$(".aq-pv").map((d) => [d.dataset.pv, d]));
+  const panels = new Map($$(".aq-panel").map((d) => [d.dataset.panel, d]));
+  const msText = new Map($$(".aq-tl .aq-text").map((a) => [a.dataset.ms, a.firstChild.textContent.trim()]));
+  const msYear = new Map($$(".aq-tl .aq-item").map((li) => [li.dataset.ms, $(".aq-year", li).textContent]));
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const scrollTo = (el) => el && el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+
+  let current = null;
+
+  /* ---------- selection: summary panel + list highlight ---------- */
+  function select(ref, ms) {
+    if (!previews.has(ref)) return false;
+    previews.forEach((d, k) => { d.hidden = k !== ref; });
+    const pv = previews.get(ref);
+    const msEl = $(".aq-pv-ms", pv);
+    if (msEl) {
+      if (ms != null && msText.has(String(ms))) {
+        msEl.innerHTML = "<b>" + msYear.get(String(ms)) + "</b> " + msText.get(String(ms)).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+        msEl.hidden = false;
+      } else msEl.hidden = true;
+    }
+    $$(".aq-item", root).forEach((li) => {
+      const on = ms != null ? li.dataset.ms === String(ms) : li.dataset.ref === ref;
+      li.classList.toggle("sel", on);
+      const a = $("a", li); if (a) a.setAttribute("aria-current", on ? "true" : "false");
+    });
+    current = ref;
+    return true;
+  }
+
+  /* ---------- full profile: show one at a time ---------- */
+  function openProfile(ref, scroll = true, ms = null) {
+    if (!profiles.has(ref)) return false;
+    profiles.forEach((a, k) => { a.classList.toggle("is-open", k === ref); });
+    if (ms == null && current === ref) {
+      /* keep the milestone already selected for this policy */
+    } else select(ref, ms);
+    if (scroll) scrollTo(profiles.get(ref));
+    return true;
+  }
+
+  /* ---------- analysis tabs ---------- */
+  function openTab(key, scroll = true) {
+    if (!panels.has(key)) return false;
+    panels.forEach((p, k) => p.classList.toggle("is-open", k === key));
+    $$(".aq-tabs [data-tab]").forEach((b) => {
+      const on = b.dataset.tab === key;
+      b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    if (scroll) scrollTo($("#analysis"));
+    return true;
+  }
+
+  /* Any link or button that points at a profile, a preview or a tab */
+  function route(ref, opts = {}) {
+    if (profiles.has(ref)) {
+      if (opts.preview) return select(ref, opts.ms);
+      return openProfile(ref, opts.scroll !== false);
+    }
+    if (previews.has(ref) && opts.preview) return select(ref, opts.ms);
+    if (panels.has(ref)) return openTab(ref, opts.scroll !== false);
+    const theme = document.getElementById(ref);
+    if (theme && theme.closest(".aq-panel")) { openTab(theme.closest(".aq-panel").dataset.panel, false); scrollTo(theme); return true; }
+    return false;
+  }
+
+  document.addEventListener("click", (e) => {
+    const listLink = e.target.closest(".aq-list a[data-ref]");
+    if (listLink) {
+      e.preventDefault();
+      const ref = listLink.dataset.ref;
+      route(ref, { preview: true, ms: listLink.dataset.ms });
+      if (profiles.has(ref)) openProfile(ref, false, listLink.dataset.ms);
+      return;
+    }
+    const open = e.target.closest("[data-open]");
+    if (open) { e.preventDefault(); openProfile(open.dataset.open); return; }
+    const tabBtn = e.target.closest(".aq-open[data-tab], .aq-tabs [data-tab]");
+    if (tabBtn) { e.preventDefault(); openTab(tabBtn.dataset.tab, tabBtn.classList.contains("aq-open")); return; }
+    if (e.target.closest(".aq-back")) { e.preventDefault(); scrollTo(root); return; }
+    const inner = e.target.closest("a[data-ref]");
+    if (inner && route(inner.dataset.ref)) { e.preventDefault(); return; }
+    const jump = e.target.closest(".aq-jump a");
+    if (jump) { e.preventDefault(); scrollTo(document.getElementById(jump.getAttribute("href").slice(1))); }
+  });
+
+  /* Keyboard: arrow keys move through the visible list */
+  root.addEventListener("keydown", (e) => {
+    if (!["ArrowDown", "ArrowUp"].includes(e.key) || !e.target.closest(".aq-list a")) return;
+    const links = $$(".aq-list:not([hidden]) .aq-item:not([hidden]) a", root).filter((a) => a.offsetParent);
+    const i = links.indexOf(e.target);
+    const n = links[i + (e.key === "ArrowDown" ? 1 : -1)];
+    if (n) { e.preventDefault(); n.focus(); n.click(); n.scrollIntoView({ block: "nearest" }); }
+  });
+
+  /* ---------- view toggle, theme filter and search ---------- */
+  let view = "year", theme = "all", query = "";
+  function applyFilter() {
+    $$(".aq-list", root).forEach((l) => { l.hidden = l.dataset.list !== view; });
+    let shown = 0;
+    $$(`.aq-list[data-list="${view}"] .aq-item`, root).forEach((li) => {
+      const ok = (theme === "all" || li.dataset.theme === theme) && (!query || li.dataset.search.includes(query));
+      li.hidden = !ok; if (ok) shown++;
+    });
+    $$(".aq-group", root).forEach((g) => { g.hidden = !$$(".aq-item", g).some((li) => !li.hidden); });
+    $(".aq-empty", root).hidden = shown > 0;
+  }
+  $$(".aq-seg [data-view]", root).forEach((b) => b.addEventListener("click", () => {
+    view = b.dataset.view;
+    $$(".aq-seg [data-view]", root).forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", on ? "true" : "false"); });
+    applyFilter();
+    if (current) select(current);
+  }));
+  $$(".aq-chip", root).forEach((b) => b.addEventListener("click", () => {
+    theme = b.dataset.theme;
+    $$(".aq-chip", root).forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+    applyFilter();
+  }));
+  const search = $("#aqSearch");
+  search.addEventListener("input", () => { query = search.value.trim().toLowerCase(); applyFilter(); });
+
+  /* ---------- start state ---------- */
+  openTab("why", false);
+  const hash = decodeURIComponent((location.hash || "").slice(1));
+  const first = $(".aq-tl .aq-item");
+  if (hash && route(hash, { scroll: true })) {
+    if (profiles.has(hash)) select(hash);
+  } else if (first) {
+    openProfile(first.dataset.ref, false, first.dataset.ms);
+  }
+})();

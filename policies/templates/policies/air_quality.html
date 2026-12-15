@@ -14,203 +14,291 @@
   {% for n, t in facts %}<div class="fact" role="listitem"><b>{{ n }}</b><span>{{ t }}</span></div>{% endfor %}
 </div>
 
-<aside class="callout" role="note" aria-label="Scope of this section">
-  <p class="callout-title">Scope</p>
-  <p><b>This is a curated reference record, kept separate from the scored greenhouse-gas dataset.</b> The policies below have no intensity scores and are not rows of the 2000–2023 panel. Years are legal commencement or adoption dates from the Irish Statute Book, EUR-Lex, gov.ie and the EPA.</p>
-</aside>
+<ol class="aq-steps" aria-label="How to use this page">
+  <li><b>1</b><span>Pick a milestone or a policy on the left.</span></li>
+  <li><b>2</b><span>Read the short summary on the right.</span></li>
+  <li><b>3</b><span>Open the full profile below for the details and sources.</span></li>
+</ol>
 
-<section class="section">
-  <div class="section-head"><h2>Why air quality belongs in INPACT</h2><p>INPACT asks which policies have reduced emissions and improved climate outcomes. For air quality, the same question links policy to public health.</p></div>
-  <ol class="pipeline">
-    <li><span class="n">1</span><h3>The same fuels</h3><p>Coal, peat, oil and wood burned in homes emit CO₂ and fine particles (PM2.5). Diesel and petrol engines emit CO₂ and nitrogen dioxide (NO₂).</p></li>
-    <li><span class="n">2</span><h3>The same homes</h3><p>Building regulations, retrofit grants, heat pumps and the carbon tax change how homes are heated. They affect smoke as well as carbon.</p></li>
-    <li><span class="n">3</span><h3>Co-benefits and trade-offs</h3><p>Most climate policies also clean the air, but not all: wood stoves and the past shift to diesel cars show that the two goals can pull apart.</p></li>
-    <li><span class="n">4</span><h3>Health outcomes</h3><p>Poor air quality is linked to about 1,700 premature deaths a year in Ireland (EPA, 2025). Policy timing is the starting point for health studies.</p></li>
-  </ol>
-</section>
+<!-- ============================================================ Explorer -->
+<section class="section aq-explorer" id="explorer" aria-labelledby="explorer-h">
+  <div class="section-head"><h2 id="explorer-h">Milestones, 1987–2040</h2><p>National and EU air quality measures in order. Select a milestone or a policy to see its summary.</p></div>
 
-<section class="section" aria-labelledby="themes-h">
-  <div class="section-head"><h2 id="themes-h">Four policy themes</h2><p>The main sources of harmful air pollution in Ireland, the policies that address each one, and a short reading of how strong that response is.</p></div>
-  <div class="aq-themes">
-    {% for t in themes %}<article class="aq-theme" id="{{ t.key }}" style="--c: {{ t.color }}">
-      <h3>{{ t.title }}</h3>
-      <p class="aq-theme-pol"><b>Pollutants:</b> {{ t.pollutants }}</p>
-      <p>{{ t.source }}</p>
-      <ul class="aq-theme-links">{% for k, lab in t.policies %}<li><a href="#{{ k }}">{{ lab }}</a></li>{% endfor %}</ul>
-      <p class="aq-theme-reading">{{ t.reading }}</p>
-    </article>{% endfor %}
+  <div class="aq-toolbar">
+    <div class="aq-seg" role="tablist" aria-label="List view">
+      <button type="button" role="tab" class="on" aria-selected="true" data-view="year">By year</button>
+      <button type="button" role="tab" aria-selected="false" data-view="policy">By policy</button>
+    </div>
+    <div class="aq-chips" role="group" aria-label="Filter by theme">
+      <button type="button" class="aq-chip on" data-theme="all" aria-pressed="true">All themes</button>
+      {% for k, lab, c in theme_filters %}<button type="button" class="aq-chip" data-theme="{{ k }}" aria-pressed="false" style="--c: {{ c }}"><span class="dot-inline" style="background:{{ c }}"></span>{{ lab }}</button>{% endfor %}
+    </div>
+    <label class="aq-search"><span class="sr-only">Search policies</span><input type="search" id="aqSearch" placeholder="Search, e.g. coal, ammonia, NO₂" autocomplete="off"></label>
   </div>
-</section>
 
-<section class="section">
-  <div class="section-head"><h2>Milestones, 1987–2040</h2><p>National and EU air quality measures in order. Select a milestone to read its profile.</p></div>
-  <div class="panel">
-    <p class="aq-legend">{% for k, c, lab in mech_legend %}<span><span class="dot-inline" style="background:{{ c }}"></span>{{ lab }}</span>{% endfor %}</p>
-    <ol class="aq-tl">
-      {% for e in milestones %}<li style="--c: {{ e.color }}"{% if e.year > 2025 %} class="future"{% endif %}>
-        <span class="aq-year">{{ e.year }}</span>
-        <span class="aq-dot" aria-hidden="true"></span>
-        <a class="aq-text" href="#{{ e.ref }}">{{ e.text }}<small>{{ e.jur }} · {{ e.mech_label }}{% if e.year > 2025 %} · target or deadline{% endif %}</small></a>
-      </li>{% endfor %}
-    </ol>
-  </div>
-</section>
+  <div class="aq-split">
+    <div class="aq-list-wrap">
+      <!-- By year -->
+      <div class="aq-list" data-list="year">
+        <p class="aq-legend">{% for k, c, lab in mech_legend %}<span><span class="dot-inline" style="background:{{ c }}"></span>{{ lab }}</span>{% endfor %}</p>
+        <ol class="aq-tl">
+          {% for e in milestones %}<li style="--c: {{ e.color }}" class="aq-item{% if e.year > 2025 %} future{% endif %}" data-ref="{{ e.ref }}" data-theme="{{ e.theme }}" data-ms="{{ e.i }}" data-search="{{ e.year }} {{ e.text|lower }} {{ e.ref_title|lower }}">
+            <span class="aq-year">{{ e.year }}</span>
+            <span class="aq-dot" aria-hidden="true"></span>
+            <a class="aq-text" href="#{{ e.ref }}" data-ref="{{ e.ref }}" data-ms="{{ e.i }}">{{ e.text }}<small>{{ e.jur }} · {{ e.mech_label }}{% if e.year > 2025 %} · target or deadline{% endif %}</small></a>
+          </li>{% endfor %}
+        </ol>
+      </div>
+      <!-- By policy -->
+      <div class="aq-list" data-list="policy" hidden>
+        {% for g in groups %}<div class="aq-group" data-theme="{{ g.key }}">
+          <p class="aq-group-title"><span class="dot-inline" style="background:{{ g.color }}"></span>{{ g.title }}</p>
+          <ul>{% for p in g.profiles %}<li class="aq-item" data-ref="{{ p.key }}" data-theme="{{ p.theme }}" data-search="{{ p.title|lower }} {{ p.pollutants|join:' '|lower }} {{ p.sectors|join:' '|lower }} {{ p.period }}">
+            <a class="aq-pol-link" href="#{{ p.key }}" data-ref="{{ p.key }}"><b>{{ p.title }}</b><small>{{ p.period }} · {{ p.mech_label }}</small></a>
+          </li>{% endfor %}</ul>
+        </div>{% endfor %}
+      </div>
+      <p class="aq-empty" hidden>No milestones or policies match. Clear the search or choose another theme.</p>
+    </div>
 
-<div class="guide-layout section">
-  <nav class="toc" aria-label="Air quality policies">
-    <p class="toc-title">Policies</p>
-    <ol>{% for p in profiles %}<li><a href="#{{ p.key }}"><span class="dot-inline" style="background:{{ p.color }}"></span>{{ p.title }}</a></li>{% endfor %}
-      <li><a href="#cobenefits"><span class="dot-inline" style="background:#2F7D4A"></span>GHG policies with air-quality effects</a></li>
-      <li><a href="#health"><span class="dot-inline" style="background:#C0567A"></span>Air quality in health policy</a></li>
-      <li><a href="#coherence"><span class="dot-inline" style="background:#B03A2E"></span>Policy coherence by sector</a></li>
-      <li><a href="#crossborder"><span class="dot-inline" style="background:#46507A"></span>Ireland and Northern Ireland</a></li>
-      <li><a href="#using"><span class="dot-inline" style="background:var(--atlantic)"></span>Using the platform</a></li>
-    </ol>
-  </nav>
-  <div>
-    {% for p in profiles %}
-    <article class="instrument anchor-link" id="{{ p.key }}" style="--c: {{ p.color }}">
-      <header>
-        <h2>{{ p.title }}</h2>
+    <!-- Summary panel -->
+    <aside class="aq-preview" aria-live="polite" aria-label="Policy summary">
+      <div class="aq-pv aq-pv-empty" data-pv="none">
+        <p class="aq-pv-kicker">Summary</p>
+        <h3>Select a milestone or policy</h3>
+        <p>Its short description appears here, with a link to the full profile.</p>
+      </div>
+      {% for p in profiles %}<div class="aq-pv" data-pv="{{ p.key }}" hidden style="--c: {{ p.color }}">
+        <p class="aq-pv-kicker"><span class="dot-inline" style="background:{{ p.theme_color }}"></span>{{ p.theme_title }}</p>
+        <p class="aq-pv-ms" hidden></p>
+        <h3>{{ p.title }}</h3>
         <p class="aq-meta">
           <span class="tag"><span class="dot" style="background:{{ p.color }}"></span>{{ p.mech_label }}</span>
           <span class="tag">{{ p.jurisdiction }}</span>
           <span class="tag">{{ p.period }}</span>
         </p>
-      </header>
-      <p class="lead-def">{{ p.definition }}</p>
-      <dl class="kv aq-kv">
-        <dt>Legal basis</dt><dd>{{ p.instrument }}</dd>
-        <dt>Pollutants</dt><dd>{% for x in p.pollutants %}<span class="tag aq-pol">{{ x }}</span> {% endfor %}</dd>
-        <dt>Sectors</dt><dd>{{ p.sectors|join:", " }}</dd>
-      </dl>
-      <div class="grid-2">
-        <div><h3>Why it was introduced</h3><p>{{ p.rationale }}</p></div>
-        <div><h3>In Ireland</h3><p>{{ p.ireland }}</p></div>
+        <p class="aq-pv-def">{{ p.definition }}</p>
+        <p class="aq-pv-pol">{% for x in p.pollutants %}<span class="tag aq-pol">{{ x }}</span> {% endfor %}</p>
+        <button type="button" class="btn aq-open" data-open="{{ p.key }}">Read full profile ↓</button>
+      </div>{% endfor %}
+      <div class="aq-pv" data-pv="health" hidden style="--c: #C0567A">
+        <p class="aq-pv-kicker"><span class="dot-inline" style="background:#C0567A"></span>Air quality and public health frameworks</p>
+        <p class="aq-pv-ms" hidden></p>
+        <h3>Air quality in health policy</h3>
+        <p class="aq-pv-def">How far health policies cover air quality, the conditions linked to air pollution and the groups most at risk. Includes the Warmth and Wellbeing Scheme, which upgrades the homes of people with chronic respiratory conditions.</p>
+        <button type="button" class="btn aq-open" data-tab="health">Open health policy ↓</button>
       </div>
-      <div class="grid-2">
-        <div><h3>Health relevance and evidence</h3><p>{{ p.health }}</p></div>
-        <div><h3>Status</h3><p>{{ p.status }}</p></div>
-      </div>
-      <div class="measure"><h3>Link to the greenhouse-gas policy record</h3><p>{{ p.inpact }}</p></div>
-      <details class="more"><summary>Key sources</summary><ol class="refs">{% for r in p.refs %}<li>{{ r.text }} <a href="{{ r.url }}" target="_blank" rel="noopener">Open source</a></li>{% endfor %}</ol></details>
-    </article>
-    {% endfor %}
-
-    <article class="instrument anchor-link" id="cobenefits" style="--c: #2F7D4A">
-      <header><h2>Greenhouse-gas policies with air-quality effects</h2></header>
-      <p class="lead-def">Policies already in this dataset that change how much fuel is burned in homes, vehicles and power stations, and so affect air quality as well as emissions.</p>
-      <div class="table-wrap">
-        <table class="data aq-table">
-          <caption class="sr-only">Greenhouse-gas policies and their expected air-quality effect</caption>
-          <thead><tr><th>Policy</th><th>Sector</th><th>Effect on air quality</th><th>Pollutants</th><th>Why</th></tr></thead>
-          <tbody>{% for c in cobenefits %}<tr>
-            <td><a class="pname" href="{% url 'policies:detail' c.s.slug %}"><span class="dot-inline" style="background:{{ c.mech_color }}"></span>{% if c.s.layer == "residual" %}Other measures in {{ c.s.sector|lower }} (residual bundle){% else %}{{ c.s.policy_name }}{% endif %}</a><span class="small muted"> from {{ c.s.start_year }}</span></td>
-            <td data-label="Sector">{{ c.s.sector }}</td>
-            <td data-label="Effect"><span class="tag" style="color:{{ c.effect_color }};border-color:{{ c.effect_color }}">{{ c.effect }}</span></td>
-            <td class="small" data-label="Pollutants">{{ c.pollutants }}</td>
-            <td class="small" data-label="Why">{{ c.note }}</td>
-          </tr>{% endfor %}</tbody>
-        </table>
-      </div>
-      <p class="note">The effect column is a qualitative reading of how each instrument works, drawn from its design and published evidence. It is not an estimate from this dataset. Policy dot colours show the instrument type, as elsewhere in the Policy Timeline.</p>
-    </article>
-
-    <article class="instrument anchor-link" id="health" style="--c: #C0567A">
-      <header><h2>Air quality in health policy</h2></header>
-      <p class="lead-def">Environmental policy increasingly cites health. This part asks the reverse question: how far do health policies cover air quality, and do they reach the people most at risk?</p>
-      <div class="grid-2">
-        <div>
-          <h3>Conditions linked to air pollution</h3>
-          <dl class="kv aq-kv aq-kv-wide">{% for n, t in health_conditions %}<dt>{{ n }}</dt><dd>{{ t }}</dd>{% endfor %}</dl>
-        </div>
-        <div>
-          <h3>Groups most at risk</h3>
-          <dl class="kv aq-kv aq-kv-wide">{% for n, t in health_groups %}<dt>{{ n }}</dt><dd>{{ t }}</dd>{% endfor %}</dl>
-        </div>
-      </div>
-      <h3>How health-side policies cover air quality</h3>
-      <div class="table-wrap">
-        <table class="data aq-table">
-          <caption class="sr-only">Health-side policies and how they cover air quality</caption>
-          <thead><tr><th>Policy</th><th>Lead</th><th>Air quality coverage</th><th>What it does</th></tr></thead>
-          <tbody>{% for h in health_policies %}<tr>
-            <td><b>{{ h.name }}</b><span class="small muted"> {{ h.period }}</span></td>
-            <td class="small" data-label="Lead">{{ h.lead }}</td>
-            <td data-label="Coverage"><span class="tag" style="color:{{ h.color }};border-color:{{ h.color }}">{{ h.coverage }}</span></td>
-            <td class="small" data-label="What it does">{{ h.text }}{% for r in h.refs %} <a href="{{ r.url }}" target="_blank" rel="noopener" title="{{ r.text }}">Source</a>{% endfor %}</td>
-          </tr>{% endfor %}</tbody>
-        </table>
-      </div>
-      <div class="measure"><h3>Why this matters for INPACT</h3><p>Linking policies to health outcomes needs both sides: the environmental rules that change exposure, and the health policies that decide who is protected. Coverage is rated as direct (air quality is an explicit aim), partial (named as one of several risks), indirect (only through general goals) or to be reviewed.</p></div>
-      <details class="more"><summary>Key sources</summary><ol class="refs">{% for r in health_refs %}<li>{{ r.text }} <a href="{{ r.url }}" target="_blank" rel="noopener">Open source</a></li>{% endfor %}</ol></details>
-    </article>
-
-    <article class="instrument anchor-link" id="coherence" style="--c: #B03A2E">
-      <header><h2>Policy coherence by sector</h2></header>
-      <p class="lead-def">Where climate, air quality and health policies push in the same direction, and where one sector acts while another does not.</p>
-      <div class="table-wrap">
-        <table class="data aq-table aq-coh">
-          <caption class="sr-only">Policy coherence between climate, air quality and health by sector</caption>
-          <thead><tr><th>Sector</th><th>Reading</th><th>Where policies align</th><th>Where they pull apart</th></tr></thead>
-          <tbody>{% for c in coherence %}<tr>
-            <td><b>{{ c.sector }}</b><span class="aq-coh-links">{% for k, lab in c.links %}<a href="#{{ k }}">{{ lab }}</a>{% endfor %}</span></td>
-            <td data-label="Reading"><span class="tag" style="color:{{ c.color }};border-color:{{ c.color }}">{{ c.rating }}</span></td>
-            <td class="small" data-label="Align">{{ c.aligned }}</td>
-            <td class="small" data-label="Pull apart">{{ c.tension }}</td>
-          </tr>{% endfor %}</tbody>
-        </table>
-      </div>
-      <p class="note">The readings are qualitative, based on how each policy is designed and on published evidence. They are a starting point for a scored assessment, not its result.</p>
-    </article>
-
-    <article class="instrument anchor-link" id="crossborder" style="--c: #46507A">
-      <header><h2>Ireland and Northern Ireland</h2></header>
-      <p class="lead-def">Air pollution crosses the border, but the two jurisdictions regulate it under different laws. The same themes, side by side.</p>
-      <div class="table-wrap">
-        <table class="data aq-table aq-xb">
-          <caption class="sr-only">Air quality policy in Ireland and Northern Ireland</caption>
-          <thead><tr><th>Theme</th><th>Ireland</th><th>Northern Ireland</th></tr></thead>
-          <tbody>{% for t, ie, ni in crossborder %}<tr>
-            <td><b>{{ t }}</b></td>
-            <td class="small" data-label="Ireland">{{ ie }}</td>
-            <td class="small" data-label="Northern Ireland">{{ ni }}</td>
-          </tr>{% endfor %}</tbody>
-        </table>
-      </div>
-      <p class="note">Northern Ireland entries are context only. They are not part of the Ireland policy record, and the platform does not yet hold Northern Ireland emissions or air quality data.</p>
-      <details class="more"><summary>Key sources</summary><ol class="refs">{% for r in crossborder_refs %}<li>{{ r.text }} <a href="{{ r.url }}" target="_blank" rel="noopener">Open source</a></li>{% endfor %}</ol></details>
-    </article>
-
-    <article class="instrument anchor-link" id="using" style="--c: var(--atlantic)">
-      <header><h2>Using the platform for air quality and health</h2></header>
-      <p class="lead-def">How to combine this section with the rest of the INPACT platform, and what is planned next.</p>
-      <div class="grid-2">
-        <div>
-          <h3>What you can do now</h3>
-          <ul>
-            <li><b>Find the policies.</b> Use this page for air quality measures and the <a href="{% url 'policies:explorer' %}">Policies</a> table (sector: Buildings or Transport) for related climate policies.</li>
-            <li><b>See exposure and services together.</b> The Spatial Mapping overlays include measured PM2.5 (Google Air View, Dublin) and the locations of HSE health centres and other health facilities.</li>
-            <li><b>Map the sources.</b> In <a href="/#mapping" target="_top">Spatial Mapping</a>, the MapEIre layers show PM2.5, NOx, SOx and other pollutants by sector on a 1 km grid, including residential combustion, for 2015, 2016 and 2019. You can plot them as a time series or compare two years.</li>
-            <li><b>Check the timing.</b> The Trend and Structural Break tools test whether an emission trend changed around a policy year.</li>
-          </ul>
-        </div>
-        <div>
-          <h3>Planned extensions</h3>
-          <ul>
-            <li>Tag every policy in the dataset with the air pollutants it affects and its health co-benefits.</li>
-            <li>Add the EPA's annual air pollutant inventory (PM2.5, NOx, SO₂, NH₃ by sector, from 1990), so trends can be tested for air pollutants.</li>
-            <li>Add measured concentrations from the EPA monitoring network, to link policy timing with air quality and, through partner studies, with health data.</li>
-            <li>Score air quality policies for stringency and coverage, using the same method as the greenhouse-gas dataset.</li>
-            <li>Add Northern Ireland policies and data, so the two jurisdictions can be compared on the same terms.</li>
-            <li>Use language models to extract retrofits, home heating upgrades, roads and industrial sites from planning application records, and map them over time.</li>
-            <li>Work with public health users to decide which health and exposure data the platform should show.</li>
-          </ul>
-        </div>
-      </div>
-    </article>
+    </aside>
   </div>
-</div>
+</section>
+
+<!-- ============================================================ Profiles -->
+<section class="section aq-profiles" id="profiles" aria-labelledby="profiles-h">
+  <div class="section-head"><h2 id="profiles-h">Policy profile</h2><p class="aq-js-only">Showing one policy at a time. Use the list above, or the previous and next buttons, to move between policies.</p></div>
+  {% for p in profiles %}
+  <article class="instrument aq-profile anchor-link" id="{{ p.key }}" data-profile="{{ p.key }}" style="--c: {{ p.color }}">
+    <header class="aq-prof-head">
+      <p class="aq-pv-kicker"><span class="dot-inline" style="background:{{ p.theme_color }}"></span>{{ p.theme_title }}</p>
+      <h2>{{ p.title }}</h2>
+      <p class="aq-meta">
+        <span class="tag"><span class="dot" style="background:{{ p.color }}"></span>{{ p.mech_label }}</span>
+        <span class="tag">{{ p.jurisdiction }}</span>
+        <span class="tag">{{ p.period }}</span>
+      </p>
+      <nav class="aq-jump" aria-label="Sections of this profile">
+        <a href="#{{ p.key }}-what">What it is</a><a href="#{{ p.key }}-why">Why</a><a href="#{{ p.key }}-ie">In Ireland</a><a href="#{{ p.key }}-health">Health</a><a href="#{{ p.key }}-status">Status</a><a href="#{{ p.key }}-ghg">GHG link</a><a href="#{{ p.key }}-src">Sources</a>
+      </nav>
+    </header>
+
+    <div class="aq-prof-body">
+      <div class="aq-prof-main">
+        <section class="aq-block" id="{{ p.key }}-what"><h3><span class="aq-n">1</span>What it is</h3><p class="lead-def">{{ p.definition }}</p></section>
+        <section class="aq-block" id="{{ p.key }}-why"><h3><span class="aq-n">2</span>Why it was introduced</h3><p>{{ p.rationale }}</p></section>
+        <section class="aq-block" id="{{ p.key }}-ie"><h3><span class="aq-n">3</span>In Ireland</h3><p>{{ p.ireland }}</p></section>
+        <section class="aq-block" id="{{ p.key }}-health"><h3><span class="aq-n">4</span>Health relevance and evidence</h3><p>{{ p.health }}</p></section>
+        <section class="aq-block" id="{{ p.key }}-status"><h3><span class="aq-n">5</span>Status</h3><p>{{ p.status }}</p></section>
+        <section class="aq-block measure" id="{{ p.key }}-ghg"><h3><span class="aq-n">6</span>Link to the greenhouse-gas policy record</h3><p>{{ p.inpact }}</p></section>
+        <section class="aq-block" id="{{ p.key }}-src"><h3><span class="aq-n">7</span>Key sources</h3><ol class="refs">{% for r in p.refs %}<li>{{ r.text }} <a href="{{ r.url }}" target="_blank" rel="noopener">Open source</a></li>{% endfor %}</ol></section>
+      </div>
+      <aside class="aq-prof-side">
+        <h3>At a glance</h3>
+        <dl class="kv aq-kv">
+          <dt>Period</dt><dd>{{ p.period }}</dd>
+          <dt>Jurisdiction</dt><dd>{{ p.jurisdiction }}</dd>
+          <dt>Legal basis</dt><dd>{{ p.instrument }}</dd>
+          <dt>Pollutants</dt><dd>{% for x in p.pollutants %}<span class="tag aq-pol">{{ x }}</span> {% endfor %}</dd>
+          <dt>Sectors</dt><dd>{{ p.sectors|join:", " }}</dd>
+        </dl>
+        {% if p.milestones %}<h3>Timeline of this policy</h3>
+        <ol class="aq-mini-tl">{% for e in p.milestones %}<li style="--c: {{ e.color }}"><b>{{ e.year }}</b><span>{{ e.text }}</span></li>{% endfor %}</ol>{% endif %}
+      </aside>
+    </div>
+
+    <footer class="aq-prof-nav">
+      {% if p.prev %}<button type="button" class="btn ghost" data-open="{{ p.prev.key }}">← {{ p.prev.title }}</button>{% else %}<span></span>{% endif %}
+      <button type="button" class="btn ghost aq-back">↑ Back to milestones</button>
+      {% if p.next %}<button type="button" class="btn ghost" data-open="{{ p.next.key }}">{{ p.next.title }} →</button>{% else %}<span></span>{% endif %}
+    </footer>
+  </article>
+  {% endfor %}
+</section>
+
+<!-- ============================================================ Analysis tabs -->
+<section class="section aq-analysis" id="analysis" aria-labelledby="analysis-h">
+  <div class="section-head"><h2 id="analysis-h">Themes and analysis</h2><p>The wider picture: themes, links to climate policy, health policy, coherence between sectors, and Northern Ireland.</p></div>
+  <div class="aq-tabs" role="tablist" aria-label="Analysis">
+    <button type="button" role="tab" class="on" aria-selected="true" data-tab="why">Why air quality</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="themes">Four themes</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="cobenefits">Climate policy links</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="health">Health policy</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="coherence">Policy coherence</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="crossborder">Ireland and Northern Ireland</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="using">Using the platform</button>
+  </div>
+
+  <div class="aq-panel" id="why" data-panel="why" role="tabpanel">
+    <h2 class="aq-panel-h">Why air quality belongs in INPACT</h2>
+    <p class="aq-panel-lead">INPACT asks which policies have reduced emissions and improved climate outcomes. For air quality, the same question links policy to public health.</p>
+    <ol class="pipeline">
+      <li><span class="n">1</span><h3>The same fuels</h3><p>Coal, peat, oil and wood burned in homes emit CO₂ and fine particles (PM2.5). Diesel and petrol engines emit CO₂ and nitrogen dioxide (NO₂).</p></li>
+      <li><span class="n">2</span><h3>The same homes</h3><p>Building regulations, retrofit grants, heat pumps and the carbon tax change how homes are heated. They affect smoke as well as carbon.</p></li>
+      <li><span class="n">3</span><h3>Co-benefits and trade-offs</h3><p>Most climate policies also clean the air, but not all: wood stoves and the past shift to diesel cars show that the two goals can pull apart.</p></li>
+      <li><span class="n">4</span><h3>Health outcomes</h3><p>Poor air quality is linked to about 1,700 premature deaths a year in Ireland (EPA, 2025). Policy timing is the starting point for health studies.</p></li>
+    </ol>
+    <aside class="callout" role="note" aria-label="Scope of this section">
+      <p class="callout-title">Scope</p>
+      <p><b>This is a curated reference record, kept separate from the scored greenhouse-gas dataset.</b> The policies below have no intensity scores and are not rows of the 2000–2023 panel. Years are legal commencement or adoption dates from the Irish Statute Book, EUR-Lex, gov.ie and the EPA.</p>
+    </aside>
+  </div>
+
+  <div class="aq-panel" id="themes" data-panel="themes" role="tabpanel">
+    <h2 class="aq-panel-h">Four policy themes</h2>
+    <p class="aq-panel-lead">The main sources of harmful air pollution in Ireland, the policies that address each one, and a short reading of how strong that response is.</p>
+    <div class="aq-themes">
+      {% for t in themes %}<article class="aq-theme" id="{{ t.key }}" style="--c: {{ t.color }}">
+        <h3>{{ t.title }}</h3>
+        <p class="aq-theme-pol"><b>Pollutants:</b> {{ t.pollutants }}</p>
+        <p>{{ t.source }}</p>
+        <ul class="aq-theme-links">{% for k, lab in t.policies %}<li><a href="#{{ k }}" data-ref="{{ k }}">{{ lab }}</a></li>{% endfor %}</ul>
+        <p class="aq-theme-reading">{{ t.reading }}</p>
+      </article>{% endfor %}
+    </div>
+  </div>
+
+  <div class="aq-panel" id="cobenefits" data-panel="cobenefits" role="tabpanel">
+    <h2 class="aq-panel-h">Greenhouse-gas policies with air-quality effects</h2>
+    <p class="aq-panel-lead">Policies already in this dataset that change how much fuel is burned in homes, vehicles and power stations, and so affect air quality as well as emissions.</p>
+    <div class="table-wrap">
+      <table class="data aq-table">
+        <caption class="sr-only">Greenhouse-gas policies and their expected air-quality effect</caption>
+        <thead><tr><th>Policy</th><th>Sector</th><th>Effect on air quality</th><th>Pollutants</th><th>Why</th></tr></thead>
+        <tbody>{% for c in cobenefits %}<tr>
+          <td><a class="pname" href="{% url 'policies:detail' c.s.slug %}"><span class="dot-inline" style="background:{{ c.mech_color }}"></span>{% if c.s.layer == "residual" %}Other measures in {{ c.s.sector|lower }} (residual bundle){% else %}{{ c.s.policy_name }}{% endif %}</a><span class="small muted"> from {{ c.s.start_year }}</span></td>
+          <td data-label="Sector">{{ c.s.sector }}</td>
+          <td data-label="Effect"><span class="tag" style="color:{{ c.effect_color }};border-color:{{ c.effect_color }}">{{ c.effect }}</span></td>
+          <td class="small" data-label="Pollutants">{{ c.pollutants }}</td>
+          <td class="small" data-label="Why">{{ c.note }}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <p class="note">The effect column is a qualitative reading of how each instrument works, drawn from its design and published evidence. It is not an estimate from this dataset. Policy dot colours show the instrument type, as elsewhere in the Policy Timeline.</p>
+  </div>
+
+  <div class="aq-panel" id="health" data-panel="health" role="tabpanel">
+    <h2 class="aq-panel-h">Air quality in health policy</h2>
+    <p class="aq-panel-lead">Environmental policy increasingly cites health. This part asks the reverse question: how far do health policies cover air quality, and do they reach the people most at risk?</p>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>Conditions linked to air pollution</h3>
+        <dl class="kv aq-kv aq-kv-wide">{% for n, t in health_conditions %}<dt>{{ n }}</dt><dd>{{ t }}</dd>{% endfor %}</dl>
+      </div>
+      <div class="panel">
+        <h3>Groups most at risk</h3>
+        <dl class="kv aq-kv aq-kv-wide">{% for n, t in health_groups %}<dt>{{ n }}</dt><dd>{{ t }}</dd>{% endfor %}</dl>
+      </div>
+    </div>
+    <h3 class="aq-sub">How health-side policies cover air quality</h3>
+    <div class="table-wrap">
+      <table class="data aq-table">
+        <caption class="sr-only">Health-side policies and how they cover air quality</caption>
+        <thead><tr><th>Policy</th><th>Lead</th><th>Air quality coverage</th><th>What it does</th></tr></thead>
+        <tbody>{% for h in health_policies %}<tr>
+          <td><b>{{ h.name }}</b><span class="small muted"> {{ h.period }}</span></td>
+          <td class="small" data-label="Lead">{{ h.lead }}</td>
+          <td data-label="Coverage"><span class="tag" style="color:{{ h.color }};border-color:{{ h.color }}">{{ h.coverage }}</span></td>
+          <td class="small" data-label="What it does">{{ h.text }}{% for r in h.refs %} <a href="{{ r.url }}" target="_blank" rel="noopener" title="{{ r.text }}">Source</a>{% endfor %}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    {% if health_milestones %}<p class="note">Milestones: {% for e in health_milestones %}<b>{{ e.year }}</b> {{ e.text }}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>{% endif %}
+    <div class="measure" style="--c:#C0567A"><h3>Why this matters for INPACT</h3><p>Linking policies to health outcomes needs both sides: the environmental rules that change exposure, and the health policies that decide who is protected. Coverage is rated as direct (air quality is an explicit aim), partial (named as one of several risks), indirect (only through general goals) or to be reviewed.</p></div>
+    <details class="more"><summary>Key sources</summary><ol class="refs">{% for r in health_refs %}<li>{{ r.text }} <a href="{{ r.url }}" target="_blank" rel="noopener">Open source</a></li>{% endfor %}</ol></details>
+  </div>
+
+  <div class="aq-panel" id="coherence" data-panel="coherence" role="tabpanel">
+    <h2 class="aq-panel-h">Policy coherence by sector</h2>
+    <p class="aq-panel-lead">Where climate, air quality and health policies push in the same direction, and where one sector acts while another does not.</p>
+    <div class="table-wrap">
+      <table class="data aq-table aq-coh">
+        <caption class="sr-only">Policy coherence between climate, air quality and health by sector</caption>
+        <thead><tr><th>Sector</th><th>Reading</th><th>Where policies align</th><th>Where they pull apart</th></tr></thead>
+        <tbody>{% for c in coherence %}<tr>
+          <td><b>{{ c.sector }}</b><span class="aq-coh-links">{% for k, lab in c.links %}<a href="#{{ k }}" data-ref="{{ k }}">{{ lab }}</a>{% endfor %}</span></td>
+          <td data-label="Reading"><span class="tag" style="color:{{ c.color }};border-color:{{ c.color }}">{{ c.rating }}</span></td>
+          <td class="small" data-label="Align">{{ c.aligned }}</td>
+          <td class="small" data-label="Pull apart">{{ c.tension }}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <p class="note">The readings are qualitative, based on how each policy is designed and on published evidence. They are a starting point for a scored assessment, not its result.</p>
+  </div>
+
+  <div class="aq-panel" id="crossborder" data-panel="crossborder" role="tabpanel">
+    <h2 class="aq-panel-h">Ireland and Northern Ireland</h2>
+    <p class="aq-panel-lead">Air pollution crosses the border, but the two jurisdictions regulate it under different laws. The same themes, side by side.</p>
+    <div class="table-wrap">
+      <table class="data aq-table aq-xb">
+        <caption class="sr-only">Air quality policy in Ireland and Northern Ireland</caption>
+        <thead><tr><th>Theme</th><th>Ireland</th><th>Northern Ireland</th></tr></thead>
+        <tbody>{% for t, ie, ni in crossborder %}<tr>
+          <td><b>{{ t }}</b></td>
+          <td class="small" data-label="Ireland">{{ ie }}</td>
+          <td class="small" data-label="Northern Ireland">{{ ni }}</td>
+        </tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <p class="note">Northern Ireland entries are context only. They are not part of the Ireland policy record, and the platform does not yet hold Northern Ireland emissions or air quality data.</p>
+    <details class="more"><summary>Key sources</summary><ol class="refs">{% for r in crossborder_refs %}<li>{{ r.text }} <a href="{{ r.url }}" target="_blank" rel="noopener">Open source</a></li>{% endfor %}</ol></details>
+  </div>
+
+  <div class="aq-panel" id="using" data-panel="using" role="tabpanel">
+    <h2 class="aq-panel-h">Using the platform for air quality and health</h2>
+    <p class="aq-panel-lead">How to combine this section with the rest of the INPACT platform, and what is planned next.</p>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>What you can do now</h3>
+        <ul>
+          <li><b>Find the policies.</b> Use this page for air quality measures and the <a href="{% url 'policies:explorer' %}">Policies</a> table (sector: Buildings or Transport) for related climate policies.</li>
+          <li><b>See exposure and services together.</b> The Spatial Mapping overlays include measured PM2.5 (Google Air View, Dublin) and the locations of HSE health centres and other health facilities.</li>
+          <li><b>Map the sources.</b> In <a href="/#mapping" target="_top">Spatial Mapping</a>, the MapEIre layers show PM2.5, NOx, SOx and other pollutants by sector on a 1 km grid, including residential combustion, for 2015, 2016 and 2019. You can plot them as a time series or compare two years.</li>
+          <li><b>Check the timing.</b> The Trend and Structural Break tools test whether an emission trend changed around a policy year.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Planned extensions</h3>
+        <ul>
+          <li>Tag every policy in the dataset with the air pollutants it affects and its health co-benefits.</li>
+          <li>Add the EPA's annual air pollutant inventory (PM2.5, NOx, SO₂, NH₃ by sector, from 1990), so trends can be tested for air pollutants.</li>
+          <li>Add measured concentrations from the EPA monitoring network, to link policy timing with air quality and, through partner studies, with health data.</li>
+          <li>Score air quality policies for stringency and coverage, using the same method as the greenhouse-gas dataset.</li>
+          <li>Add Northern Ireland policies and data, so the two jurisdictions can be compared on the same terms.</li>
+          <li>Use language models to extract retrofits, home heating upgrades, roads and industrial sites from planning application records, and map them over time.</li>
+          <li>Work with public health users to decide which health and exposure data the platform should show.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
 
 <section class="section">
   <div class="caveats">
@@ -219,3 +307,5 @@
   </div>
 </section>
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'policies/js/air_quality.js' %}?v=20261215a"></script>{% endblock %}
