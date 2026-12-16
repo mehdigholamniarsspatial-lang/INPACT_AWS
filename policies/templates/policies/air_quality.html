@@ -41,10 +41,10 @@
         <p class="aq-hint"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 1.5v8.2l-1.6-1.6a1.2 1.2 0 0 0-1.7 1.7l3.6 3.7h6.4l1.3-5.2a1 1 0 0 0-.8-1.2L8.5 6.4V1.5a1.5 1.5 0 0 0-3 0Z" fill="currentColor"/></svg><span><b>Hover over a milestone</b> to see its summary on the right; <b>click it</b> to open the complete description below.</span></p>
         <p class="aq-legend">{% for k, c, lab in mech_legend %}<span><span class="dot-inline" style="background:{{ c }}"></span>{{ lab }}</span>{% endfor %}</p>
         <ol class="aq-tl">
-          {% for e in milestones %}<li style="--c: {{ e.color }}" class="aq-item{% if e.year > 2025 %} future{% endif %}" data-ref="{{ e.ref }}" data-theme="{{ e.theme }}" data-ms="{{ e.i }}" data-search="{{ e.year }} {{ e.text|lower }} {{ e.ref_title|lower }}">
+          {% for e in milestones %}<li style="--c: {{ e.color }}" class="aq-item{% if e.future %} future{% endif %}" data-ref="{{ e.ref }}" data-theme="{{ e.theme }}" data-ms="{{ e.i }}" data-search="{{ e.year }} {{ e.text|lower }} {{ e.ref_title|lower }}">
             <a class="aq-year" href="#{{ e.ref }}" data-ref="{{ e.ref }}" data-ms="{{ e.i }}" tabindex="-1" aria-hidden="true">{{ e.year }}</a>
             <span class="aq-dot" aria-hidden="true"></span>
-            <a class="aq-text" href="#{{ e.ref }}" data-ref="{{ e.ref }}" data-ms="{{ e.i }}">{{ e.text }}<small>{{ e.jur }} · {{ e.mech_label }}{% if e.year > 2025 %} · target or deadline{% endif %}</small><span class="aq-cue" aria-hidden="true">Click for full details <span>↓</span></span></a>
+            <a class="aq-text" href="#{{ e.ref }}" data-ref="{{ e.ref }}" data-ms="{{ e.i }}">{{ e.text }}<small>{{ e.jur }} · {{ e.mech_label }}{% if e.future %} · target or deadline{% endif %}</small><span class="aq-cue" aria-hidden="true">Click for full details <span>↓</span></span></a>
           </li>{% endfor %}
         </ol>
       </div>
@@ -199,7 +199,7 @@
       <li><span class="n">1</span><h3>The same fuels</h3><p>Coal, peat, oil and wood burned in homes emit CO₂ and fine particles (PM2.5). Diesel and petrol engines emit CO₂ and nitrogen dioxide (NO₂).</p></li>
       <li><span class="n">2</span><h3>The same homes</h3><p>Building regulations, retrofit grants, heat pumps and the carbon tax change how homes are heated. They affect smoke as well as carbon.</p></li>
       <li><span class="n">3</span><h3>Co-benefits and trade-offs</h3><p>Most climate policies also clean the air, but not all: wood stoves and the past shift to diesel cars show that the two goals can pull apart.</p></li>
-      <li><span class="n">4</span><h3>Health outcomes</h3><p>Poor air quality is linked to about 1,700 premature deaths a year in Ireland (EPA, 2025). Policy timing is the starting point for health studies.</p></li>
+      <li><span class="n">4</span><h3>Health outcomes</h3><p>Poor air quality is linked to about 1,500 premature deaths a year in Ireland (EPA, 2026). Policy timing is the starting point for health studies.</p></li>
     </ol>
   </div>
 
