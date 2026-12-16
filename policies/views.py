@@ -1,4 +1,5 @@
 import csv
+import datetime
 
 import pandas as pd
 from django.conf import settings
@@ -80,12 +81,14 @@ def air_quality_view(request):
                          "pv_ireland": more[0], "pv_health": more[1]})
     by_key = {p["key"]: p for p in profiles}
     milestones = []
+    this_year = datetime.date.today().year
     for i, (y, t, j, k, r) in enumerate(air_quality.MILESTONES):
         th = theme_of.get(r, "theme-other")
         milestones.append({"i": i, "year": y, "text": t, "jur": j, "color": mech[k][0], "mech_label": mech[k][1],
                            "ref": r, "ref_title": by_key[r]["title"] if r in by_key else {
                                "health": "Air quality in health policy", "cobenefits": "GHG policies with air-quality effects"}.get(r, r),
-                           "theme": th, "theme_color": theme_info[th][1]})
+                           "theme": th, "theme_color": theme_info[th][1],
+                           "future": y > this_year or (y == this_year and t in air_quality.TARGET_MILESTONES)})
     for p in profiles:
         p["milestones"] = [e for e in milestones if e["ref"] == p["key"]]
     for i, p in enumerate(profiles):
@@ -114,7 +117,7 @@ def air_quality_view(request):
                 "cobenefits": cobenefits, "caveats": air_quality.CAVEATS,
                 "themes": air_quality.THEMES, "health_conditions": air_quality.HEALTH_CONDITIONS,
                 "health_groups": air_quality.HEALTH_GROUPS, "health_policies": health_policies,
-                "health_refs": air_quality._refs("WHO2021", "EPAAQ2024", "EEAIE2025"),
+                "health_refs": air_quality._refs("WHO2021", "EPAAQ2025", "EEAIE2025"),
                 "coherence": coherence, "crossborder": air_quality.CROSSBORDER,
                 "crossborder_refs": air_quality.CROSSBORDER_REFS,
                 "groups": groups, "theme_filters": theme_filters,
