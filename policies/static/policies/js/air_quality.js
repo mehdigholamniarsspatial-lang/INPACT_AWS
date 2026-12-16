@@ -50,25 +50,86 @@
     return true;
   }
 
-  /* ---------- line the summary card up with the selected row ----------
-     The card sits beside the milestone (or policy) it describes, so it moves with the
-     list as the page scrolls. It is kept inside the list's height. One-column layouts
-     (narrow screens) keep the card in the normal flow above the list. */
+  /* ---------- keep the summary card in view, linked to the selected row ----------
+     In two-column layouts the card stays centred in the visible part of the right
+     column (kept inside the list's height), and a connector line runs from the
+     selected milestone or policy to the card. One-column layouts (narrow screens)
+     keep the card in the normal flow above the list, with no connector. */
   const aside = $(".aq-preview", root);
   const listWrap = $(".aq-list-wrap", root);
+  const split = aside && aside.parentElement;
+  const SVGNS = "http://www.w3.org/2000/svg";
+  let link = null;
+  if (split) {
+    link = document.createElementNS(SVGNS, "svg");
+    link.setAttribute("class", "aq-link");
+    link.setAttribute("aria-hidden", "true");
+    link.innerHTML = '<path class="aq-link-line"/><circle class="aq-link-dot" r="4.5"/><path class="aq-link-head"/>';
+    split.appendChild(link);
+  }
+  /* The part of this page's viewport the reader can actually see. When the page is
+     shown in the dashboard's frame, the dashboard itself may scroll the frame partly
+     out of view, so clip to the parent window too (same origin only). */
+  function visibleBand() {
+    let top = 0, bottom = window.innerHeight;
+    try {
+      const fe = window.frameElement;
+      if (fe) {
+        const r = fe.getBoundingClientRect();
+        top = Math.max(top, -r.top);
+        bottom = Math.min(bottom, window.parent.innerHeight - r.top);
+      }
+    } catch (e) { /* cross-origin parent: use this window only */ }
+    return { top, bottom: Math.max(top + 120, bottom) };
+  }
+  function hideLink() { if (link) link.classList.remove("on"); }
   function alignPreview() {
     if (!aside || !listWrap) return;
     const twoCols = getComputedStyle(aside).position === "relative";
     const li = $$(".aq-list:not([hidden]) .aq-item.sel:not([hidden])", root)[0];
     const card = previews.get(current);
-    if (!twoCols || !li || !card) { aside.style.removeProperty("--aq-pv-y"); return; }
+    if (!twoCols || !card || card.hidden) { aside.style.removeProperty("--aq-pv-y"); hideLink(); return; }
     const base = aside.getBoundingClientRect().top;
-    const row = li.getBoundingClientRect();
-    const max = Math.max(0, listWrap.getBoundingClientRect().bottom - base - card.offsetHeight);
-    const y = Math.min(max, Math.max(0, row.top - base - 14));
-    aside.style.setProperty("--aq-pv-y", Math.round(y) + "px");
+    const wrap = listWrap.getBoundingClientRect();
+    const h = card.offsetHeight;
+    const band = visibleBand();
+    /* centre the card in the visible band; if it is taller than the band, show its top */
+    let target = h <= band.bottom - band.top - 16 ? (band.top + band.bottom) / 2 - h / 2 : band.top + 8;
+    const max = Math.max(0, wrap.bottom - base - h);
+    const y = Math.round(Math.min(max, Math.max(0, target - base)));
+    aside.style.setProperty("--aq-pv-y", y + "px");
+    drawLink(li, card, base + y, h);
   }
-  window.addEventListener("resize", () => alignPreview());
+  function drawLink(li, card, cardTop, cardH) {
+    if (!link || !li) { hideLink(); return; }
+    const band = visibleBand();
+    const row = li.getBoundingClientRect();
+    const rowY = row.top + Math.min(row.height / 2, 22);
+    if (rowY < band.top + 4 || rowY > band.bottom - 4) { hideLink(); return; }
+    const box = split.getBoundingClientRect();
+    const x1 = row.right - box.left + 2;
+    const x2 = aside.getBoundingClientRect().left - box.left - 1;
+    if (x2 - x1 < 6) { hideLink(); return; }
+    const y1 = rowY - box.top;
+    /* meet the card at the row's height when possible, else at the nearest point on its edge */
+    const y2 = Math.min(cardTop + cardH - 28, Math.max(cardTop + 28, rowY)) - box.top;
+    const mx = (x1 + x2) / 2;
+    $(".aq-link-line", link).setAttribute("d", `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2 - 7},${y2}`);
+    $(".aq-link-dot", link).setAttribute("cx", x1); $(".aq-link-dot", link).setAttribute("cy", y1);
+    $(".aq-link-head", link).setAttribute("d", `M${x2 - 9},${y2 - 6} L${x2},${y2} L${x2 - 9},${y2 + 6} Z`);
+    link.style.setProperty("--c", getComputedStyle(li).getPropertyValue("--c").trim() || getComputedStyle(card).getPropertyValue("--c").trim() || "");
+    link.classList.add("on");
+  }
+  /* A few layout reads per scroll event; cheap enough to run directly */
+  const scheduleAlign = () => alignPreview();
+  window.addEventListener("resize", scheduleAlign);
+  window.addEventListener("scroll", scheduleAlign, { passive: true });
+  try {
+    if (window.frameElement) {
+      window.parent.addEventListener("scroll", scheduleAlign, { passive: true });
+      window.parent.addEventListener("resize", scheduleAlign);
+    }
+  } catch (e) { /* cross-origin parent */ }
 
   /* ---------- full profile: show one at a time ---------- */
   function openProfile(ref, scroll = true, ms = null) {

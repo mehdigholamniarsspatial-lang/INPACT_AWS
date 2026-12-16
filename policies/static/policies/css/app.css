@@ -493,7 +493,15 @@ html.embedded main#main { padding-top: 22px; }
 .aq-group li.sel .aq-pol-link { background: var(--atlantic-soft); color: var(--atlantic); box-shadow: inset 3px 0 0 var(--atlantic); }
 .aq-split { align-items: stretch; }
 .aq-preview { position: relative; }
-.aq-preview > .aq-pv { transform: translateY(var(--aq-pv-y, 0px)); transition: transform .22s ease; }
+.aq-preview > .aq-pv { transform: translateY(var(--aq-pv-y, 0px)); transition: transform .18s ease; }
+.aq-js .aq-preview > .aq-pv[data-pv]:not([data-pv="none"]) { border-left: 4px solid var(--c, var(--atlantic)); }
+/* Connector from the selected milestone or policy to its summary card */
+.aq-split { position: relative; }
+.aq-link { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; opacity: 0; transition: opacity .15s ease; color: var(--c, var(--atlantic)); }
+.aq-link.on { opacity: 1; }
+.aq-link-line { fill: none; stroke: currentColor; stroke-width: 2; stroke-dasharray: 5 4; }
+.aq-link-dot { fill: currentColor; stroke: var(--surface, #fff); stroke-width: 2; }
+.aq-link-head { fill: currentColor; }
 .aq-pv h3 { margin-bottom: 4px; }
 .aq-pv-theme { display: flex; align-items: center; gap: 4px; margin: 0 0 4px; }
 .aq-pv-ms { background: var(--surface-2); border-left: 3px solid var(--c, var(--atlantic)); padding: 6px 10px; margin: 8px 0; }
@@ -528,7 +536,9 @@ html.embedded main#main { padding-top: 22px; }
 @media (max-width: 1000px) {
   .aq-preview { position: static; }
   .aq-preview > .aq-pv { transform: none; }
+  .aq-link { display: none; }
 }
+@media (prefers-reduced-motion: reduce) { .aq-link { transition: none; } }
 @media (max-width: 640px) { .aq-panel { padding: 14px; } .aq-filter-panel input[type="search"] { min-width: 0; width: 100%; } }
 @media (max-width: 640px) { .aq-themes { grid-template-columns: 1fr; } .aq-kv-wide { grid-template-columns: 1fr; } .aq-coh td:nth-child(2) { white-space: normal; } }
 @media (max-width: 620px) {
