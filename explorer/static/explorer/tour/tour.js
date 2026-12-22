@@ -1498,7 +1498,7 @@
   const EX = sel => document.querySelector("#tab-explorer " + sel);
   const exPanel = label => `#tab-explorer section.panel[aria-label="${label}"]`;
   const exHead = label => exPanel(label) + " > .panel-head";
-  const exBlock = i => () => document.querySelectorAll("#tab-explorer aside.sidebar .filter-block")[i];
+  const exFilters = () => ["ccSource", "ccGas", "sectorExplorerControls"].map(id => document.getElementById(id)).filter(e => e && e.offsetParent);
   const polCb = v => EX(`.policy-cat-cb[value="${v}"]`);
   const checked = id => { const e = document.getElementById(id); return !!e && e.checked; };
   const valIs = (id, v) => { const e = document.getElementById(id); return !!e && e.value === v; };
@@ -1586,8 +1586,8 @@
                <p>This tour takes you through the main page, the <b>Explorer Dashboard</b>, one panel at a time:</p>
                <ul class="gt-outline">
                  <li><i class="bi bi-check2-circle"></i>The header</li>
-                 <li><i class="bi bi-check2-circle"></i>Panel 1A: filters for the emissions chart</li>
-                 <li><i class="bi bi-check2-circle"></i>Panels 1B and 2: emissions over time and on the map</li>
+                 <li><i class="bi bi-check2-circle"></i>Panel 1: emissions over time, its filters and the policies</li>
+                 <li><i class="bi bi-check2-circle"></i>Panel 2: emissions on the map</li>
                  <li><i class="bi bi-check2-circle"></i>Panels 3A and 3B: the policies and the roadmap to 2050</li>
                  <li><i class="bi bi-check2-circle"></i>Panels 4, 5 and 6: feedback, the research team and the data</li>
                  <li><i class="bi bi-check2-circle"></i>The User Guide, for more detail on every section</li>
@@ -1606,33 +1606,33 @@
         prepare: exTop
       },
       {
-        id: "view", phase: "Panel 1A · Filters", where: "page", tab: "explorer",
-        title: "Panel 1A · Choose the emission series",
-        summary: "Inventory Dataset shows national totals by gas; Sector Explorer narrows the chart to one gas and one sector. Choose Sector Explorer, CO₂ and Energy Industries.",
-        text: `<p><b>Filters &amp; Selections</b> drive the emissions chart of panel 1B. <b>Time-Series View</b> sets what it shows:</p>
-               <ul><li><b>Inventory Dataset</b>: Ireland&rsquo;s national total for each gas.</li>
-                   <li><b>Sector Explorer</b>: one gas for one sector or subsector, to see where emissions come from.</li></ul>
-               <p>Select <b>Sector Explorer</b>, then <b>CO&#8322;</b> and the main sector <b>Energy Industries</b>.</p>`,
-        target: exBlock(0), place: "right",
-        prepare: async () => { const b = exBlock(0)(); if (b) b.scrollIntoView({ block: "center", behavior: "smooth" }); await sleep(300); },
-        task: "Select Sector Explorer, then CO₂ and Energy Industries.",
+        id: "view", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
+        title: "Panel 1 · Choose the emission series",
+        summary: "National inventory shows national totals by gas; By sector narrows the graph to one gas and one sector. Choose By sector, CO₂ and Energy Industries.",
+        text: `<p>The rows above the graph set what it shows. <b>Data</b> chooses the series:</p>
+               <ul><li><b>National inventory</b>: Ireland&rsquo;s national total for each gas.</li>
+                   <li><b>By sector</b>: one gas for one sector or subsector, to see where emissions come from.</li></ul>
+               <p>Select <b>By sector</b>, then the main sector <b>Energy Industries</b> and <b>CO&#8322;</b>.</p>`,
+        target: exFilters, place: "bottom",
+        prepare: async () => { const b = document.getElementById("tsFilters"); if (b) b.scrollIntoView({ block: "center", behavior: "smooth" }); await sleep(300); },
+        task: "Select By sector, then Energy Industries and CO₂.",
         done: () => checked("modeSector") && valIs("secGas", "CO₂") && valIs("secMain", "Energy Industries"),
         auto: async () => { await radio("modeSector"); await pSelect("#secGas", "CO₂"); await pSelect("#secMain", "Energy Industries"); }
       },
       {
-        id: "indicator", phase: "Panel 1A · Filters", where: "page", tab: "explorer",
-        title: "Panel 1A · Choose a gas for the national total",
-        summary: "Back in Inventory Dataset, the Indicator Selector picks the gas: the total of all greenhouse gases, or one gas or group. Choose CH₄.",
-        text: `<p>Go back to <b>Inventory Dataset</b>. The <b>Indicator Selector</b> then picks the gas of the national series: <b>Total GHG</b>, a single gas (CO&#8322;, CH&#8324;, N&#8322;O) or the fluorinated gases.</p>
+        id: "indicator", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
+        title: "Panel 1 · Choose a gas for the national total",
+        summary: "Back in National inventory, the Gas row picks the series: the total of all greenhouse gases, or one gas or group. Choose CH₄.",
+        text: `<p>Go back to <b>National inventory</b>. The <b>Gas</b> row then picks the gas of the national series: <b>Total GHG</b>, a single gas (CO&#8322;, CH&#8324;, N&#8322;O) or the fluorinated gases.</p>
                <p>Choose <b>CH&#8324;</b>, methane: the chart redraws for the new gas.</p>`,
-        target: c => [exBlock(0)(), exBlock(1)()], place: "right",
-        task: "Select Inventory Dataset, then CH₄.",
+        target: exFilters, place: "bottom",
+        task: "Select National inventory, then CH₄.",
         done: () => checked("modeInventory") && checked("indCH4"),
         auto: async () => { await radio("modeInventory"); await radio("indCH4"); }
       },
       {
-        id: "years", phase: "Panel 1B · Emissions over time", where: "page", tab: "explorer",
-        title: "Panel 1B · Set the years",
+        id: "years", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
+        title: "Panel 1 · Set the years",
         summary: "Click two years on the graph, or drag across it, to zoom to that period, here 2009 to 2020. The lists above the graph do the same.",
         text: `<p>To zoom, <b>click two years on the graph</b>, or drag across it. The buttons and year lists above the graph do the same, and <b>Show all years</b> brings back the full record from 1990.</p>
                <p>Show <b>2009 to 2020</b>: the period of the EU&rsquo;s first binding national targets, set in 2009 for 2020.</p>`,
@@ -1643,21 +1643,21 @@
         auto: () => setYears(2009, 2020)
       },
       {
-        id: "policies", phase: "Panel 1B · Emissions over time", where: "page", tab: "explorer",
-        title: "Panel 1B · Show policies by level",
-        summary: "Policies places a marker for each policy above the graph, in International, EU and National rows. Switch off International and EU to keep national policies only.",
-        text: `<p>Each policy has a marker above the graph, in the row of its level: <b>International</b>, <b>EU</b> or <b>National</b>. A number on a marker means several policies. Click a marker, or a policy in its list, to open the policy in the Policy Intelligence Panel (3A).</p>
+        id: "policies", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
+        title: "Panel 1 · Show policies by level",
+        summary: "Each policy is a dot above the graph, in International, EU and National rows; click a dot to show or hide its line. Switch off International and EU to keep national policies only.",
+        text: `<p>Each policy has a dot above the graph, in the row of its level: <b>International</b>, <b>EU</b> or <b>National</b>. A number means several policies. <b>Click a dot</b> to show or hide its line; the <b>Lines</b> row sets its colour and its name. <b>Hover over a dot</b> and click a name to open the policy in the Policy Intelligence Panel (3A).</p>
                <p>Switch off <b>International</b> and <b>EU</b> to keep only Ireland&rsquo;s own policies. The matching nodes of the roadmap (panel 3B) fade too.</p>`,
-        target: "#ccPolicies", place: "bottom",
+        target: () => ["ccPolicies", "ccLines", "polLanes"].map(id => document.getElementById(id)), place: "bottom",
         task: "Switch off International and EU.",
         done: () => { const a = polCb("intl"), b = polCb("eu"), n = polCb("natl"); return !!a && !a.checked && !b.checked && n.checked; },
         auto: async () => { await setPol("intl", false); await setPol("eu", false); await setPol("natl", true); }
       },
       {
-        id: "chart", phase: "Panel 1B · Emissions over time", where: "page", tab: "explorer",
-        title: "Panel 1B · Emissions over time",
+        id: "chart", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
+        title: "Panel 1 · Emissions over time",
         summary: "The national series with its policy markers and three headline figures; the title bar opens Trend Analysis.",
-        text: `<p>Panel 1B plots the series you chose, with the policy markers above it. Hover over the graph to read a year.</p>
+        text: `<p>Panel 1 plots the series you chose, with the policy dots above it. Hover over the graph to read a year.</p>
                <p>The three figures below follow the years shown: the <b>change</b>, the <b>average per year</b> and the <b>highest year</b>. They do not measure the effect of any policy.</p>
                <p>For a deeper analysis, press <b>Open Trend Analysis</b> in the panel&rsquo;s title bar.</p>`,
         target: exPanel("Emissions analysis"), place: "right",
@@ -1666,14 +1666,14 @@
         auto: async () => { await openHead("Emissions analysis"); await ensureTrend(); }
       },
       {
-        id: "trend", phase: "Panel 1B · Emissions over time", where: "page", tab: "trend",
+        id: "trend", phase: "Panel 1 · Emissions over time", where: "page", tab: "trend",
         title: "Trend Analysis at a glance",
         summary: "Trend Analysis fits trends to one gas and sector, finds the years where they break, and overlays the policies in force.",
         text: `<p><b>Trend Analysis</b> takes one gas and one sector at a time. It fits statistical trends, finds the <b>breakpoints</b> where the trend changed, and draws the policies in force beside them, with full statistics and exports.</p>
                <p>It has its own guided tour, which you can take after this one.</p>`,
         target: ".trend-shell", place: "left"
       },
-      homeStep("home1", "Panel 1B · Emissions over time",
+      homeStep("home1", "Panel 1 · Emissions over time",
         `<p>Once a section is open, the menu sits on the <b>left side</b> of the page. <b>Explorer Dashboard</b>, at its top, always brings you back to the main page.</p>`),
       {
         id: "map", phase: "Panel 2 · Emissions on the map", where: "page", tab: "explorer",
@@ -1956,7 +1956,7 @@
         text: `<p><b>Trend Analysis</b> fits statistical trends to Ireland&rsquo;s national greenhouse gas inventory, one gas and one sector at a time. Every calculation runs in your browser, so the chart, the headline figures and the statistics update as soon as you change anything.</p>`,
         target: menuItem("trend"), place: menuSide,
         prepare: menuPrep,
-        task: "Click the title of panel 1B, Time-Series Emissions Analysis (or Trend Analysis in the menu).",
+        task: "Click the title of panel 1, Time-Series Emissions Analysis (or Trend Analysis in the menu).",
         done: () => tabActive("trend"),
         auto: ensureTrend
       },

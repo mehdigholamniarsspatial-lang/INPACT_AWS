@@ -72,7 +72,7 @@
   --shadow-md:0 4px 14px rgba(22,50,79,.10);
   --shadow-lg:0 10px 30px rgba(22,50,79,.14);
   --radius:14px;
-  --header-h:132px;  /* height of the sticky header; sidebar & tab-nav offset by this */
+  --header-h:132px;  /* height of the sticky header; the tab-nav is offset by this */
 }
 
 *{box-sizing:border-box}
@@ -226,28 +226,7 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
 
 /* ============ LAYOUT ============ */
 .app-shell{display:flex;align-items:flex-start;gap:0}
-.sidebar{
-  width:272px;flex:0 0 272px;
-  background:#fff;
-  border-right:1px solid var(--grey-border);
-  min-height:calc(100vh - var(--header-h));
-  padding:1rem .9rem 2rem;
-  position:sticky;top:calc(var(--header-h) + var(--tabnav-h, 0px));
-  max-height:calc(100vh - var(--header-h) - var(--tabnav-h, 0px));
-  overflow-y:auto;
-}
 .main-area{flex:1;min-width:0;padding:1.1rem 1.2rem 2rem}
-/* Explorer, wide screens (9 Dec 2026): panel 1A sits beside the first row only (1B and 2); section 3 and
-   everything after it use the full page width, so no empty white column runs down the left side */
-@media (min-width:1200px){
-  html:not(.map-standalone) #tab-explorer .app-shell{display:grid;grid-template-columns:272px minmax(0,1fr);align-items:start}
-  html:not(.map-standalone) #tab-explorer .main-area{display:contents}
-  html:not(.map-standalone) #tab-explorer .sidebar{grid-column:1;grid-row:1;align-self:stretch;position:static;min-height:0;max-height:none;overflow:visible}
-  html:not(.map-standalone) #tab-explorer .main-area>.map-row{grid-column:2;grid-row:1;margin:1.1rem .7rem 0}
-  html:not(.map-standalone) #tab-explorer .main-area>.row:not(.map-row){grid-column:1/-1;margin:1rem .7rem 0}
-  html:not(.map-standalone) #tab-explorer .main-area>section{grid-column:1/-1;margin:1rem 1.2rem 2rem}
-}
-
 /* ============ PANELS / CARDS ============ */
 .panel{
   background:rgba(255,255,255,.82);
@@ -311,37 +290,47 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
 .rt-partners i{color:var(--teal);font-size:1rem;margin-top:.05rem}
 .rt-partners strong{color:var(--navy);font-weight:600}
 
-/* ============ SIDEBAR FILTERS ============ */
-.filter-block{margin-bottom:.65rem;border:1px solid var(--grey-border);border-radius:12px;overflow:hidden;background:var(--grey-panel)}
-.filter-toggle{
-  width:100%;border:0;background:transparent;
-  display:flex;align-items:center;justify-content:space-between;
-  padding:.65rem .8rem;font-size:.74rem;font-weight:800;
-  letter-spacing:.7px;text-transform:uppercase;color:var(--navy);
-  cursor:pointer;
-}
-.filter-toggle .bi-chevron-down{transition:transform .25s}
-.filter-toggle[aria-expanded="false"] .bi-chevron-down{transform:rotate(-90deg)}
-.filter-body{padding:.2rem .8rem .8rem}
+/* ============ FILTERS ============ */
 .form-check{margin-bottom:.3rem}
 .form-check-label{font-size:.84rem;color:var(--text-main)}
 .form-check-input:checked{background-color:var(--emerald);border-color:var(--emerald)}
 .form-check-input:focus{box-shadow:0 0 0 .2rem rgba(0,132,61,.18);border-color:var(--emerald)}
 .form-select-sm,.form-control-sm{font-size:.82rem}
 .form-select:focus,.form-control:focus{border-color:var(--emerald);box-shadow:0 0 0 .2rem rgba(0,132,61,.15)}
-.indicator-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}  /* 3 per row: the 9 gases in 3 rows */
-.indicator-seg .btn{font-size:.74rem;font-weight:600;padding:.26rem .15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .btn-check:checked + .btn-outline-success{background:var(--emerald);border-color:var(--emerald);color:#fff}
 .btn-outline-success{--bs-btn-color:var(--emerald);--bs-btn-border-color:#BBDCC9;--bs-btn-hover-bg:var(--emerald-light);--bs-btn-hover-color:var(--emerald-dark);--bs-btn-hover-border-color:var(--emerald)}
 .year-readout{display:flex;justify-content:space-between;font-size:.78rem;font-weight:700;color:var(--navy)}
-/* Panel 1B: period and policy levels above the chart, one row each */
+/* Panel 1: data, period, policy levels and policy lines above the chart */
 .chart-ctrls{display:flex;flex-direction:column;gap:.45rem;margin:0 0 .7rem}
 .cc-row{display:flex;align-items:center;gap:.35rem .5rem;flex-wrap:wrap;min-height:28px}
 .cc-lbl{flex:0 0 4.6rem;font-size:.66rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--navy)}
 .cc-chip{border:1px solid var(--grey-border,#DDE3E8);background:#fff;color:var(--navy);border-radius:999px;font-size:.76rem;font-weight:600;line-height:1.2;padding:.26rem .7rem;cursor:pointer;transition:background .15s,border-color .15s}
 .cc-chip:hover{border-color:var(--emerald);background:var(--emerald-light)}
 .cc-chip[aria-pressed="true"]{background:var(--emerald);border-color:var(--emerald);color:#fff}
-.cc-years{margin-left:auto;display:inline-flex;align-items:center;gap:.35rem;font-size:.76rem;color:var(--text-muted)}
+.btn-check:checked + .cc-chip{background:var(--emerald);border-color:var(--emerald);color:#fff}
+.btn-check:focus-visible + .cc-chip{outline:2px solid #E8A33D;outline-offset:2px}
+.cc-pair{display:flex;flex-wrap:wrap;gap:.45rem 1.6rem}
+.cc-sel{border:1px solid var(--grey-border,#DDE3E8);border-radius:8px;background:#fff;color:var(--navy);font-weight:600;font-size:.78rem;padding:.22rem .4rem;max-width:100%}
+.cc-src{font-size:.7rem;color:var(--text-muted);margin-left:.3rem}
+/* one chip per policy line on the graph: colour, name on the line, remove */
+#ccLines{flex-wrap:nowrap;height:40px}   /* fixed: adding a line must not move the dots */
+.pl-list{display:flex;gap:.35rem;overflow-x:auto;min-width:0;flex:1;padding:2px;font-size:.76rem;color:var(--text-muted);scrollbar-width:thin}
+.pl{display:inline-flex;align-items:center;flex:0 0 auto;border:1px solid var(--grey-border,#DDE3E8);border-radius:999px;background:#fff;color:var(--navy);font-weight:600;line-height:1.2;padding:.1rem .25rem .1rem .35rem}
+.pl input[type=color],.pol-pop input[type=color]{flex:0 0 auto;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;margin-right:.35rem;overflow:hidden}
+.pl input[type=color]::-webkit-color-swatch-wrapper,.pol-pop input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.pl input[type=color]::-webkit-color-swatch,.pol-pop input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.pl input[type=color]::-moz-color-swatch,.pol-pop input[type=color]::-moz-color-swatch{border:0;border-radius:50%}
+.pl button,.pl-all button{border:0;background:none;color:var(--text-muted);border-radius:999px;cursor:pointer;line-height:1.2}
+.pl button{padding:.12rem .34rem;font-size:.8rem}
+.pl button:hover,.pl-all button:hover{background:var(--emerald-light);color:var(--navy)}
+.pl .nm{margin-left:.25rem}
+.pl .nm[aria-pressed="true"]{color:var(--emerald-dark);background:var(--emerald-light)}
+.pl .nm.noroom{color:#8A5A00;background:#FFF1D6}
+.pl-all{flex:0 0 auto;font-size:.74rem;font-weight:700}
+.pl-all button{padding:.2rem .5rem;font-weight:700}
+.pl-all[hidden]{display:none}
+.pl button:focus-visible,.pl input:focus-visible,.pl-all button:focus-visible{outline:2px solid #E8A33D;outline-offset:1px}
+.cc-years{margin-left:.6rem;display:inline-flex;align-items:center;gap:.35rem;font-size:.76rem;color:var(--text-muted)}
 .cc-years select{border:1px solid var(--grey-border,#DDE3E8);border-radius:8px;background:#fff;color:var(--navy);font-weight:700;font-size:.78rem;padding:.16rem .3rem}
 .cc-row .pol-check{padding:.2rem .65rem;font-size:.76rem;gap:.35rem;border:1px solid var(--grey-border,#DDE3E8);border-radius:999px;background:#fff;line-height:1.2}
 .cc-row .pol-check:hover{border-color:var(--c)}
@@ -349,7 +338,7 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
 .cc-row .pol-check input{width:13px;height:13px;accent-color:var(--c)}
 .cc-row .pol-check .cnt{margin-left:0;border:0;background:none;padding:0;font-size:.72rem}
 .cc-chip:focus-visible,.cc-years select:focus-visible,.pol-mk:focus-visible,.pol-pop button:focus-visible,.ts-zoom button:focus-visible{outline:2px solid #E8A33D;outline-offset:2px}
-@media (max-width:575.98px){ .cc-lbl{flex-basis:100%} .cc-years{margin-left:0} }
+@media (max-width:575.98px){ .cc-lbl{flex-basis:100%} #ccLines{flex-wrap:wrap;height:auto} .cc-years,.cc-src{margin-left:0} }
 
 /* ============ CHART PANEL ============ */
 /* Policies above the plot: one lane per level, one marker per year, on the chart's own year axis */
@@ -364,16 +353,20 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
 .pol-mk.one{width:11px;height:11px;margin:-5.5px 0 0 -5.5px}
 .pol-mk::after{content:"";position:absolute;inset:-6px -2px}
 .pol-mk:hover,.pol-mk.open{transform:scale(1.25);z-index:2}
-.pol-mk.sel{box-shadow:0 0 0 2px #fff,0 0 0 4px #E8A33D;z-index:1}
+.pol-mk.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--lc);z-index:1}   /* its line is on the graph */
 .pol-pop{position:absolute;z-index:30;width:min(300px,94%);background:#fff;border:1px solid var(--grey-border,#DDE3E8);border-radius:12px;box-shadow:0 10px 28px rgba(22,50,79,.2);padding:.55rem .6rem;font-size:.78rem;color:var(--text-main)}
 .pol-pop .hd{display:flex;align-items:baseline;gap:.5rem;font-weight:800;color:var(--navy);font-size:.9rem;padding:0 .25rem}
 .pol-pop .hd .x{margin-left:auto;border:0;background:none;color:var(--text-muted);font-size:1rem;line-height:1;cursor:pointer;padding:.1rem .3rem}
 .pol-pop .fig{padding:.1rem .25rem .2rem;color:var(--text-muted)}
 .pol-pop .fig b{color:var(--navy)}
 .pol-pop ul{list-style:none;margin:.25rem 0 0;padding:0;max-height:190px;overflow:auto}
-.pol-pop li button{display:flex;align-items:center;gap:.45rem;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:.32rem .35rem;font-weight:600;color:var(--navy);cursor:pointer;line-height:1.25}
-.pol-pop li button:hover{background:var(--emerald-light)}
-.pol-pop li .dot{flex:0 0 9px;height:9px;border-radius:50%;background:var(--c)}
+.pol-pop li{display:flex;align-items:center;gap:.1rem}
+.pol-pop li .eye{flex:0 0 auto;width:28px;height:28px;border:0;border-radius:8px;background:none;color:#9AA7B3;font-size:.95rem;cursor:pointer}
+.pol-pop li .eye:hover{background:var(--emerald-light)}
+.pol-pop li .eye[aria-pressed="true"]{color:var(--c)}
+.pol-pop li .open{display:flex;align-items:center;gap:.45rem;flex:1;min-width:0;text-align:left;border:0;background:none;border-radius:8px;padding:.32rem .35rem;font-weight:600;color:var(--navy);cursor:pointer;line-height:1.25}
+.pol-pop li .open:hover span{text-decoration:underline}
+.pol-pop li .open:hover{background:var(--emerald-light)}
 .pol-pop li .go{margin-left:auto;color:var(--text-muted)}
 .pol-pop .ft{padding:.35rem .25rem 0;margin-top:.25rem;border-top:1px solid var(--grey-border,#DDE3E8);color:var(--text-muted);font-size:.72rem}
 .ts-under{display:flex;align-items:center;gap:.3rem .8rem;flex-wrap:wrap;min-height:32px}
@@ -389,7 +382,7 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
 .pi-back[hidden]{display:none}
 @keyframes piFlash{0%,60%{box-shadow:0 0 0 4px rgba(232,163,61,.7)}100%{box-shadow:0 0 0 4px rgba(232,163,61,0)}}
 .panel.pi-flash{animation:piFlash 1.8s ease-out}
-.chart-wrap{position:relative;height:380px}
+.chart-wrap{position:relative;height:420px}
 #emissionsChart{cursor:pointer;touch-action:pan-y}
 .chart-kpis{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.9rem}
 .mini-kpi{
@@ -717,7 +710,6 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
   /* stacked: each child takes the screen width (flex-start would size the main area to its widest
      content, the 3,840 px roadmap track, and phones would show the whole page zoomed out) */
   .app-shell{flex-direction:column;align-items:stretch}
-  .sidebar{width:100%;flex:1 1 auto;position:static;min-height:0;max-height:none;border-right:0;border-bottom:1px solid var(--grey-border)}
 }
 @media (max-width: 767px){
   .chart-wrap{height:300px}
@@ -1672,7 +1664,6 @@ html.map-standalone .home-btn{display:inline-flex}
 html.map-standalone .ms-only{display:block}
 html.map-standalone .tab-nav,
 html.map-standalone .app-footer,
-html.map-standalone #tab-explorer .sidebar,
 html.map-standalone .main-area > :not(.map-row),
 html.map-standalone .map-row > :not(#mapCol),
 html.map-standalone #mapPanel > .panel-head{display:none}
@@ -3426,90 +3417,26 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
 <div class="tab-pane active" id="tab-explorer" role="tabpanel">
 <div class="app-shell">
 
-  <!-- ================= LEFT SIDEBAR ================= -->
-  <aside class="sidebar" aria-label="Filters and selections">
-    <div class="d-flex align-items-center gap-2 mb-3">
-      <span class="panel-num">1A</span>
-      <h2 class="panel-title">Filters &amp; Selections</h2>
-    </div>
-
-    <!-- Time-series view: two data approaches -->
-    <div class="filter-block">
-      <button class="filter-toggle" data-bs-toggle="collapse" data-bs-target="#fSector" aria-expanded="true">
-        Time-Series View <i class="bi bi-chevron-down"></i>
-      </button>
-      <div id="fSector" class="collapse show"><div class="filter-body">
-        <div class="indicator-seg" role="group" aria-label="Time-series data source" style="grid-template-columns:1fr 1fr">
-          <input type="radio" class="btn-check ts-mode" name="tsMode" id="modeInventory" value="inventory" checked>
-          <label class="btn btn-outline-success" for="modeInventory">Inventory Dataset</label>
-          <input type="radio" class="btn-check ts-mode" name="tsMode" id="modeSector" value="sector">
-          <label class="btn btn-outline-success" for="modeSector">Sector Explorer</label>
-        </div>
-        <div id="sectorExplorerControls" class="mt-2 d-none">
-          <label class="form-label" for="secGas" style="font-size:.72rem;font-weight:700;margin-bottom:.15rem">Gas</label>
-          <select id="secGas" class="form-select form-select-sm mb-2" aria-label="Gas">
-            <option value="Total GHG" selected>Total GHG (CO₂-eq)</option>
-            <option value="CO₂">CO₂</option>
-            <option value="CH₄">CH₄ (CO₂-eq)</option>
-            <option value="N₂O">N₂O (CO₂-eq)</option>
-          </select>
-          <label class="form-label" for="secMain" style="font-size:.72rem;font-weight:700;margin-bottom:.15rem">Main Sector</label>
-          <select id="secMain" class="form-select form-select-sm mb-2" aria-label="Main sector"></select>
-          <label class="form-label" for="secSub" style="font-size:.72rem;font-weight:700;margin-bottom:.15rem">Subsector</label>
-          <select id="secSub" class="form-select form-select-sm" aria-label="Subsector"></select>
-          <div class="text-muted mt-2" style="font-size:.68rem">
-            EPA sectoral inventory, 1990–2024 (final) and 2025 (provisional) (kt CO₂-eq, plotted in Mt). "All / All" = national total incl. LULUCF.
-          </div>
-        </div>
-      </div></div>
-    </div>
-
-    <!-- Indicator -->
-    <div class="filter-block">
-      <button class="filter-toggle" data-bs-toggle="collapse" data-bs-target="#fIndicator" aria-expanded="true">
-        Indicator Selector <i class="bi bi-chevron-down"></i>
-      </button>
-      <div id="fIndicator" class="collapse show"><div class="filter-body">
-        <div class="indicator-seg" role="group" aria-label="Emission indicator">
-          <input type="radio" class="btn-check" name="indicator" id="indGHG" value="Total GHG" checked>
-          <label class="btn btn-outline-success" for="indGHG">Total GHG</label>
-          <input type="radio" class="btn-check" name="indicator" id="indCO2" value="CO₂">
-          <label class="btn btn-outline-success" for="indCO2">CO₂</label>
-          <input type="radio" class="btn-check" name="indicator" id="indCH4" value="CH₄">
-          <label class="btn btn-outline-success" for="indCH4">CH₄</label>
-          <input type="radio" class="btn-check" name="indicator" id="indN2O" value="N₂O">
-          <label class="btn btn-outline-success" for="indN2O">N₂O</label>
-          <input type="radio" class="btn-check" name="indicator" id="indFgas" value="F-gases">
-          <label class="btn btn-outline-success" for="indFgas">F-gases</label>
-          <input type="radio" class="btn-check" name="indicator" id="indHFC" value="HFCs">
-          <label class="btn btn-outline-success" for="indHFC">HFCs</label>
-          <input type="radio" class="btn-check" name="indicator" id="indPFC" value="PFCs">
-          <label class="btn btn-outline-success" for="indPFC">PFCs</label>
-          <input type="radio" class="btn-check" name="indicator" id="indSF6" value="SF₆">
-          <label class="btn btn-outline-success" for="indSF6">SF₆</label>
-          <input type="radio" class="btn-check" name="indicator" id="indNF3" value="NF₃">
-          <label class="btn btn-outline-success" for="indNF3">NF₃</label>
-        </div>
-        <div class="text-muted mt-2" style="font-size:.68rem">EPA national inventory, 1990–2024 (CO₂-equivalent).</div>
-      </div></div>
-    </div>
-  </aside>
-
   <!-- ================= MAIN ================= -->
   <main class="main-area">
 
     <div class="row g-3 map-row">
       <!-- EMISSIONS ANALYSIS -->
-      <div class="col-12 col-xxl-7">
+      <div class="col-12 col-xxl-8">
         <section class="panel h-100" aria-label="Emissions analysis">
           <div class="panel-head">
-            <span class="panel-num">1B</span>
+            <span class="panel-num">1</span>
             <h2 class="panel-title">Time-Series Emissions Analysis</h2>
           </div>
           <div class="panel-body">
-            <div class="fw-bold mb-2" id="chartTitle" style="color:var(--navy)">Total GHG Emissions (MtCO₂e) — National Total</div>
-            <!-- Period and policy levels: one row each. The graph itself zooms by click or drag; these do the same by keyboard -->
-            <div class="chart-ctrls">
+            <!-- Everything that sets the graph, in one place. The graph itself also zooms by click or drag -->
+            <div class="chart-ctrls" id="tsFilters">
+              <div class="cc-pair">
+              <div class="cc-row" id="ccSource" role="group" aria-label="Time-series data source">
+                <span class="cc-lbl">Data</span>
+                <input type="radio" class="btn-check ts-mode" name="tsMode" id="modeInventory" value="inventory" checked><label class="cc-chip" for="modeInventory">National inventory</label>
+                <input type="radio" class="btn-check ts-mode" name="tsMode" id="modeSector" value="sector"><label class="cc-chip" for="modeSector">By sector</label>
+              </div>
               <div class="cc-row" id="ccYears" role="group" aria-label="Years shown">
                 <span class="cc-lbl">Period</span>
                 <button type="button" class="cc-chip" data-from="" aria-pressed="true">All years</button>
@@ -3517,13 +3444,45 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                 <button type="button" class="cc-chip" data-from="2015" aria-pressed="false">Since 2015</button>
                 <span class="cc-years"><label class="visually-hidden" for="yearFrom">Start year</label><select id="yearFrom"></select>to<label class="visually-hidden" for="yearTo">End year</label><select id="yearTo"></select></span>
               </div>
+              </div>
+              <div class="cc-row" id="ccGas" role="group" aria-label="Emission indicator">
+                <span class="cc-lbl">Gas</span>
+                <input type="radio" class="btn-check" name="indicator" id="indGHG" value="Total GHG" checked><label class="cc-chip" for="indGHG">Total GHG</label>
+                <input type="radio" class="btn-check" name="indicator" id="indCO2" value="CO₂"><label class="cc-chip" for="indCO2">CO₂</label>
+                <input type="radio" class="btn-check" name="indicator" id="indCH4" value="CH₄"><label class="cc-chip" for="indCH4">CH₄</label>
+                <input type="radio" class="btn-check" name="indicator" id="indN2O" value="N₂O"><label class="cc-chip" for="indN2O">N₂O</label>
+                <input type="radio" class="btn-check" name="indicator" id="indFgas" value="F-gases"><label class="cc-chip" for="indFgas">F-gases</label>
+                <input type="radio" class="btn-check" name="indicator" id="indHFC" value="HFCs"><label class="cc-chip" for="indHFC">HFCs</label>
+                <input type="radio" class="btn-check" name="indicator" id="indPFC" value="PFCs"><label class="cc-chip" for="indPFC">PFCs</label>
+                <input type="radio" class="btn-check" name="indicator" id="indSF6" value="SF₆"><label class="cc-chip" for="indSF6">SF₆</label>
+                <input type="radio" class="btn-check" name="indicator" id="indNF3" value="NF₃"><label class="cc-chip" for="indNF3">NF₃</label>
+                <span class="cc-src">EPA national inventory, 1990–2024</span>
+              </div>
+              <div class="cc-row d-none" id="sectorExplorerControls" role="group" aria-label="Sector series">
+                <span class="cc-lbl">Sector</span>
+                <select id="secMain" class="cc-sel" aria-label="Main sector"></select>
+                <select id="secSub" class="cc-sel" aria-label="Subsector"></select>
+                <select id="secGas" class="cc-sel" aria-label="Gas">
+                  <option value="Total GHG" selected>Total GHG (CO₂-eq)</option>
+                  <option value="CO₂">CO₂</option>
+                  <option value="CH₄">CH₄ (CO₂-eq)</option>
+                  <option value="N₂O">N₂O (CO₂-eq)</option>
+                </select>
+                <span class="cc-src">EPA sectoral inventory, 1990–2024, and 2025 (provisional). “All” is the national total with LULUCF.</span>
+              </div>
               <div class="cc-row" id="ccPolicies" role="group" aria-label="Policy levels shown">
                 <span class="cc-lbl">Policies</span>
                 <label class="pol-check" style="--c:#16324F"><input type="checkbox" class="policy-cat-cb" value="intl" checked>International <span class="cnt" data-phase="intl"></span></label>
                 <label class="pol-check" style="--c:#0E8C8A"><input type="checkbox" class="policy-cat-cb" value="eu" checked>EU <span class="cnt" data-phase="eu"></span></label>
                 <label class="pol-check" style="--c:#00843D"><input type="checkbox" class="policy-cat-cb" value="natl" checked>National <span class="cnt" data-phase="natl"></span></label>
               </div>
+              <div class="cc-row" id="ccLines" role="group" aria-label="Policy lines on the graph">
+                <span class="cc-lbl">Lines</span>
+                <span class="pl-list" id="plList"></span>
+                <span class="pl-all" id="plAll" hidden><button type="button" id="plNames"></button><button type="button" id="plClear">Remove all</button></span>
+              </div>
             </div>
+            <div class="fw-bold mb-2" id="chartTitle" style="color:var(--navy)">Total GHG Emissions (MtCO₂e) — National Total</div>
             <div class="ts-plot" id="tsPlot">
               <div class="pol-lanes" id="polLanes" role="group" aria-label="Policies by year"></div>
               <div class="chart-wrap"><canvas id="emissionsChart" role="img" aria-label="Emissions time series chart"></canvas></div>
@@ -3545,7 +3504,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
       </div>
 
       <!-- MAP -->
-      <div class="col-12 col-xxl-5" id="mapCol">
+      <div class="col-12 col-xxl-4" id="mapCol">
         <section class="panel h-100" id="mapPanel" aria-label="Spatial environmental mapping">
           <div class="panel-head">
             <span class="panel-num">2</span>
@@ -5262,7 +5221,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
           </button>
           <div class="ug-step-body" id="ugB1">
-            <p>The first page is the <b>Explorer Dashboard</b>, and it is also the way into every section: click the <b>title bar of a panel</b>, or its framed <b>Open &hellip;</b> button, to open its section. <b>1B Time-Series Emissions Analysis</b> opens Trend Analysis, <b>2 Spatial Environmental Mapping</b> opens Spatial Mapping, <b>3A Policy Intelligence</b> and <b>3B Climate Policy Roadmap</b> open the Policy Timeline, <b>4 Public Participation</b> opens Feedback, <b>5 Research Team</b> opens About INPACT and <b>6 Datasets</b> opens the data catalogue (click a category there to open the catalogue on it). The <b>Guided tours</b> button at the top right of the banner (with the moving red light) opens the guided tours; this guide opens from <b>User Guide</b> in the menu. On your first visit a <b>welcome window</b> offers the guided tours; close it with <b>Not now</b>, or tick <b>Don&rsquo;t show this again</b>. You can drag the INPACT logo anywhere on the banner; <b>Reset</b> puts it back. Once you open a section, the menu sits on the <b>left side</b> of the page, where every section stays one click away (<b>Explorer Dashboard</b> brings you back to the first page), and a section&rsquo;s own pages (for example the Policy Timeline&rsquo;s Overview, Timeline and Categories) appear as a row at the top. On a phone, press <b>Main Menu</b> (upper left) or the logo to show the menu. Try it: each button below opens that section.</p>
+            <p>The first page is the <b>Explorer Dashboard</b>, and it is also the way into every section: click the <b>title bar of a panel</b>, or its framed <b>Open &hellip;</b> button, to open its section. <b>1 Time-Series Emissions Analysis</b> opens Trend Analysis, <b>2 Spatial Environmental Mapping</b> opens Spatial Mapping, <b>3A Policy Intelligence</b> and <b>3B Climate Policy Roadmap</b> open the Policy Timeline, <b>4 Public Participation</b> opens Feedback, <b>5 Research Team</b> opens About INPACT and <b>6 Datasets</b> opens the data catalogue (click a category there to open the catalogue on it). The <b>Guided tours</b> button at the top right of the banner (with the moving red light) opens the guided tours; this guide opens from <b>User Guide</b> in the menu. On your first visit a <b>welcome window</b> offers the guided tours; close it with <b>Not now</b>, or tick <b>Don&rsquo;t show this again</b>. You can drag the INPACT logo anywhere on the banner; <b>Reset</b> puts it back. Once you open a section, the menu sits on the <b>left side</b> of the page, where every section stays one click away (<b>Explorer Dashboard</b> brings you back to the first page), and a section&rsquo;s own pages (for example the Policy Timeline&rsquo;s Overview, Timeline and Categories) appear as a row at the top. On a phone, press <b>Main Menu</b> (upper left) or the logo to show the menu. Try it: each button below opens that section.</p>
             <div class="ug-chips">
               <button type="button" class="ug-chip" data-go="explorer"><i class="bi bi-graph-up-arrow"></i>Explorer Dashboard</button>
               <button type="button" class="ug-chip" data-go="policy"><i class="bi bi-calendar3-range"></i>Policy Timeline</button>
@@ -5317,7 +5276,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
           </button>
           <div class="ug-step-body" id="ugB3">
-            <p>The markers above the graph show <b>when</b> international, EU and national climate policies were adopted. Hover over a marker to see the names, and <b>click a policy</b> to open it in the Policy Intelligence Panel; <b>Back to the graph</b> returns you. The buttons above the graph switch each level on or off. The <b>Policy Intelligence Panel</b> explains each policy and links to its full profile, and the <b>Climate Policy Roadmap</b> shows the path from 1992 to 2050.</p>
+            <p>The markers above the graph show <b>when</b> international, EU and national climate policies were adopted. <b>Click a dot</b> to show or hide that policy&rsquo;s line on the graph. In the <b>Lines</b> row you can change the colour of each line, show or hide its name, or remove it. <b>Hover over a dot</b> to read the policy names, and <b>click a name</b> to open the policy in the Policy Intelligence Panel; <b>Back to the graph</b> returns you. The Policies buttons switch each level on or off. The <b>Policy Intelligence Panel</b> explains each policy and links to its full profile, and the <b>Climate Policy Roadmap</b> shows the path from 1992 to 2050.</p>
             <div class="ug-chips">
               <span class="ug-chip static"><i class="bi bi-globe2"></i>International</span>
               <span class="ug-chip static"><i class="bi bi-flag"></i>EU</span>
@@ -7263,7 +7222,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
   }));
 })();
 </script>
-<script src="/static/explorer/tour/tour.js?v=20261222b" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261222c" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261209a" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261213b" defer></script>
@@ -7464,8 +7423,8 @@ function checkedPhases(){
 }
 
 /* ---------------------- 3. Emissions chart ---------------------- */
-/* Panel 1B. Policies sit above the plot in one lane per level (see drawLanes); the plot carries a faint
-   guide per policy year and a strong one for the selected policy. Click two years, or drag across the
+/* Panel 1. Policies sit above the plot in one lane per level (see drawLanes). A dot switches the policy's
+   line on the plot on or off; each line has its own colour and an optional vertical name. Click two years, or drag across the
    plot, to zoom. The 2030/2050 statutory targets are not drawn (8 Dec 2026), and the chart's year axis
    ends at the last year with data (CHART_END), so the observed series fills the plot. */
 /* Y axis fitted to the data (9 Dec 2026): from a little below the lowest value in view to a little above
@@ -7480,6 +7439,8 @@ function yFit(scale){
 }
 /* What the reader is doing on the graph: hovered marker (idx list), selected policy, first clicked year, drag */
 const tsUi = { guide: [], sel: -1, pin: null, brush: null };
+const polLines = new Map();              // policy index -> { on, color, text }: kept when a line is switched off
+const shownLines = () => { const ph = checkedPhases(); return [...polLines].filter(([i, l]) => l.on && ph.has(POLICIES[i].phase)).map(([i]) => i).sort((a, b) => a - b); };
 const visiblePolicies = () => { const ph = checkedPhases(); return POLICIES.filter(p => p.phase !== "target" && ph.has(p.phase) && YEARS.indexOf(p.y) >= 0); };
 const graphPlugin = {
   id: "policyGraph",
@@ -7487,16 +7448,21 @@ const graphPlugin = {
   resize(){ closePop(); },
   beforeDatasetsDraw(chart){
     const { ctx, chartArea: a, scales: { x } } = chart;
-    const vline = (idx, color, alpha, w, dash) => {
-      const px = x.getPixelForValue(idx);
-      if (px < a.left - 1 || px > a.right + 1) return null;
+    const vline = (idx, color, alpha, w, dash, dx = 0) => {
+      const px = x.getPixelForValue(idx) + dx;
+      if (px < a.left - 8 || px > a.right + 8) return null;
       ctx.save(); ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = w; ctx.setLineDash(dash || []);
       ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke(); ctx.restore();
       return px;
     };
-    const vis = visiblePolicies(), seen = new Set();
-    vis.forEach(p => { if (!seen.has(p.y)) { seen.add(p.y); vline(YEARS.indexOf(p.y), p.color, .16, 1, [3, 4]); } });
-    tsUi.guide.forEach(i => vline(YEARS.indexOf(POLICIES[i].y), POLICIES[i].color, .85, 1.6));
+    // hovering a dot previews its line; a line that is on is drawn solid
+    tsUi.guide.forEach(i => { if (!polLines.get(i)?.on) vline(YEARS.indexOf(POLICIES[i].y), POLICIES[i].color, .5, 1.2, [4, 4]); });
+    // policies of one year stand side by side, so each colour shows
+    const on = shownLines();
+    on.forEach(i => {
+      const same = on.filter(j => POLICIES[j].y === POLICIES[i].y);
+      vline(YEARS.indexOf(POLICIES[i].y), polLines.get(i).color, .95, 1.8, null, (same.indexOf(i) - (same.length - 1) / 2) * 3);
+    });
     const band = (i, j) => {
       const l = Math.max(a.left, x.getPixelForValue(Math.min(i, j))), r = Math.min(a.right, x.getPixelForValue(Math.max(i, j)));
       if (r <= l) return;
@@ -7508,17 +7474,36 @@ const graphPlugin = {
       if (h) band(tsUi.pin, h.index);
       vline(tsUi.pin, "#00843D", 1, 1.5);
     }
-    // the policy open in the Policy Intelligence Panel
-    const p = POLICIES[tsUi.sel];
-    if (p && vis.includes(p)) {
-      const px = vline(YEARS.indexOf(p.y), p.color, .9, 1.6);
-      if (px != null) {
-        ctx.save(); ctx.font = "700 11px 'Source Sans 3', sans-serif";
-        const t = p.short, w = ctx.measureText(t).width + 12, l = Math.max(a.left, Math.min(a.right - w, px - w / 2));
-        ctx.fillStyle = p.color; ctx.beginPath(); ctx.roundRect(l, a.top + 3, w, 18, 5); ctx.fill();
-        ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(t, l + 6, a.top + 12.5); ctx.restore();
-      }
-    }
+  },
+  // Policy names, written vertically beside their lines: the first free place next to the line, else none
+  afterDatasetsDraw(chart){
+    const { ctx, chartArea: a, scales: { x } } = chart, on = shownLines(), boxes = [];
+    const xs = on.map(i => x.getPixelForValue(YEARS.indexOf(POLICIES[i].y)));
+    ctx.save(); ctx.font = "700 12px 'Source Sans 3', sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    on.forEach((i, k) => {
+      const l = polLines.get(i), p = POLICIES[i], px = xs[k];
+      if (!l.text || px < a.left - 1 || px > a.right + 1) return;
+      const side = 9 + 1.5 * xs.filter(q => q === px).length;    // clear of the year's lines
+      const place = () => {
+        for (const text of new Set([p.name, p.short])) {
+          const h = ctx.measureText(text).width;
+          for (const cx of [px + side, px - side, px + side + 14, px - side - 14]) {
+            if (cx < a.left + 7 || cx > a.right - 7 || xs.some(q => q !== px && Math.abs(q - cx) < 8)) continue;
+            const near = boxes.filter(b => Math.abs(b.cx - cx) < 14);
+            for (const top of [a.top + 8, ...near.map(b => b.end + 12)])
+              if (top + h <= a.bottom - 6 && !near.some(b => top < b.end + 10 && top + h > b.top - 10)) return { text, cx, top, end: top + h };
+          }
+        }
+      };
+      const b = place();
+      document.querySelector(`#plList [data-name="${i}"]`)?.classList.toggle("noroom", !b);
+      if (!b) return;
+      boxes.push(b);
+      ctx.save(); ctx.translate(b.cx, b.top); ctx.rotate(-Math.PI / 2);
+      ctx.strokeStyle = "rgba(255,255,255,.92)"; ctx.lineWidth = 4; ctx.strokeText(b.text, 0, 0);
+      ctx.fillStyle = l.color; ctx.fillText(b.text, 0, 0); ctx.restore();
+    });
+    ctx.restore();
   }
 };
 
@@ -7669,8 +7654,7 @@ let lanesKey = "";
 function drawLanes(){
   if (!chart || !chart.scales.x) return;
   const x = chart.scales.x, a = chart.chartArea, vis = visiblePolicies(), GAP = 14;   // markers closer than this share one
-
-  const key = [a.left, a.right, x.min, x.max, tsUi.sel, [...checkedPhases()].join()].join("|");
+  const key = [a.left, a.right, x.min, x.max, [...checkedPhases()].join()].join("|");
   if (key === lanesKey) return;          // nothing moved: keep the buttons, and the keyboard focus on them
   lanesKey = key;
   const phases = checkedPhases();
@@ -7684,9 +7668,48 @@ function drawLanes(){
     return `<div class="pol-lane" style="--c:${LEVEL_META[{ intl: "international", eu: "eu", natl: "national" }[ph]].color}"><span class="ln">${name}</span>` + groups.map(g => {
       const ids = g.list.map(p => POLICIES.indexOf(p)), y0 = g.list[0].y, y1 = g.list[g.list.length - 1].y, n = ids.length;
       const what = n === 1 ? g.list[0].name : `${n} policies`;
-      return `<button type="button" class="pol-mk${n === 1 ? " one" : ""}${ids.includes(tsUi.sel) ? " sel" : ""}" style="left:${((g.x0 + g.x1) / 2).toFixed(1)}px" data-ids="${ids}" aria-label="${y0 === y1 ? y0 : `${y0} to ${y1}`}: ${polEsc(what)}">${n === 1 ? "" : n}</button>`;
+      return `<button type="button" class="pol-mk${n === 1 ? " one" : ""}" style="left:${((g.x0 + g.x1) / 2).toFixed(1)}px" data-ids="${ids}" aria-label="${y0 === y1 ? y0 : `${y0} to ${y1}`}: ${polEsc(what)}">${n === 1 ? "" : n}</button>`;
     }).join("") + "</div>";
   }).join("");
+  syncLines();
+}
+
+/* ---- Policy lines: switched by the dots, styled by the chips of the Lines row ---- */
+function setLines(ids, on){
+  ids.forEach(i => { const l = polLines.get(i) || { color: POLICIES[i].color, text: true }; l.on = on; polLines.set(i, l); });
+  tsUi.guide = [];                       // no preview over a line just switched off
+  syncLines(); chart.draw();
+  const chip = on && document.querySelector(`#plList [data-color="${ids[0]}"]`)?.parentNode, list = document.getElementById("plList");
+  if (chip) list.scrollLeft = chip.offsetLeft - list.offsetLeft - 4;    // the line just added
+}
+function syncLines(){
+  const on = shownLines(), list = document.getElementById("plList");
+  document.querySelectorAll(".pol-mk").forEach(b => {
+    const hit = b.dataset.ids.split(",").map(Number).find(i => on.includes(i));
+    b.classList.toggle("on", hit != null); b.setAttribute("aria-pressed", String(hit != null));
+    if (hit != null) b.style.setProperty("--lc", polLines.get(hit).color);
+  });
+  document.querySelectorAll("#polPop .eye").forEach(b => {
+    const i = +b.dataset.line, v = on.includes(i);
+    b.setAttribute("aria-pressed", String(v)); b.title = v ? "Hide its line" : "Show its line";
+    b.innerHTML = `<i class="bi bi-eye${v ? "-fill" : "-slash"}"></i>`;
+  });
+  document.querySelectorAll("#polPop [data-color], #plList [data-color]").forEach(c => {
+    const l = polLines.get(+c.dataset.color); c.hidden = !l?.on; if (l && c.value !== l.color) c.value = l.color;
+  });
+  if (list.dataset.key !== on.join()) {  // same lines: keep the chips, and an open colour picker
+    list.dataset.key = on.join();
+    list.innerHTML = on.length ? on.map(i => { const p = POLICIES[i], n = polEsc(p.name);
+      return `<span class="pl"><input type="color" data-color="${i}" value="${polLines.get(i).color}" title="Colour of this line" aria-label="Colour of the line: ${n}"><span title="${n}">${polEsc(p.short)}${p.short.includes(p.y) ? "" : `, ${p.y}`}</span><button type="button" class="nm" data-name="${i}" aria-label="Name on the line: ${n}"><i class="bi bi-type"></i></button><button type="button" data-off="${i}" title="Remove this line" aria-label="Remove the line: ${n}">×</button></span>`;
+    }).join("") : "Click a dot below to show when that policy was adopted.";
+  }
+  list.querySelectorAll("[data-name]").forEach(b => {
+    const v = polLines.get(+b.dataset.name).text;
+    b.setAttribute("aria-pressed", String(v)); if (!v) b.classList.remove("noroom");
+    b.title = v ? "Hide the name on the line (if it is not drawn, zoom in to make room)" : "Show the name on the line";
+  });
+  document.getElementById("plAll").hidden = on.length < 2;
+  document.getElementById("plNames").textContent = on.some(i => polLines.get(i).text) ? "Hide names" : "Show names";
 }
 
 const pop = document.getElementById("polPop");
@@ -7697,11 +7720,12 @@ function closePop(){
   if (tsUi.guide.length) { tsUi.guide = []; chart?.draw(); }
 }
 const policyRows = (ids, years) => `<ul>${ids.map(i => { const p = POLICIES[i];
-  return `<li style="--c:${p.color}"><button type="button" data-pol="${i}" title="Open in the Policy Intelligence Panel"><span class="dot"></span><span>${years ? `${p.y} · ` : ""}${polEsc(p.name)}</span><i class="bi bi-arrow-right go" aria-hidden="true"></i></button></li>`; }).join("")}</ul>`;
-function openPop(html, px, top, hold){
+  return `<li style="--c:${p.color}"><button type="button" class="eye" data-line="${i}" aria-label="Line on the graph: ${polEsc(p.name)}"></button><button type="button" class="open" data-pol="${i}" title="Open in the Policy Intelligence Panel"><span>${years ? `${p.y} · ` : ""}${polEsc(p.name)}</span><i class="bi bi-arrow-right go" aria-hidden="true"></i></button><input type="color" data-color="${i}" title="Colour of this line" aria-label="Colour of the line: ${polEsc(p.name)}" hidden></li>`; }).join("")}</ul>`;
+function openPop(html, px, top, hold, beside){
   clearTimeout(popTimer); popHeld = hold;
-  pop.innerHTML = html; pop.hidden = false;
+  pop.innerHTML = html; pop.hidden = false; syncLines();
   const W = document.getElementById("tsPlot").clientWidth, w = pop.offsetWidth;
+  if (beside) px += px - w - 32 >= 0 ? -w / 2 - 32 : w / 2 + 32;   // clear of the policy's own line and name
   pop.style.left = Math.max(0, Math.min(W - w, px - w / 2)) + "px"; pop.style.top = top + "px";
 }
 function markerPop(btn, hold){
@@ -7709,8 +7733,8 @@ function markerPop(btn, hold){
   closePop();
   btn.classList.add("open"); tsUi.guide = ids; chart.draw();
   openPop(`<div class="hd">${one ? ys[0] : `${ys[0]}–${ys[ys.length - 1]}`}${hold ? '<button type="button" class="x" aria-label="Close">×</button>' : ""}</div>${policyRows(ids, !one)}
-    <div class="ft">Click a policy to open it in the Policy Intelligence Panel.</div>`,
-    btn.offsetLeft + btn.offsetWidth / 2, document.getElementById("polLanes").offsetHeight + 4, hold);
+    <div class="ft">Click the dot to show or hide ${ids.length > 1 ? "these lines" : "its line"}. Click ${ids.length > 1 ? "a" : "the"} name to open it in the Policy Intelligence Panel.</div>`,
+    btn.offsetLeft + btn.offsetWidth / 2, document.getElementById("polLanes").offsetHeight + 4, hold, true);
 }
 /* Fill panel 3A, bring it into view and offer the way back */
 function openPolicyFromGraph(i){
@@ -7726,14 +7750,14 @@ function openPolicyFromGraph(i){
 document.getElementById("piBack").addEventListener("click", () => {
   document.getElementById("piBack").hidden = true;
   document.querySelector('section[aria-label="Emissions analysis"]').scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  document.querySelector(".pol-mk.sel")?.focus({ preventScroll: true });
+  [...document.querySelectorAll(".pol-mk")].find(b => b.dataset.ids.split(",").includes(String(tsUi.sel)))?.focus({ preventScroll: true });
 });
 
 /* ---- Click two years, or drag, to zoom ---- */
 function setPin(idx){
   tsUi.pin = idx;
   document.getElementById("tsHint").innerHTML = idx == null
-    ? "<b>Zoom:</b> click two years on the graph, or drag across it. <b>Policies:</b> click a marker above the graph."
+    ? "<b>Zoom:</b> click two years on the graph, or drag across it. <b>Policies:</b> click a dot to show or hide its line; hover over it to read about the policy."
     : `<b>${YEARS[idx]} selected.</b> Click another year to zoom to that period, or press Esc to cancel.`;
 }
 function initGraph(){
@@ -7769,7 +7793,7 @@ function initGraph(){
     if (!ids.length) return;
     const px = chart.scales.x.getPixelForValue(i), left = px > chart.width / 2;
     chart.setActiveElements([]); chart.tooltip.setActiveElements([], { x: 0, y: 0 }); chart.draw();
-    openPop(`<div class="hd">${YEARS[i]}<button type="button" class="x" aria-label="Close">×</button></div>${policyRows(ids)}<div class="ft">Click a policy to open it, or click another year to zoom.</div>`,
+    openPop(`<div class="hd">${YEARS[i]}<button type="button" class="x" aria-label="Close">×</button></div>${policyRows(ids)}<div class="ft">Click a name to open the policy, or click another year to zoom.</div>`,
       px + (left ? -1 : 1) * (pop.offsetWidth / 2 + 165), lanes.offsetHeight + 40, true);
   });
   cv.addEventListener("pointercancel", () => { down = null; tsUi.brush = null; setPin(null); chart.draw(); });
@@ -7780,19 +7804,45 @@ function initGraph(){
   });
 
   const mk = e => e.target.closest(".pol-mk");
-  lanes.addEventListener("pointerover", e => { const b = mk(e); if (b && e.pointerType === "mouse" && !popHeld) markerPop(b, false); });
-  const leave = () => { if (!popHeld) { clearTimeout(popTimer); popTimer = setTimeout(closePop, 260); } };
-  lanes.addEventListener("pointerout", e => { if (mk(e)) leave(); });
+  // Crossing other dots on the way to an open list does not change it: a dot must be rested on
+  let overTimer = 0, viaTouch = false;
+  lanes.addEventListener("pointerover", e => {
+    const b = mk(e); if (!b || e.pointerType !== "mouse" || popHeld) return;
+    clearTimeout(overTimer);
+    if (b.classList.contains("open")) { clearTimeout(popTimer); return; }
+    if (pop.hidden) markerPop(b, false); else overTimer = setTimeout(() => { if (!popHeld) markerPop(b, false); }, 150);
+  });
+  lanes.addEventListener("pointerdown", e => { viaTouch = e.pointerType !== "mouse"; });
+  const leave = () => { if (!popHeld) { clearTimeout(popTimer); popTimer = setTimeout(closePop, 350); } };
+  lanes.addEventListener("pointerout", e => { if (mk(e)) { clearTimeout(overTimer); leave(); } });
   pop.addEventListener("pointerenter", () => clearTimeout(popTimer));
   pop.addEventListener("pointerleave", leave);
-  lanes.addEventListener("click", e => {
+  lanes.addEventListener("click", e => {     // a dot switches its lines; its list opens the policy panel
     const b = mk(e); if (!b) return;
-    const ids = b.dataset.ids.split(",");
-    if (ids.length === 1) return openPolicyFromGraph(+ids[0]);
-    markerPop(b, true); if (e.detail === 0) pop.querySelector("[data-pol]").focus();   // opened with the keyboard
+    clearTimeout(overTimer);
+    const ids = b.dataset.ids.split(",").map(Number), on = shownLines(), hold = viaTouch || e.detail === 0;
+    if (hold || !b.classList.contains("open")) markerPop(b, hold);   // touch and keyboard: the list stays open
+    setLines(ids, !ids.some(i => on.includes(i)));
+  });
+  const bar = document.getElementById("ccLines");
+  [bar, pop].forEach(box => box.addEventListener("input", e => {
+    const i = e.target.dataset.color; if (i == null) return;
+    polLines.get(+i).color = e.target.value; syncLines(); chart.draw();
+  }));
+  bar.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const on = shownLines();
+    if (b.dataset.off) setLines([+b.dataset.off], false);
+    else if (b.id === "plClear") setLines(on, false);
+    else {
+      const ids = b.dataset.name ? [+b.dataset.name] : on, v = b.dataset.name ? !polLines.get(ids[0]).text : !on.some(i => polLines.get(i).text);
+      ids.forEach(i => { polLines.get(i).text = v; }); syncLines(); chart.draw();
+    }
   });
   pop.addEventListener("click", e => {
-    const b = e.target.closest("[data-pol]");
+    if (e.target.dataset.color != null) { popHeld = true; return; }        // stay open while a colour is chosen
+    const eye = e.target.closest("[data-line]"), b = e.target.closest("[data-pol]");
+    if (eye) { const i = +eye.dataset.line; setLines([i], !shownLines().includes(i)); return; }
     if (b) openPolicyFromGraph(+b.dataset.pol); else if (e.target.closest(".x")) { closePop(); setPin(null); chart.draw(); }
   });
   document.addEventListener("pointerdown", e => { if (popHeld && !document.getElementById("tsPlot").contains(e.target)) { closePop(); setPin(null); chart.draw(); } });
@@ -9743,11 +9793,11 @@ function selectPolicy(i){
   document.getElementById("piWhere").textContent =
     `${p.cat} ${(/target/i.test(p.type) || p.phase === "target") ? "target" : (p.type || "policy").toLowerCase()} led by ${p.agency || "—"}, affecting ${(p.sector || "cross-cutting").toLowerCase()}.`;
   document.getElementById("piStatus").textContent = p.outcome || "—";
-  tsUi.sel = i;                          // mark the policy on the emissions graph too
-  if (chart) { drawLanes(); chart.draw(); }
+  tsUi.sel = i;                          // "Back to the graph" returns to its dot
 }
-// initial selection: the flagship 2019 plan, else the first policy
+// initial selection: the flagship 2019 plan, else the first policy; its line is on the graph as an example
 selectPolicy(Math.max(0, POLICIES.findIndex(p => p.name === "Climate Action Plan 2019")));
+polLines.set(tsUi.sel, { on: true, color: POLICIES[tsUi.sel].color, text: true });
 
 /* Jurisdiction checkboxes: toggle chart markers + dim timeline nodes */
 function applyPolicyDim(){
@@ -9803,11 +9853,7 @@ function populateSubsectors(){
 function syncTsModeUI(){
   const sectorMode = document.getElementById("modeSector").checked;
   document.getElementById("sectorExplorerControls").classList.toggle("d-none", !sectorMode);
-  const invHint = document.getElementById("inventoryHint"); if (invHint) invHint.classList.toggle("d-none", sectorMode);
-  // Gas indicator selector only drives the chart in inventory mode.
-  const indBlock = document.getElementById("fIndicator");
-  indBlock.style.opacity = sectorMode ? .45 : 1;
-  indBlock.style.pointerEvents = sectorMode ? "none" : "auto";
+  document.getElementById("ccGas").classList.toggle("d-none", sectorMode);   // the sector series has its own gas list
 }
 
 fillSelect(secMainEl, MAIN_SECTORS);
@@ -17480,7 +17526,7 @@ const DATA = [
     summary: "Ireland's annual national greenhouse-gas emissions from 1990, total and for each gas, in kilotonnes of CO₂-equivalent.",
     about: [
       "The national inventory is the official record of Ireland's greenhouse-gas emissions, compiled by the EPA under the UNFCCC and EU reporting rules. This dataset holds the national totals for all greenhouse gases and for each gas or gas group, one value per year.",
-      "On the Explorer Dashboard it drives the main emissions chart (section 1B), the headline indicators and the comparison with climate targets. Selecting a gas in the Indicator Selector switches the series."
+      "On the Explorer Dashboard it drives the main emissions chart (section 1), the headline indicators and the comparison with climate targets. Selecting a gas above the graph switches the series."
     ],
     period: [1990, 2024], frequency: "Annual", spatial: "Republic of Ireland (national total)", resolution: "National",
     units: "kt CO₂-eq (kilotonnes of CO₂-equivalent, AR5 GWP100)", gases: ["CO₂", "CH₄", "N₂O", "F-gases"],
@@ -17502,18 +17548,18 @@ const DATA = [
     summary: "Annual emissions for 11 main sectors and their subsectors (44 rows), separately for total GHG, CO₂, CH₄ and N₂O, from 1990.",
     about: [
       "A sector-by-sector breakdown of the national inventory following IPCC reporting categories: energy industries, residential, manufacturing combustion, commercial and public services, transport, industrial processes, F-gases, agriculture, waste and land use (LULUCF), each with its subsectors.",
-      "It powers the Sector Explorer mode of the Explorer Dashboard (Main Sector → Subsector) and every series in the Trend Analysis tab, so both always show identical numbers."
+      "It powers the By sector series of the Explorer Dashboard (Main Sector → Subsector) and every series in the Trend Analysis tab, so both always show identical numbers."
     ],
     period: [1990, 2025], frequency: "Annual", spatial: "Republic of Ireland (national, by sector)", resolution: "National, by IPCC sector",
     units: "kt CO₂-eq (shown in Mt on charts)", gases: ["CO₂", "CH₄", "N₂O", "F-gases"],
     format: "CSV, one file per gas (rows = sector/subsector, columns = years)", licence: "© EPA Ireland. Reuse with attribution to the EPA.",
     version: "EPA inventory time series, 1990–2024 and 2025 (provisional)",
-    meta: [["Rows", "44 sectors and subsectors per gas"], ["Files", "4 (Total, CO₂, CH₄, N₂O) with identical year columns"], ["National total", "\"All / All\" in the Sector Explorer is the national total including LULUCF"], ["Cleaning", "Known label typos are corrected on load (e.g. \"Non-energy products from fuels and solvent use\")"]],
+    meta: [["Rows", "44 sectors and subsectors per gas"], ["Files", "4 (Total, CO₂, CH₄, N₂O) with identical year columns"], ["National total", "\"All / All\" in the By sector series is the national total including LULUCF"], ["Cleaning", "Known label typos are corrected on load (e.g. \"Non-energy products from fuels and solvent use\")"]],
     files: [["data/sector_inventory/Total.csv", "All greenhouse gases, kt CO₂-eq"], ["data/sector_inventory/CO2.csv", "Carbon dioxide"], ["data/sector_inventory/CH4.csv", "Methane, kt CO₂-eq"], ["data/sector_inventory/N2O.csv", "Nitrous oxide, kt CO₂-eq"]],
     vars: [["sector", "Main sector or subsector name (IPCC category)"], ["1990 … 2025", "Emissions in that year, kt CO₂-eq"]],
     sectors: ["Energy Industries", "Residential", "Manufacturing Combustion", "Commercial Services", "Public Services", "Transport", "Industrial Processes", "F-Gases", "Agriculture", "Waste", "Land use (LULUCF)"],
     notes: ["LULUCF rows can be negative (net removals); include or exclude them deliberately when summing.", "2025 is provisional and is revised in the next inventory submission. Land-use values for 2025 repeat 2024."],
-    usedIn: [["explorer", "Explorer Dashboard — Sector Explorer"], ["trend", "Trend Analysis — all series"]],
+    usedIn: [["explorer", "Explorer Dashboard — By sector"], ["trend", "Trend Analysis — all series"]],
     citation: "Environmental Protection Agency. Ireland's national greenhouse gas inventory: emissions by sector, 1990–2025. EPA, Ireland.",
     links: [["EPA: greenhouse gas emissions — key messages", "https://www.epa.ie/our-services/monitoring--assessment/climate-change/ghg/key-messages/"], ["EPA Provisional GHG Emissions 1990–2025 (PDF)", "https://www.epa.ie/publications/monitoring--assessment/climate-change/air-emissions/EPA-Provisional-GHG-Emissions-1990-2025-web.pdf"]],
     keywords: "sector subsector energy industries residential transport road agriculture enteric fermentation manure soils waste landfill lulucf forest grassland wetlands cropland industrial processes cement trend piecewise regression mann kendall"
