@@ -1505,7 +1505,8 @@
   async function exTop() { await openTab("explorer"); window.scrollTo({ top: 0, behavior: "smooth" }); await sleep(450); }
   async function radio(id) { const e = document.getElementById(id); if (e && !e.checked) { await tap(e); await sleep(350); } }
   async function setYears(a, b) {
-    for (const [id, v] of [["yearFrom", a], ["yearTo", b]]) { const e = document.getElementById(id); await setVal(e, String(v)); }
+    // widest start first: the page swaps the two lists when the start is after the end
+    for (const [id, v] of [["yearFrom", 1990], ["yearTo", b], ["yearFrom", a]]) { const e = document.getElementById(id); await setVal(e, String(v)); }
     await sleep(350);
   }
   async function setPol(v, on) { const cb = polCb(v); if (cb && cb.checked !== on) { await tap(cb); await sleep(250); } }
@@ -1521,7 +1522,7 @@
   async function resetExplorer() {
     await openTab("explorer");
     await radio("modeInventory"); await radio("indGHG");
-    await setYears(1990, 2050);   // the end handle stops at the last year with data
+    const last = document.getElementById("yearTo"); await setYears(1990, last ? last.options[last.options.length - 1].value : 2024);
     for (const v of ["intl", "eu", "natl"]) await setPol(v, true);
     const ds = document.getElementById("mapDataset");
     if (ds && ds.value !== "inverse") { await setVal(ds, "inverse", ["change"]); }
@@ -1632,11 +1633,11 @@
       {
         id: "years", phase: "Panel 1B · Emissions over time", where: "page", tab: "explorer",
         title: "Panel 1B · Set the years",
-        summary: "Drag the two handles of Year Range, above the chart, to set its window, here 2009 to 2020.",
-        text: `<p><b>Year Range</b> sets the window of the chart, from the first inventory year (1990) to the latest year with data.</p>
-               <p>Drag the handles to show <b>2009 to 2020</b>: the period of the EU&rsquo;s first binding national targets, set in 2009 for 2020.</p>`,
-        target: "#ccYears", place: "bottom",
-        prepare: async () => { const b = document.getElementById("ccYears"); if (b) b.scrollIntoView({ block: "center", behavior: "smooth" }); await sleep(300); },
+        summary: "Click two years on the graph, or drag across it, to zoom to that period, here 2009 to 2020. The lists above the graph do the same.",
+        text: `<p>To zoom, <b>click two years on the graph</b>, or drag across it. The buttons and year lists above the graph do the same, and <b>Show all years</b> brings back the full record from 1990.</p>
+               <p>Show <b>2009 to 2020</b>: the period of the EU&rsquo;s first binding national targets, set in 2009 for 2020.</p>`,
+        target: () => ["ccYears", "tsPlot"].map(id => document.getElementById(id)), place: "right",
+        prepare: async () => { const b = document.getElementById("tsPlot"); if (b) b.scrollIntoView({ block: "center", behavior: "smooth" }); await sleep(300); },
         task: "Set the years to 2009 and 2020.",
         done: () => valIs("yearFrom", "2009") && valIs("yearTo", "2020"),
         auto: () => setYears(2009, 2020)
@@ -1644,8 +1645,8 @@
       {
         id: "policies", phase: "Panel 1B · Emissions over time", where: "page", tab: "explorer",
         title: "Panel 1B · Show policies by level",
-        summary: "Policy Interventions draws policy lines on the chart, grouped as International, EU and National. Switch off International and EU to keep national policies only.",
-        text: `<p><b>Policy Interventions</b> draws each policy as a labelled line on the chart, coloured by its level: <b>International</b>, <b>EU</b> and <b>National</b>. The numbers give how many policies each group holds.</p>
+        summary: "Policies places a marker for each policy above the graph, in International, EU and National rows. Switch off International and EU to keep national policies only.",
+        text: `<p>Each policy has a marker above the graph, in the row of its level: <b>International</b>, <b>EU</b> or <b>National</b>. A number on a marker means several policies. Click a marker, or a policy in its list, to open the policy in the Policy Intelligence Panel (3A).</p>
                <p>Switch off <b>International</b> and <b>EU</b> to keep only Ireland&rsquo;s own policies. The matching nodes of the roadmap (panel 3B) fade too.</p>`,
         target: "#ccPolicies", place: "bottom",
         task: "Switch off International and EU.",
@@ -1655,9 +1656,9 @@
       {
         id: "chart", phase: "Panel 1B · Emissions over time", where: "page", tab: "explorer",
         title: "Panel 1B · Emissions over time",
-        summary: "The national series with its policy lines and two headline figures; the title bar opens Trend Analysis.",
-        text: `<p>Panel 1B plots the series you chose, with the policy lines on top. Zoom with the buttons in the corner.</p>
-               <p>The two figures below describe the series: the <b>change in emissions since 2019</b> and the <b>average yearly change since 2019</b> (a linear fit). They do not measure the effect of any policy.</p>
+        summary: "The national series with its policy markers and three headline figures; the title bar opens Trend Analysis.",
+        text: `<p>Panel 1B plots the series you chose, with the policy markers above it. Hover over the graph to read a year.</p>
+               <p>The three figures below follow the years shown: the <b>change</b>, the <b>average per year</b> and the <b>highest year</b>. They do not measure the effect of any policy.</p>
                <p>For a deeper analysis, press <b>Open Trend Analysis</b> in the panel&rsquo;s title bar.</p>`,
         target: exPanel("Emissions analysis"), place: "right",
         task: "Press Open Trend Analysis in the title bar.",
