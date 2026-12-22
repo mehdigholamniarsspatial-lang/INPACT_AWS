@@ -17,7 +17,7 @@
     capmf: { label: "OECD stringency", max: 10, digits: 2 },
     gated: { label: "Equal-weight intensity", max: 1, digits: 2 },
   };
-  let DATA = [], YEARS = [];
+  let DATA = [], YEARS = [], city = null;
 
   /* ------------------------------------------------------------------ controls */
   const $ = (id) => document.getElementById(id);
@@ -25,7 +25,7 @@
   setPressed($("view"), state.view); setPressed($("group"), state.group);
   $("metric").value = state.metric; $("sort").value = state.sort; $("q").value = state.q;
   $("year").value = state.year; $("year-out").textContent = state.year;
-  App.seg($("view"), (v) => { state.view = v; render(); });
+  App.seg($("view"), (v) => { stop(); state.view = v; render(); });
   App.seg($("group"), (v) => { state.group = v; render(); });
   $("metric").addEventListener("change", (e) => { state.metric = e.target.value; render(); });
   $("sort").addEventListener("change", (e) => { state.sort = e.target.value; render(); });
@@ -38,9 +38,10 @@
     if (timer) return stop();
     if (state.year >= 2023) setYear(2000);
     $("play").textContent = "❚❚ Pause";
-    timer = setInterval(() => { if (state.year >= 2023) return stop(); setYear(state.year + 1); }, 750);
+    if (city) city.playing(true);
+    timer = setInterval(() => { if (state.year >= 2023) return stop(); setYear(state.year + 1); }, state.view === "city" ? city.PLAY_MS : 750);
   });
-  function stop() { clearInterval(timer); timer = null; $("play").textContent = "▶ Play"; }
+  function stop() { if (!timer) return; clearInterval(timer); timer = null; $("play").textContent = "▶ Play"; if (city) city.playing(false); if (state.view === "city") laterCharts(); }
 
   $("drawer-close").addEventListener("click", closeDrawer);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
@@ -104,11 +105,11 @@
   /* ------------------------------------------------------------------ render */
   function render() {
     if (!DATA.length) return;
-    $("metric-control").style.opacity = state.view === "grid" ? 1 : 0.45;
-    $("metric").disabled = state.view !== "grid";
+    $("metric-control").style.opacity = state.view !== "life" ? 1 : 0.45;
+    $("metric").disabled = state.view === "life";
     const groups = grouped(filtered());
     drawLegend();
-    if (state.view === "grid") drawGrid(groups); else drawLife(groups);
+    if (state.view === "grid") drawGrid(groups); else if (state.view === "city") drawCity(groups); else drawLife(groups);
     drawSnapshot();
     drawCharts(groups);
     syncUrl();
@@ -125,6 +126,8 @@
         <span><span class="sw" style="background:#fff;border:1.5px dotted #4B5C65"></span>Expired, lingering effect</span>
         ${state.metric === "capmf" ? '<span><span class="sw" style="background:repeating-linear-gradient(45deg,#fff 0 3px,#DCE3E2 3px 4px)"></span>No OECD match</span>' : ""}
         <span>▸ start, ▮ end</span>`;
+    } else if (state.view === "city") {
+      el.innerHTML = `<span><b>Each building is one policy series; each district is one group.</b> Height shows ${METRIC[state.metric].label.replace(/^(?!OECD)./, (c) => c.toLowerCase())} on one scale for all years, not emissions reductions. Drag to turn, click a building for details. Tall buildings can hide others: use the intensity grid to compare values.</span>`;
     } else {
       el.innerHTML = [...new Set(DATA.map((s) => s.mechanism))].sort((a, b) => G.mechanismOrder.indexOf(a) - G.mechanismOrder.indexOf(b))
         .map((m) => `<span data-term="mechanisms.${m}"><span class="sw" style="background:${App.mechColor(m)}"></span>${App.esc(App.mechLabel(m))}</span>`).join("") +
@@ -264,6 +267,15 @@
     cursor(f, years);
   }
 
+  /* --------------------------------------------------------------- city view (city.js) */
+  function drawCity(groups) {
+    if (!groups.length) { $("canvas").innerHTML = '<div class="empty">No policies match these filters. Turn a sector or layer back on, or clear the search box.</div>'; return; }
+    city = city || App.PolicyCity({ font: tlFont, tip: cellTip, onPick: openDrawer, onYear: (y) => setYear(y), togglePlay: () => $("play").click(), stop });
+    city.show($("canvas"), groups.map((g) => ({ key: g.key, label: groupLabel(g.key), color: groupColor(g.key), rows: g.rows })),
+      { key: state.metric, label: METRIC[state.metric].label, scale: d3.max(DATA, (s) => d3.max(s.years[state.metric])) }, state.year);
+  }
+  const laterCharts = debounce(() => drawCharts(grouped(filtered())), 400);
+
   function shade(v, m) { return Math.sqrt(Math.max(0, Math.min(1, v / m.max))); }
 
   function cellTip(s, i) {
@@ -327,7 +339,8 @@
   function setYear(y, rerender = true) {
     state.year = Math.max(2000, Math.min(2023, y));
     $("year").value = state.year; $("year-out").textContent = state.year;
-    if (rerender) render(); else { drawSnapshot(); syncUrl(); }
+    if (rerender && state.view === "city" && city) { city.year(state.year); drawSnapshot(); syncUrl(); if (!timer) laterCharts(); } // no full redraw: keeps the animation smooth
+    else if (rerender) render(); else { drawSnapshot(); syncUrl(); }
   }
 
   function drawSnapshot() {

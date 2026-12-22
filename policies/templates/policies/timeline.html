@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <h1>Policy timeline</h1>
-    <p class="muted prose">Every policy series from 2000 to 2023. A series is one policy in one sector. The intensity grid shows how strongly each policy bore on its sector each year. The lifespan view shows when each policy started and ended. Pick a year to see which policies were recorded as active.</p>
+    <p class="muted prose">Every policy series from 2000 to 2023. A series is one policy in one sector. The intensity grid shows how strongly each policy bore on its sector each year. The lifespan view shows when each policy started and ended. The 3D city shows the same values as a skyline, for presentations. Pick a year to see which policies were recorded as active.</p>
   </div>
   <a class="btn ghost csv-link" id="export" href="#"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10"/></svg>Download filtered CSV</a>
 </div>
@@ -15,7 +15,7 @@
     <div class="tl-toolbar">
       <div class="controls">
         <div class="control"><span class="label">View</span>
-          <div class="seg" id="view"><button data-value="grid" aria-pressed="true">Intensity grid</button><button data-value="life" aria-pressed="false">Lifespan</button></div></div>
+          <div class="seg" id="view"><button data-value="grid" aria-pressed="true">Intensity grid</button><button data-value="life" aria-pressed="false">Lifespan</button><button data-value="city" aria-pressed="false">3D city</button></div></div>
         <div class="control" id="metric-control"><label for="metric">Shade cells by</label>
           <select id="metric">
             <option value="intensity">Policy intensity (main index)</option>
@@ -67,5 +67,6 @@
 {% block scripts %}
 <script src="{% static 'policies/vendor/d3.min.js' %}"></script>
 <script src="{% static 'policies/vendor/plotly.min.js' %}"></script>
-<script src="{% static 'policies/js/timeline.js' %}"></script>
+<script src="{% static 'policies/js/city.js' %}?v=20261222f"></script>
+<script src="{% static 'policies/js/timeline.js' %}?v=20261222a"></script>
 {% endblock %}

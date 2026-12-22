@@ -568,3 +568,17 @@ html.embedded main#main { padding-top: 22px; }
   .prose-block section { max-width: none; break-inside: avoid; -webkit-column-break-inside: avoid; }
 }
 @media (max-width: 640px) { .aq-text { padding-right: 10px; } .aq-cue { display: none; } .aq-tl li.sel .aq-cue { display: block; position: static; transform: none; margin-top: 2px; } }
+
+/* Timeline: 3D policy city (city.js) */
+.city { position: relative; background: #0A2029; display: flex; flex-direction: column; }
+.city-cv { display: block; width: 100%; height: max(420px, min(56vw, 680px, 100vh - 80px)); cursor: grab; touch-action: pan-y; }
+.city-cv:active { cursor: grabbing; }
+.city-cv:focus-visible { outline-offset: -3px; }
+.city-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; background: #0D2F39; }
+.city-bar input { flex: 1 1 140px; min-width: 110px; accent-color: var(--cursor); }
+.city-bar button { font: 600 13px var(--sans); padding: 6px 11px; border-radius: var(--r-sm); border: 1px solid rgba(216,233,234,.35); background: transparent; color: #EAF3F3; cursor: pointer; }
+.city-bar button:hover, .city-bar button[aria-pressed="true"] { background: rgba(216,233,234,.18); }
+.city-bar button.main { background: #D8E9EA; border-color: #D8E9EA; color: #0B3A45; }
+.city-bar button.main:hover { background: #fff; }
+.city.fill { position: fixed; inset: 0; z-index: 60; }
+.city:fullscreen .city-cv, .city.fill .city-cv { flex: 1 1 auto; height: auto; min-height: 0; }
