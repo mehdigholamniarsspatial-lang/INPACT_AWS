@@ -172,9 +172,8 @@ The main analytical dashboard.
   Subsector), year range, and **Policy Interventions** checkboxes by
   jurisdiction.
 * **1B Time-Series Emissions Analysis:** observed emissions from the CSV data,
-  plus a no-policy baseline, a policy-adjusted pathway, a forecast and a 95%
-  confidence band. These are computed from the observed values by the model in
-  `index.html`. Policy guide-lines are annotated on the chart.
+  with two figures computed in `index.html`: the change since 2019 and the
+  average yearly change since 2019 (linear fit). Policy guide-lines are annotated on the chart.
 * **2 Spatial Environmental Mapping:** Esri World Imagery satellite base map
   (no API key needed; needs an internet connection). EPA MapEIre gridded
   emission layers are chosen with cascading **Year → Sector → Pollutant**

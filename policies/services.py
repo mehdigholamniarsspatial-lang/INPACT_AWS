@@ -181,6 +181,7 @@ def policy_detail(series):
         "instrument_refs": [editorial.LITERATURE[r] for r in (instrument or {}).get("refs", [])],
         "milestones": milestones,
         "notes": editorial.POLICY_NOTES.get(series.policy_id, []),
+        "reporting_ended": editorial.REPORTING_ENDED,
         # EEA-derived rows show the description Ireland reported; OECD-anchored
         # rows and residual bundles use the dashboard's own summaries.
         "eea_description": (series.layer != "residual" and bool(series.eea_pam_ids)

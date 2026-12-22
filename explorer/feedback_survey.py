@@ -46,7 +46,7 @@ from __future__ import annotations
 
 import copy
 
-SURVEY_VERSION = "2026.12-v4.3"
+SURVEY_VERSION = "2026.12-v4.3.1"
 SURVEY_TITLE = "INPACT Multi-Stakeholder Climate Policy Consultation"
 
 # ---------------------------------------------------------------------------
@@ -808,14 +808,15 @@ REFERENCE_POLICIES = [
      "period": "From its introduction (2010; it applied to transport fuels from December 2009) to the latest year "
                "shown in the dashboard",
      "desc": "A tax on the carbon dioxide emitted when fossil fuels such as petrol, diesel, home heating oil, gas and "
-             "coal are burned. It was introduced in 2010, and its rate is set in each year's Budget.",
+             "coal are burned. It began in December 2009 for petrol and diesel and was extended to other fuels from May "
+             "2010. Its rate is set in each year's Budget.",
      "link": "/#policy/policies/irl-p0005--transport/", "exclude_prefix": "Carbon Tax"},
     {"code": "cap", "title": "Climate Action Plan", "timeline": "Climate Action Plan 2019", "level": "National",
      "lead": "Prepared by the Department of Climate, Energy and the Environment with all departments; approved by "
              "Government",
      "period": "From 2019 to the latest year shown in the dashboard (the framework across its editions)",
-     "desc": "The Government's plan for meeting Ireland's climate targets, first published in 2019 and updated each "
-             "year. It sets out actions for each sector of the economy, and recent editions set emission ceilings "
+     "desc": "The Government's plan for meeting Ireland's climate targets, first published in 2019 and updated "
+             "regularly since (an annual update is required by law). It sets out actions for each sector of the economy, and recent editions set emission ceilings "
              "for each sector.",
      "link": "/#policy/timeline/", "exclude_prefix": "Climate Action Plan"},
 ]

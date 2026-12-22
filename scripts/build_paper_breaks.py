@@ -1,6 +1,9 @@
 """Build explorer/static/explorer/trend/paper-breaks.json from the sector break workbook.
 
-The workbook ("Ireland all sector break point estimation.xlsx") lists structural breaks
+The workbook ("Ireland all sector break point estimation.xlsx") holds the 408 rows for Ireland of
+"all_structural_breaks.csv" (Tebecis and Crespo Cuaresma, 2024, Zenodo, version 3,
+doi:10.5281/zenodo.14223997, CC BY 4.0), described in Tebecis and Crespo Cuaresma (2025),
+Scientific Data 12:42, doi:10.1038/s41597-024-04321-w. It lists structural breaks
 detected in Ireland's emissions for each gas and IPCC sector, for two comparison samples
 (EU15, OECD) and three significance levels (0.05, 0.01, 0.001). Its sectors follow the
 IPCC classification that the GCCMPD uses to link policies to sectoral emissions
@@ -96,8 +99,12 @@ def main(path):
         for lst in g.values():
             lst.sort(key=lambda b: (b["sample"], b["level"], b["year"], b["code"]))
     doc = {
-        "source": "Ireland all sector break point estimation (workbook); IPCC sectors as in the GCCMPD "
-                  "(Wu et al., 2024, Scientific Data 11:580, doi:10.1038/s41597-024-03411-z)",
+        "source": "Tebecis, T. and Crespo Cuaresma, J. (2025). A dataset of structural breaks in greenhouse gas "
+                  "emissions for climate policy evaluation. Scientific Data 12:42, doi:10.1038/s41597-024-04321-w. "
+                  "Data: Zenodo, version 3, doi:10.5281/zenodo.14223997",
+        "licence": "CC BY 4.0",
+        "changes": "Rows for Ireland only, matched to the sector names of the Trend Analysis tab; "
+                   "rows with no matching sector are left out",
         "samples": sorted(df["sample"].unique().tolist()),
         "levels": sorted(float(v) for v in df["target p-value"].unique()),
         "breaks": out,

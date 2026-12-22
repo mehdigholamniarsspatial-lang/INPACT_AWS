@@ -3332,7 +3332,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
     </a>
     <div class="header-text">
       <h1 class="app-title"><span class="accent">Ireland</span> Greenhouse Gas Policy Impact Explorer</h1>
-      <p class="app-subtitle">Explore greenhouse gas emissions, atmospheric pollutants, climate policies and policy effectiveness across Ireland.</p>
+      <p class="app-subtitle">Explore greenhouse gas emissions, atmospheric pollutants and climate policies across Ireland.</p>
     </div>
     </div><!-- /brand -->
     <!-- Shown only when the map is opened on its own (/map/) -->
@@ -3450,7 +3450,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
           <label class="form-label" for="secSub" style="font-size:.72rem;font-weight:700;margin-bottom:.15rem">Subsector</label>
           <select id="secSub" class="form-select form-select-sm" aria-label="Subsector"></select>
           <div class="text-muted mt-2" style="font-size:.68rem">
-            EPA sectoral inventory, 1990–2025 (kt CO₂-eq, plotted in Mt). "All / All" = national total incl. LULUCF.
+            EPA sectoral inventory, 1990–2024 (final) and 2025 (provisional) (kt CO₂-eq, plotted in Mt). "All / All" = national total incl. LULUCF.
           </div>
         </div>
       </div></div>
@@ -3545,10 +3545,8 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             </div>
             <div class="chart-wrap"><canvas id="emissionsChart" role="img" aria-label="Emissions time series chart"></canvas></div>
             <div class="chart-kpis">
-              <div class="mini-kpi"><div class="lbl">Emission Reduction (since 2019)</div><div class="val down" id="kpiReduction">−8.9%</div><div class="sub">vs pre-policy trajectory</div></div>
-              <div class="mini-kpi"><div class="lbl">Avoided Emissions</div><div class="val down" id="kpiAvoided">6.3 MtCO₂e</div><div class="sub">vs no-policy baseline, 2020 onward</div></div>
-              <div class="mini-kpi"><div class="lbl">Trend Change (post-policy)</div><div class="val" id="kpiTrend">−1.4</div><div class="sub">MtCO₂e per year</div></div>
-              <div class="mini-kpi"><div class="lbl">Statistical Confidence</div><div class="val" id="kpiConf">87%</div><div class="sub">interrupted time-series model</div></div>
+              <div class="mini-kpi"><div class="lbl">Change in emissions since 2019</div><div class="val down" id="kpiReduction">–</div><div class="sub">simple change between two years</div></div>
+              <div class="mini-kpi"><div class="lbl">Average yearly change since 2019</div><div class="val" id="kpiTrend">–</div><div class="sub">MtCO₂e per year (linear fit)</div></div>
             </div>
           </div>
         </section>
@@ -4314,13 +4312,13 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <i class="bi bi-clipboard2-check me-1" style="color:var(--emerald)"></i>Climate Action Plan 2019
             </h3>
             <div class="policy-meta mb-3">
-              <div class="row-line"><span class="k">Implementation Year</span><span class="v" id="piYear">2019</span></div>
+              <div class="row-line"><span class="k">Year (adoption or target)</span><span class="v" id="piYear">2019</span></div>
               <div class="row-line"><span class="k">Jurisdiction / Type</span><span class="v" id="piCategory">National · Strategic / planning</span></div>
               <div class="row-line"><span class="k">Lead Body</span><span class="v" id="piAgency">Government of Ireland</span></div>
               <div class="row-line"><span class="k">Affected Sector(s)</span><span class="v" id="piSectors">Cross-cutting (all sectors)</span></div>
             </div>
             <div class="kpi-grid mb-3">
-              <div class="kpi-card"><div class="lbl">Intended Direction</div><div class="val" id="piDirection">Reduce</div><div class="sub">net effect on emissions</div></div>
+              <div class="kpi-card"><div class="lbl">Expected Direction</div><div class="val" id="piDirection">Reduce</div><div class="sub">our classification, not measured</div></div>
               <div class="kpi-card"><div class="lbl">Jurisdiction</div><div class="val" id="piJuris" style="font-size:1.15rem">National</div><div class="sub">policy level</div></div>
               <div class="kpi-card"><div class="lbl">Instrument</div><div class="val" id="piInstrument" style="font-size:.92rem;line-height:1.2">Planning / sectoral actions</div><div class="sub">mechanism</div></div>
               <div class="kpi-card"><div class="lbl">Status / Outcome</div><div class="val" id="piOutcome" style="font-size:.82rem;line-height:1.22">Partially implemented; superseded by statutory CAPs</div><div class="sub">to date</div></div>
@@ -4333,7 +4331,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <ul id="piNarrativeList">
                 <li><strong>Where it sits:</strong> <span id="piWhere">National strategic plan affecting cross-cutting sectors.</span></li>
                 <li><strong>Status to date:</strong> <span id="piStatus">Partially implemented; superseded by statutory CAPs.</span></li>
-                <li><strong>Note:</strong> attribution of emission change to any single policy is indicative and subject to uncertainty.</li>
+                <li><strong>Note:</strong> this dashboard does not estimate how much any single policy changed emissions.</li>
               </ul>
             </div>
             <!-- Hidden on the main page (8 Dec 2026): the title bar's "Open Policy Timeline" opens the section.
@@ -4524,10 +4522,14 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
         </div>
         <div class="tr-paper-info-txt" id="trPaperInfo" hidden>
           Structural breaks estimated for Ireland, by IPCC sector, against a comparison sample of countries (EU15 or OECD),
-          significant at p &lt; 0.05 or stronger (hover a year for its exact estimate). Sectors follow the IPCC classification the GCCMPD uses to link climate policies
-          to sectoral emissions (Wu et al., 2024, <i>Scientific Data</i> 11:580). Click a year to add it as a breakpoint;
-          its line is labelled with the sector it was found in. ↑ the break raised emissions, ↓ it lowered them.
+          significant at p &lt; 0.05 or stronger (hover a year for its exact estimate). They allow for GDP and population, and use EDGAR v8.0 emissions for 1995&ndash;2022,
+          so they may not match breaks in the EPA inventory. A break does not show which policy, if any, caused it.
+          Source: Tebecis and Crespo Cuaresma (2025), <a href="https://doi.org/10.1038/s41597-024-04321-w" target="_blank" rel="noopener"><i>Scientific Data</i> 12:42</a>;
+          <a href="https://doi.org/10.5281/zenodo.14223997" target="_blank" rel="noopener">data on Zenodo</a> (CC BY 4.0; rows for Ireland, matched to the sectors of this tab).
+          Sectors are IPCC categories, which the GCCMPD also uses to classify climate policies (Wu et al., 2024, <i>Scientific Data</i> 11:580). Click a year to add it as a breakpoint;
+          its line is labelled with the sector it was found in. ↑ emissions were higher after the break than the comparison suggests, ↓ lower.
         </div>
+        <p class="small text-muted mb-2" style="font-size:.76rem;line-height:1.35">Source: Tebecis and Crespo Cuaresma (2025), <a href="https://doi.org/10.1038/s41597-024-04321-w" target="_blank" rel="noopener">A dataset of structural breaks in greenhouse gas emissions for climate policy evaluation</a>, <i>Scientific Data</i> 12:42.</p>
         <div class="tr-paper-opts">
           <select id="trPaperSample" class="form-select form-select-sm" aria-label="Comparison sample"></select>
         </div>
@@ -4746,7 +4748,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
         <span class="tp-count" title="Policies drawn on the chart"><b id="trPolCount">0</b> on chart</span>
       </div>
       <div class="trend-hint mb-2">
-        Tick a policy to draw it as a vertical line at the year it started.
+        Tick a policy to draw it as a vertical line at the year recorded for it (adoption, start or target year).
         Hover the line for its full description and a link to the Policy Timeline.
       </div>
       <!-- Period filter: off by default; when on, two-handle slider limits both lists -->
@@ -4834,7 +4836,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
 
     <!-- Intro continued -->
     <div class="about-section">
-      <p>As Ireland works towards legally binding climate targets&mdash;including a 51% reduction in greenhouse gas emissions by 2030 and net-zero emissions by 2050&mdash;there is an urgent need to understand which policies have been effective, where gaps remain, and how future policy can deliver meaningful climate action. INPACT provides the scientific evidence needed to support these decisions.</p>
+      <p>As Ireland works towards statutory climate targets&mdash;including a 51% reduction in greenhouse gas emissions by 2030 and net-zero emissions by 2050&mdash;there is an urgent need to understand which policies have been effective, where gaps remain, and how future policy can deliver meaningful climate action. INPACT provides the scientific evidence needed to support these decisions.</p>
     </div>
 
     <!-- Mission -->
@@ -4865,7 +4867,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
     <div class="about-section">
       <h3><span class="sec-icon"><i class="bi bi-question-diamond"></i></span>Why INPACT Matters</h3>
       <p>Climate policies are often evaluated using reported emissions data, yet the ultimate measure of success is their impact on the atmosphere itself. Despite significant investment in emissions reduction strategies, greenhouse gas concentrations continue to rise globally, and Ireland remains at risk of missing key climate targets.</p>
-      <p>INPACT bridges this gap by linking policy interventions directly to atmospheric observations and climate indicators. The project will generate robust evidence on the effectiveness of historical policies, identify barriers to successful implementation, and support the development of more effective and equitable climate solutions.</p>
+      <p>INPACT aims to bridge this gap by comparing policies with atmospheric observations and climate indicators. The project will generate robust evidence on the effectiveness of historical policies, identify barriers to successful implementation, and support the development of more effective and equitable climate solutions.</p>
       <p>The project&rsquo;s findings will help policymakers understand not only whether policies worked, but also:</p>
       <div class="why-grid">
         <div class="why-card"><div class="q">Why did they work?</div><div class="a">Understanding the mechanisms behind effective interventions.</div></div>
@@ -4879,7 +4881,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
       <h3><span class="sec-icon"><i class="bi bi-database-gear"></i></span>Data, Science and Innovation</h3>
       <p>This dashboard brings together the following open datasets. Their providers, coverage, licences and citations are listed in <b>Datasets</b>.</p>
       <div class="data-chips">
-        <span class="data-chip"><i class="bi bi-file-earmark-bar-graph"></i>EPA national GHG inventory, 1990&ndash;2024 (Ireland&rsquo;s UNFCCC submission)</span>
+        <span class="data-chip"><i class="bi bi-file-earmark-bar-graph"></i>EPA national GHG inventory, 1990&ndash;2024 (final) and provisional estimates for 2025</span>
         <span class="data-chip"><i class="bi bi-grid-3x3"></i>EPA MapEIre gridded emissions (1&nbsp;km)</span>
         <span class="data-chip"><i class="bi bi-layers"></i>EDGAR gridded GHG emissions (European Commission JRC)</span>
         <span class="data-chip"><i class="bi bi-cloud-haze2"></i>EDGAR v8.1 gridded air pollutant emissions, 1970&ndash;2022 (European Commission JRC)</span>
@@ -4995,7 +4997,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
     <div class="about-hero sbreak-hero">
       <div class="eyebrow">Companion Analysis Tool</div>
       <h2>Structural Break Analysis</h2>
-      <p>An interactive companion app that fits trend lines to Ireland&rsquo;s greenhouse gas emissions and pinpoints the years when those trends changed &mdash; helping you see, and quantify, the effect of climate policy over time.</p>
+      <p>An interactive companion app that fits trend lines to Ireland&rsquo;s greenhouse gas emissions and pinpoints the years when those trends changed &mdash; helping you see when emission trends changed and compare those years with policy dates.</p>
     </div>
 
     <!-- Launch card + what it does -->
@@ -5006,7 +5008,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
         <h3><span class="sec-icon"><i class="bi bi-bar-chart-steps"></i></span>What this tool does</h3>
         <p>Emissions rarely follow a single straight line. A gas or sector might fall steadily for years, then flatten &mdash; or start dropping faster after a new policy takes effect. The Structural Break Analysis app lets you split the timeline at those turning points (called <strong>structural break dates</strong>) and fit a separate trend line to each period, so you can compare the &ldquo;before&rdquo; and &ldquo;after&rdquo; of any change.</p>
         <p>You choose a greenhouse gas (CO&#8322;, CH&#8324;, N&#8322;O, or the national total) and a sector, then mark the years where you think the trend shifted. The app fits the trends for you and reports the full statistics for each period &mdash; the slope (how fast emissions are rising or falling), the goodness of fit, and whether the change is statistically significant.</p>
-        <p>Climate policy markers &mdash; EU, national, and international &mdash; can be overlaid directly on the charts, making it easy to line up a turning point in the data with the policy that may have caused it. Everything is designed for presentation and publication: charts, statistics tables, and cleaned data can all be exported in high resolution.</p>
+        <p>Climate policy markers &mdash; EU, national, and international &mdash; can be overlaid directly on the charts, making it easy to line up a turning point in the data with policies introduced around the same time (timing alone does not show cause). Everything is designed for presentation and publication: charts, statistics tables, and cleaned data can all be exported in high resolution.</p>
         <p>The app opens in a new browser tab and runs on Streamlit Community Cloud. It is a self-contained tool &mdash; nothing you do there changes the data in this dashboard.</p>
       </div>
 
@@ -5296,16 +5298,14 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
         <div class="ug-step" data-step="inventory">
           <button type="button" class="ug-step-head" aria-expanded="false" aria-controls="ugB2">
             <span class="ug-step-num">2</span><i class="bi bi-graph-up-arrow ug-step-ic" aria-hidden="true"></i>
-            <span class="ug-step-txt"><b>Explore Ireland&rsquo;s national GHG inventory (1990&ndash;2025)</b><span>Pick a gas, a sector and a year range, then read the key indicators.</span></span>
+            <span class="ug-step-txt"><b>Explore Ireland&rsquo;s national GHG inventory (1990&ndash;2024 final, 2025 provisional)</b><span>Pick a gas, a sector and a year range, then read the key indicators.</span></span>
             <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
           </button>
           <div class="ug-step-body" id="ugB2">
-            <p>The <b>Explorer Dashboard</b> charts Ireland&rsquo;s emissions from the EPA national inventory. Choose a <b>gas</b>, a <b>sector</b> and a <b>year range</b>; the chart and the four key indicators update together. Tap an indicator to see what it tells you:</p>
+            <p>The <b>Explorer Dashboard</b> charts Ireland&rsquo;s emissions from the EPA national inventory. Choose a <b>gas</b>, a <b>sector</b> and a <b>year range</b>; the chart and the two key indicators update together. Tap an indicator to see what it tells you:</p>
             <div class="ug-chips" role="group" aria-label="Key indicators">
-              <button type="button" class="ug-chip" aria-pressed="false" data-explain="How far emissions are below (or above) the path they were on before the policy, in per cent."><i class="bi bi-arrow-down-circle"></i>Emission reduction</button>
-              <button type="button" class="ug-chip" aria-pressed="false" data-explain="An estimate of the emissions that did not happen because of policy, compared with a no-policy baseline."><i class="bi bi-shield-check"></i>Avoided emissions</button>
-              <button type="button" class="ug-chip" aria-pressed="false" data-explain="How much the emission trend changed after a policy took effect, compared with the trend before it."><i class="bi bi-graph-down"></i>Trend change</button>
-              <button type="button" class="ug-chip" aria-pressed="false" data-explain="How confident the statistical (interrupted time-series) model is that the change is real and not chance."><i class="bi bi-patch-check"></i>Statistical confidence</button>
+              <button type="button" class="ug-chip" aria-pressed="false" data-explain="The percentage change in emissions between 2019 and the latest year."><i class="bi bi-arrow-down-circle"></i>Change in emissions</button>
+              <button type="button" class="ug-chip" aria-pressed="false" data-explain="The average yearly change in emissions since 2019 (linear fit)."><i class="bi bi-graph-down"></i>Average yearly change</button>
             </div>
             <div class="ug-explain" aria-live="polite">Select an indicator above.</div>
             <div class="ug-actions">
@@ -5323,7 +5323,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
           </button>
           <div class="ug-step-body" id="ugB3">
-            <p>Use the jurisdiction toggles beside the chart to show policy markers and see <b>when</b> international, EU and national climate policies started, right on top of the emissions line. The <b>Policy Intelligence Panel</b> explains each policy and links to its full profile, and the <b>Climate Policy Roadmap</b> shows the path from 1992 to 2050.</p>
+            <p>Use the jurisdiction toggles beside the chart to show policy markers and see <b>when</b> international, EU and national climate policies were adopted, right on top of the emissions line. The <b>Policy Intelligence Panel</b> explains each policy and links to its full profile, and the <b>Climate Policy Roadmap</b> shows the path from 1992 to 2050.</p>
             <div class="ug-chips">
               <span class="ug-chip static"><i class="bi bi-globe2"></i>International</span>
               <span class="ug-chip static"><i class="bi bi-flag"></i>EU</span>
@@ -5532,8 +5532,8 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <p>Click a row in the Timeline (or a strip in the Overview&rsquo;s policy river) to open a <b>quick view</b>. Then press <b>Open the full policy profile</b> for everything the dataset records about it. Tap each level to see what it contains:</p>
             <div class="ug-chips" role="group" aria-label="Policy description levels">
               <button type="button" class="ug-chip" aria-pressed="false" data-explain="Sector, mechanism, layer and source tags; a short summary; a year-by-year chart; the status in the selected year; the intensity formula with its three terms; the years active; the OECD match; why it was selected; its reported saving; and the other sectors the same policy covers."><i class="bi bi-window-sidebar"></i>Quick view</button>
-              <button type="button" class="ug-chip" aria-pressed="false" data-explain="About this policy, verification notes against official sources, key milestones, an explanation of its instrument type, year-by-year indices (0&ndash;1) and OECD stringency (0&ndash;10), its classification (mechanism, layer, instrument type, regime, gases, bundle, why selected, how to combine), fixed scores, the OECD CAPMF link, the same policy in other sectors, overlapping policies and sources."><i class="bi bi-file-earmark-richtext"></i>Full profile</button>
-              <button type="button" class="ug-chip" aria-pressed="false" data-explain="In the Explorer Dashboard, picking a policy on the emissions chart fills the Policy Intelligence Panel: implementation year, jurisdiction (international, EU or national), lead body, affected sectors, intended direction, instrument and status. Its link opens the matching profile here in the Policy Timeline."><i class="bi bi-lightbulb"></i>From the Explorer</button>
+              <button type="button" class="ug-chip" aria-pressed="false" data-explain="About this policy, notes on official sources, key milestones, an explanation of its instrument type, year-by-year indices (0&ndash;1) and OECD stringency (0&ndash;10), its classification (mechanism, layer, instrument type, regime, gases, bundle, why selected, how to combine), fixed scores, the OECD CAPMF link, the same policy in other sectors, overlapping policies and sources."><i class="bi bi-file-earmark-richtext"></i>Full profile</button>
+              <button type="button" class="ug-chip" aria-pressed="false" data-explain="In the Explorer Dashboard, picking a policy on the emissions chart fills the Policy Intelligence Panel: year (adoption or target), jurisdiction (international, EU or national), lead body, affected sectors, intended direction, instrument and status. Its link opens the matching profile here in the Policy Timeline."><i class="bi bi-lightbulb"></i>From the Explorer</button>
             </div>
             <div class="ug-explain" aria-live="polite">Select a level above.</div>
             <div class="ug-actions">
@@ -5625,7 +5625,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
           </button>
           <div class="ug-step-body" id="ugP7">
-            <p><b>OECD Scores.</b> The OECD Climate Actions and Policies Measurement Framework (CAPMF) rates how stringent each type of climate policy is in a country, from 0 (none) to 10 (most stringent). It is organised in four levels: sectoral, cross-sectoral and international; 15 modules; policy categories such as carbon taxes or building codes; and detailed indicators such as the carbon tax on buildings. The heatmap shows Ireland&rsquo;s scores for the 56 categories from 1990 to 2023: filter it to all categories, those used in the dataset or those ever above zero, and use <b>Compare scores over time</b> to plot categories or indicators side by side.</p>
+            <p><b>OECD Scores.</b> The OECD Climate Actions and Policies Measurement Framework (CAPMF) rates how stringent each type of climate policy is in a country, from 0 (not stringent) to 10 (very stringent, relative to other countries; for yes/no indicators 10 means the policy is in place). It is organised in four levels: sectoral, cross-sectoral and international; 15 modules; policy categories such as carbon taxes or building codes; and detailed indicators such as the carbon tax on buildings. The heatmap shows Ireland&rsquo;s scores for the 56 categories from 1990 to 2023: filter it to all categories, those used in the dataset or those ever above zero, and use <b>Compare scores over time</b> to plot categories or indicators side by side.</p>
             <p><b>Methods.</b> Follow the selection flow from 115 candidates to the core dataset, the scoring and aggregation rules, the sensitivity index, the 90% selection rule by sector, the assumed timing profiles, the internal consistency checks, known overlaps and the data dictionary. Every candidate is listed with the reason it was kept or excluded.</p>
             <p><b>About.</b> The scope, the two main sources (Ireland&rsquo;s reports to the EEA policies and measures database, and the OECD CAPMF) and how they are combined, intended use and limitations, key literature and a ready-to-copy citation.</p>
             <div class="ug-note"><i class="bi bi-exclamation-triangle"></i><span><b>Before you compare numbers:</b> intensity is a relative index, not emissions saved; reported savings are used only for selection and must not be summed; and rows overlap, so check a policy&rsquo;s &ldquo;how to combine&rdquo; note before adding series together.</span></div>
@@ -5709,7 +5709,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
           <div class="ug-ideas">
             <div class="ug-idea"><b><i class="bi bi-grid-3x3"></i> MapEIre</b><span>The EPA&rsquo;s national inventory mapped on a 1&nbsp;km grid (Aarhus University). <em>Years: 2015, 2016 and 2019.</em> Layers: <b>Year &rarr; Sector &rarr; Pollutant</b>, with 33 pollutants (greenhouse gases, air pollutants, heavy metals and persistent organic pollutants) for 15 GNFR source sectors.</span></div>
             <div class="ug-idea"><b><i class="bi bi-layers"></i> EDGAR</b><span>The European Commission JRC&rsquo;s bottom-up inventory on a 0.1&deg; grid. Layers: <b>Pollutant &rarr; Sector &rarr; Year &rarr; Period</b>. <b>Greenhouse gases</b> (EDGAR 2025 GHG): CO&#8322; (fossil), CH&#8324; and N&#8322;O across eight sectors, <em>2000&ndash;2024, annual or monthly</em>. <b>Air pollutants</b> (EDGAR v8.1): NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon by detailed IPCC sector, <em>1970&ndash;2022, annual; monthly 2000&ndash;2022 for sector totals</em>.</span></div>
-            <div class="ug-idea"><b><i class="bi bi-broadcast"></i> Inverse model</b><span>Top-down CH&#8324; and N&#8322;O fluxes from the Horizon Europe PARIS project, estimated from atmospheric measurements. <em>Years: 2013&ndash;2024 (NAME runs) or 2016&ndash;2024 (FLEXPART runs).</em> Layers: <b>Inverse model &rarr; Transport model &rarr; Gas &rarr; Year &rarr; Estimate</b>.</span></div>
+            <div class="ug-idea"><b><i class="bi bi-broadcast"></i> Inverse model</b><span>Top-down CH&#8324; and N&#8322;O fluxes from the Horizon Europe PARIS project, estimated from atmospheric measurements. <em>Years: 2013&ndash;2024 (NAME runs) or 2016&ndash;2024 (FLEXPART runs; the source describes 2017&ndash;2024).</em> Layers: <b>Inverse model &rarr; Transport model &rarr; Gas &rarr; Year &rarr; Estimate</b>.</span></div>
           </div>
           <div class="ug-note"><i class="bi bi-info-circle"></i><span>MapEIre has three years (2015, 2016 and 2019), so its time series shows <b>three samples</b>: the points are the data, and the dashed line between 2016 and 2019 only links them (no values exist in between).</span></div>
         </div>
@@ -5788,7 +5788,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                 <li><b>Significant difference</b>: posterior &minus; prior, only in cells where the prior lies outside the posterior range; the other Ireland cells are grey (&ldquo;not significant&rdquo;).</li>
               </ul>
               <p>The title card gives the <b>Ireland total</b> with its range and the <b>national constraint</b> (posterior range &divide; prior range of the modellers&rsquo; Ireland totals). Its <b>Ireland total over time</b> button, or <b>Total &amp; uncertainty</b> under Estimate, opens a chart of every run&rsquo;s national total with its band, the mean and envelope of the runs, and the EPA inventory, with a table and a CSV download. Its <b>Annual</b>, <b>Monthly</b> and <b>Seasonal cycle</b> buttons switch between calendar-year totals, every month of every run, and the average of each calendar month over the years you choose (for example the CH&#8324; peak in winter).</p>
-              <p><b>Ensemble</b> (Inverse model &rarr; <em>Ensemble</em>). Combines the inversion systems as fluxie does: the <b>mean</b> of their fluxes, with the <b>envelope</b> of their ranges (lowest 15.9th, highest 84.1st percentile), over the years they all cover. Transport model <em>All</em> uses the six runs (2016&ndash;2024); <em>FLEXPART</em> or <em>NAME</em> uses the three systems of that model (NAME from 2013). Two extra estimates show where the systems disagree:</p>
+              <p><b>Ensemble</b> (Inverse model &rarr; <em>Ensemble</em>). Combines the inversion systems as fluxie does: the <b>mean</b> of their fluxes, with the <b>envelope</b> of their ranges (lowest 15.9th, highest 84.1st percentile), over the years they all cover. Transport model <em>All</em> uses the six runs (2016&ndash;2024; the source describes FLEXPART results for 2017&ndash;2024); <em>FLEXPART</em> or <em>NAME</em> uses the three systems of that model (NAME from 2013). Two extra estimates show where the systems disagree:</p>
               <ul class="ug-list">
                 <li><b>Model spread (1 SD of the runs)</b>: the standard deviation of the runs&rsquo; posteriors in each cell, in flux units.</li>
                 <li><b>Model spread (% of the mean)</b>: that spread as a percentage of the ensemble mean. Low values mean the systems agree; high values mean the cell&rsquo;s value depends on the system chosen.</li>
@@ -6750,7 +6750,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
           </button>
           <div class="ug-step-body" id="ugT5">
-            <p>The panel on the right lists the policies you can draw on the chart. <b>Tick a policy</b> to add it as a labelled vertical line at the year it started; untick it to remove the line. The counter at the top shows how many policies are on the chart. The panel has three tabs; tap one to learn more:</p>
+            <p>The panel on the right lists the policies you can draw on the chart. <b>Tick a policy</b> to add it as a labelled vertical line at the year recorded for it (adoption, start or target year); untick it to remove the line. The counter at the top shows how many policies are on the chart. The panel has three tabs; tap one to learn more:</p>
             <div class="ug-chips" role="group" aria-label="Policy overlay tabs">
               <button type="button" class="ug-chip" aria-pressed="false" data-explain="The default tab. It ranks the policies for the gas and sector on the chart: policies of the matching policy sector plus cross-sectoral climate laws, keeping only those that affect the chosen gas. Each row shows its rank, start year, mechanism, reported effect (kt/yr), a relevance bar and its strength. The top 10 are shown; &lsquo;Show all&rsquo; lists the rest, and &lsquo;Top 5 on chart&rsquo; draws the first five at once."><i class="bi bi-star-fill"></i>Most relevant</button>
               <button type="button" class="ug-chip" aria-pressed="false" data-explain="Every policy in the Policy Timeline for one policy sector, in a coloured box. By default only those that affect the chart&rsquo;s gas are listed; switch on &lsquo;Also list policies for other gases&rsquo; to see the rest, and &lsquo;Include cross-sectoral laws&rsquo; to add a second box with the national climate laws."><i class="bi bi-grid-3x3-gap"></i>Sector policies</button>
@@ -7170,7 +7170,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
 <script src="/static/explorer/trend/stats.js"></script>
 <script src="/static/explorer/anim/gifenc.js?v=20261129a"></script>
 <script src="/static/explorer/trend/plot-style.js?v=20261128e"></script>
-<script src="/static/explorer/trend/trend-chart.js?v=20261209g"></script>
+<script src="/static/explorer/trend/trend-chart.js?v=20261222a"></script>
 <script src="/static/explorer/settings-io.js?v=20261128a"></script>
 <script>
 /* Air Quality left panel as an accordion (15 Dec 2026): the emission map card, Shapefile layers and About this
@@ -7269,7 +7269,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
   }));
 })();
 </script>
-<script src="/static/explorer/tour/tour.js?v=20261215a" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261222a" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261209a" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261213b" defer></script>
@@ -7280,8 +7280,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
 /* =====================================================================
    Ireland Greenhouse Gas Policy Impact Explorer
    Observed emissions are loaded from data/ghg_inventory.csv (injected by the
-   Django view). Only the observed series is plotted; a no-policy baseline is
-   computed internally solely to derive the "Avoided Emissions" KPI.
+   Django view). Only the observed series is plotted.
    ===================================================================== */
 "use strict";
 
@@ -7389,7 +7388,7 @@ function smooth(arr, w){
   });
 }
 
-/* Shared: observed series aligned to YEARS + no-policy baseline + headline
+/* Shared: observed series aligned to YEARS + headline
    stats, for any raw kt series that starts at `startYear` and ends at
    `endYear`. Used by both the inventory mode and the Sector Explorer mode. */
 function seriesPackage(rawKt, startYear, endYear, unit){
@@ -7398,37 +7397,9 @@ function seriesPackage(rawKt, startYear, endYear, unit){
 
   const observed = YEARS.map(y => (y >= startYear && y <= endYear) ? (at(y) ?? null) : null);
 
-  // ---- Baseline (no-policy counterfactual): OLS fit on the early window
-  //      (up to 2005), extrapolated with an exponentially damped slope. ----
-  const BASE_FIT_END = Math.min(2005, endYear);
-  const fitX = [], fitY = [];
-  for (let y = startYear; y <= BASE_FIT_END; y++){
-    const v = at(y);
-    if (v != null){ fitX.push(y-startYear); fitY.push(v); }
-  }
-  const { slope, intercept } = ols(fitX, fitY);
-  const bEnd = intercept + slope * (BASE_FIT_END - startYear);
-  const baseline = YEARS.map(y => {
-    let b;
-    if (y <= BASE_FIT_END) b = intercept + slope * (y-startYear);
-    else {
-      // damped continuation of the early-period trend
-      const t = y - BASE_FIT_END;
-      b = bEnd + slope * (1 - Math.exp(-t/14)) * 14;
-    }
-    return +Math.max(0, b).toFixed(3);
-  });
-
   // ---- Headline statistics computed from the observed series ----
-  //      (the no-policy baseline above is kept internally only, to derive
-  //       the "Avoided Emissions" KPI; it is no longer plotted)
   const o2019 = at(2019), oLast = at(endYear);
   const reductionPct = (o2019 && oLast) ? ((oLast - o2019) / o2019) * 100 : null;
-  let avoided = 0;
-  for (let y = 2020; y <= endYear; y++){
-    const o = at(y), b = baseline[y - YEARS[0]];
-    if (o != null && b != null) avoided += (b - o);
-  }
   const postX = [], postY = [];
   for (let y = 2019; y <= endYear; y++){
     const v = at(y);
@@ -7437,7 +7408,7 @@ function seriesPackage(rawKt, startYear, endYear, unit){
   const postSlope = ols(postX, postY).slope;
 
   return { observed, unit,
-           stats: { reductionPct, avoided, postSlope } };
+           stats: { reductionPct, postSlope } };
 }
 
 /* Approach 1 — website inventory dataset (national totals by gas). */
@@ -7675,15 +7646,11 @@ function buildChart(){
   const st = series.stats;
   REAL_KPIS = {
     reduction: st.reductionPct == null ? "—" : (st.reductionPct > 0 ? "+" : "−") + Math.abs(st.reductionPct).toFixed(1) + "%",
-    avoided: st.avoided.toFixed(1),
-    trend: (st.postSlope > 0 ? "+" : "−") + Math.abs(st.postSlope).toFixed(2),
-    conf: 87
+    trend: (st.postSlope > 0 ? "+" : "−") + Math.abs(st.postSlope).toFixed(2)
   };
   document.getElementById("kpiReduction").textContent = REAL_KPIS.reduction;
   document.getElementById("kpiReduction").classList.toggle("down", st.reductionPct != null && st.reductionPct < 0);
-  document.getElementById("kpiAvoided").textContent = REAL_KPIS.avoided + " " + series.unit;
   document.getElementById("kpiTrend").textContent = REAL_KPIS.trend;
-  document.getElementById("kpiConf").textContent = REAL_KPIS.conf + "%";
 
   const data = { labels: YEARS, datasets: chartDatasets(series, lineLabel) };
   if (chart){ chart.data = data; chart.update(); applyYearWindow(); return; }
@@ -17562,15 +17529,15 @@ const DATA = [
     period: [1990, 2025], frequency: "Annual", spatial: "Republic of Ireland (national, by sector)", resolution: "National, by IPCC sector",
     units: "kt CO₂-eq (shown in Mt on charts)", gases: ["CO₂", "CH₄", "N₂O", "F-gases"],
     format: "CSV, one file per gas (rows = sector/subsector, columns = years)", licence: "© EPA Ireland. Reuse with attribution to the EPA.",
-    version: "EPA inventory time series, 1990–2025 (latest year as in the source file)",
+    version: "EPA inventory time series, 1990–2024 and 2025 (provisional)",
     meta: [["Rows", "44 sectors and subsectors per gas"], ["Files", "4 (Total, CO₂, CH₄, N₂O) with identical year columns"], ["National total", "\"All / All\" in the Sector Explorer is the national total including LULUCF"], ["Cleaning", "Known label typos are corrected on load (e.g. \"Non-energy products from fuels and solvent use\")"]],
     files: [["data/sector_inventory/Total.csv", "All greenhouse gases, kt CO₂-eq"], ["data/sector_inventory/CO2.csv", "Carbon dioxide"], ["data/sector_inventory/CH4.csv", "Methane, kt CO₂-eq"], ["data/sector_inventory/N2O.csv", "Nitrous oxide, kt CO₂-eq"]],
     vars: [["sector", "Main sector or subsector name (IPCC category)"], ["1990 … 2025", "Emissions in that year, kt CO₂-eq"]],
     sectors: ["Energy Industries", "Residential", "Manufacturing Combustion", "Commercial Services", "Public Services", "Transport", "Industrial Processes", "F-Gases", "Agriculture", "Waste", "Land use (LULUCF)"],
-    notes: ["LULUCF rows can be negative (net removals); include or exclude them deliberately when summing.", "The most recent year may be provisional and is revised in the next inventory submission."],
+    notes: ["LULUCF rows can be negative (net removals); include or exclude them deliberately when summing.", "2025 is provisional and is revised in the next inventory submission. Land-use values for 2025 repeat 2024."],
     usedIn: [["explorer", "Explorer Dashboard — Sector Explorer"], ["trend", "Trend Analysis — all series"]],
     citation: "Environmental Protection Agency. Ireland's national greenhouse gas inventory: emissions by sector, 1990–2025. EPA, Ireland.",
-    links: [["EPA: greenhouse gas emissions — key messages", "https://www.epa.ie/our-services/monitoring--assessment/climate-change/ghg/key-messages/"], ["EPA Final GHG Emissions Report 1990–2024 (PDF)", "https://www.epa.ie/publications/monitoring--assessment/climate-change/air-emissions/EPA-Final-GHG-Emissions-Report-1990-2024.pdf"]],
+    links: [["EPA: greenhouse gas emissions — key messages", "https://www.epa.ie/our-services/monitoring--assessment/climate-change/ghg/key-messages/"], ["EPA Provisional GHG Emissions 1990–2025 (PDF)", "https://www.epa.ie/publications/monitoring--assessment/climate-change/air-emissions/EPA-Provisional-GHG-Emissions-1990-2025-web.pdf"]],
     keywords: "sector subsector energy industries residential transport road agriculture enteric fermentation manure soils waste landfill lulucf forest grassland wetlands cropland industrial processes cement trend piecewise regression mann kendall"
   },
 
@@ -17588,13 +17555,13 @@ const DATA = [
     crs: "TM65 Irish Grid (EPSG:29902); displayed in Web Mercator", units: "kt per 1 km cell where the report states it (CO₂, NOₓ, NH₃, PM₂.₅); otherwise not stated",
     gases: ["CO₂", "CH₄", "N₂O", "F-gases", "Air pollutants"],
     format: "Multiband GeoTIFF (int16, per-band scale / offset; 45 year × sector files, one band per pollutant), served as 1 km cell values", licence: "© EPA Ireland. Cite EPA Research Report 317.",
-    version: "MapEIre (Nielsen et al., 2019)",
+    version: "MapEIre (Nielsen et al., 2020)",
     meta: [["Pollutant groups", "Greenhouse gases (3), fluorinated gases (4), acidifying gases (3), ozone precursors (2), particulate matter (4: PM₂.₅, PM₁₀, TSP, BC), heavy metals (9), persistent organic pollutants (8)"], ["Sectors", "15 GNFR source sectors (public power, industry, road transport, shipping, aviation, agriculture, waste, LULUCF …); national totals are not included"], ["Encoding", "int16 per band: value = stored × scale_factor + value_offset (band tags); NoData −32768"], ["Colour scale", "Log scale fixed per sector and pollutant over the three years (diverging for LULUCF CO₂); any palette of the Map style step; zero cells are transparent"], ["File naming", "<Year>_<Sector>_1km.tif, one band per pollutant (band description = pollutant)"]],
     files: [["data/MapEIre/<Year>_<Sector>.npz", "The stored integers of every pollutant band on one 397 × 533 grid (scripts/build_mapeire_grids.py)"], ["data/MapEIre/mapeire_metadata.json", "Grid, tile corners, per-band scale / offset, totals, colour scales and labels"], ["data/MapEIre/mapeire_grid.npz", "WGS 84 centre of every cell (time series regions)"], ["data/raster_metadata.json", "Display names, groups and units of sectors and pollutants"]],
     vars: [["Year", "2015, 2016 or 2019"], ["Sector", "GNFR code, e.g. A_PublicPower, F_RoadTransport, K_AgriLivestock"], ["Pollutant", "CO2, CH4, N2O, HFCs, PFCs, SF6, NF3, NOx, SOx, NH3, NMVOC, CO, PM2_5, PM10, TSP, BC, metals, POPs …"], ["Value", "Emission per 1 km cell"]],
-    notes: ["Units are shown only where the MapEIre report states them.", "Hover a cell for its value, its share of the national total and its Irish Grid reference.", "LULUCF CO₂ includes removals (negative values).", "Values are mass of each pollutant, not CO₂-equivalent."],
+    notes: ["Units are shown only where the MapEIre report states them.", "Hover a cell for its value, its share of the national total and its Irish Grid reference.", "LULUCF CO₂ includes removals (negative values).", "Values are mass of each pollutant, not CO₂-equivalent.", "The cited report covers work from 2016 to 2018 and 32 pollutants, so it does not document the 2019 layers or all 33 pollutants in the files."],
     usedIn: [["mapping", "Spatial Mapping — MapEIre layers"], ["explorer", "Explorer Dashboard — map (2)"]],
-    citation: "Nielsen, O.-K., et al. (2019). MapEIre: National Mapping of Greenhouse Gas and Non-greenhouse Gas Emissions Sources. EPA Research Report No. 317. Environmental Protection Agency, Ireland.",
+    citation: "Nielsen, O.-K., et al. (2020). MapEIre: National Mapping of Greenhouse Gas and Non-greenhouse Gas Emissions Sources. EPA Research Report No. 317. Environmental Protection Agency, Ireland.",
     links: [["EPA Research Report 317", "https://www.epa.ie/publications/research/reports/research-317-mapeire-national-mapping-of-greenhouse-gas-and-non-greenhouse-gas-emissions-sources-project.php"], ["MapEIre project (Aarhus University)", "https://projects.au.dk/mapeire"]],
     keywords: "mapeire aarhus gnfr nfr crf 1km grid air pollutants nox sox nh3 nmvoc pm2.5 pm10 tsp black carbon heavy metals mercury lead cadmium dioxins pah pcb hcb shipping aviation geotiff irish grid 29902"
   },
@@ -17610,7 +17577,7 @@ const DATA = [
     period: [2000, 2024], frequency: "Annual totals and monthly (12 bands per year)", spatial: "Republic of Ireland (949 cells whose centre lies inside the boundary)", resolution: "0.1° × 0.1° (≈ 11 × 7 km)",
     crs: "EPSG:4326 (WGS 84)", units: "t of gas per 0.1° cell per year (annual) or per month (monthly)",
     gases: ["CO₂", "CH₄", "N₂O"],
-    format: "GeoTIFF (float32, DEFLATE) → NumPy .npz grids for the web map", licence: "CC BY 4.0 (European Commission JRC)",
+    format: "GeoTIFF (float32, DEFLATE) → NumPy .npz grids for the web map", licence: "CC BY 4.0 (European Commission JRC), except IEA-EDGAR fossil-fuel CO₂, which is CC BY-NC-ND 4.0",
     version: "EDGAR Community GHG Database, release EDGAR_2025_GHG (September 2025); downloaded 2 November 2026",
     meta: [["Grid", "55 columns × 42 rows; extent 10.8°W–5.3°W, 51.3°N–55.5°N"], ["NoData", "NaN outside the Republic of Ireland; 0 = no emission allocated"], ["Sectors", "Agriculture, Buildings, Fuel exploitation, Industrial combustion, Industrial processes, Power industry, Transport, Waste"], ["CO₂ scope", "Fossil CO₂ only; excludes biogenic CO₂ and LULUCF"], ["Cell area", "≈ 77 km² at 51.35°N to ≈ 70 km² at 55.45°N"]],
     files: [["data/EDGAR/<GAS>_<SECTOR>.npz", "24 compact grids (3 gases × 8 sectors), all years and months"], ["data/EDGAR/edgar_metadata.json", "Grid, sectors, colour scales and national totals"], ["geotiff/<GAS>/<SECTOR>/{annual,monthly}/*.tif", "1,200 source GeoTIFFs"], ["geotiff/README_EDGAR_Ireland_metadata.md", "Full technical metadata for the GeoTIFFs"]],
@@ -17636,7 +17603,7 @@ const DATA = [
     gases: ["Air pollutants"],
     format: "Multi-band GeoTIFF (float32, DEFLATE) → NumPy .npz grids for the web map", licence: "CC BY 4.0 (European Commission JRC)",
     version: "EDGAR v8.1 Global Air Pollutant Emissions (v8.1_FT2022_AP, 2024; SO₂ shipping revised November 2024); downloaded 9–10 December 2026",
-    meta: [["Grid", "49 columns × 43 rows; extent 10.8°W–5.9°W, 51.3°N–55.6°N"], ["NoData", "NaN outside the Republic of Ireland; 0 = no emission allocated"], ["Pollutants", "NOₓ, SO₂, NH₃, CO, NMVOC, PM₂.₅, PM₁₀, BC, OC"], ["Sectors", "25 detailed IPCC sectors grouped as Agriculture, Buildings, Fuel exploitation, Industrial combustion, Industrial processes, Power industry, Transport, Waste"], ["Layers", "174 pollutant × sub-sector layers + 23 sector totals; only years with emissions are offered"]],
+    meta: [["Grid", "49 columns × 43 rows; extent 10.8°W–5.9°W, 51.3°N–55.6°N"], ["NoData", "NaN outside the Republic of Ireland; 0 = no emission allocated"], ["Pollutants", "NOₓ, SO₂, NH₃, CO, NMVOC, PM₂.₅, PM₁₀, BC, OC"], ["Sectors", "24 detailed IPCC sectors grouped as Agriculture, Buildings, Fuel exploitation, Industrial combustion, Industrial processes, Power industry, Transport, Waste"], ["Layers", "174 pollutant × sub-sector layers + 23 sector totals; only years with emissions are offered"]],
     files: [["data/EDGAR_AP/<POLLUTANT>_<SECTOR>.npz", "206 compact grids: annual for every layer, monthly for the 80 sector totals and All sectors layers"], ["data/EDGAR_AP/edgar_ap_metadata.json", "Grid, pollutants, sectors, years with emissions and months, colour scales and national totals"], ["EDGAR_v81_AP/annual/Geotiff/*.tif", "182 source multi-band GeoTIFFs and _GeoTIFF_metadata.csv"], ["EDGAR_v81_AP/monthly/Geotiff/*.tif", "71 monthly source GeoTIFFs (8 aggregated sectors × 9 pollutants, 276 bands each)"]],
     vars: [["POLLUTANT", "NOx, SO2, NH3, CO, NMVOC, PM25, PM10, BC, OC (tonnes of pollutant)"], ["SECTOR", "Detailed IPCC sector code (e.g. MNM, AGS, TRO) or ALL_<group>"], ["YEAR", "1970–2022"], ["MONTH", "1–12, 2000–2022 (sector totals and All sectors)"]],
     sectors: ["Agriculture", "Buildings", "Fuel exploitation", "Industrial combustion", "Industrial processes", "Power industry", "Transport", "Waste"],
@@ -17659,14 +17626,14 @@ const DATA = [
     crs: "EPSG:4326 (WGS 84)", units: "kg of gas km⁻² yr⁻¹; national totals in kt yr⁻¹",
     gases: ["CH₄", "N₂O"],
     format: "NetCDF source → NumPy .npz grids for the web map", licence: "CC BY 4.0. The creators ask to be contacted before use in publications.",
-    version: "PARIS harmonised inverse modelling results for European non-CO₂ GHG emissions (DOI 10.18160/GR1Q-6SK4)",
-    meta: [["Runs", "ELRIS, InTEM, RHIME × FLEXPART, NAME × CH₄, N₂O = 12"], ["Years", "NAME runs 2013–2024; FLEXPART runs 2016–2024"], ["Priors", "CH₄: EDGAR v8 + WetCHARTs; N₂O: EDGAR v8"], ["Uncertainty", "15.9th–84.1st percentiles (1σ-equivalent range)"], ["What it represents", "Total flux (anthropogenic + natural). CH₄ includes wetland/peatland emissions, so it is not directly comparable with the EPA inventory"]],
+    version: "PARIS harmonised inverse modelling results for European non-CO₂ GHG emissions (DOI 10.18160/GR1Q-6SK4). ICOS has since published a newer version of this collection",
+    meta: [["Runs", "ELRIS, InTEM, RHIME × FLEXPART, NAME × CH₄, N₂O = 12"], ["Years", "NAME runs 2013–2024; FLEXPART runs 2016–2024 (2016 is in the files but outside the period the source describes)"], ["Priors", "CH₄: EDGAR v8 + WetCHARTs; N₂O: EDGAR v8"], ["Uncertainty", "15.9th–84.1st percentiles (1σ-equivalent range)"], ["What it represents", "Total flux (anthropogenic + natural). CH₄ includes wetland/peatland emissions, so it is not directly comparable with the EPA inventory"]],
     files: [],
     vars: [["SYSTEM", "ELRIS (Empa), InTEM (Met Office), RHIME (Univ. Bristol)"], ["TRANSPORT", "FLEXPART or NAME Lagrangian dispersion model"], ["posterior", "Optimised flux, kg km⁻² yr⁻¹"], ["prior", "A-priori flux before the inversion"], ["urr", "Uncertainty reduction ratio of the national total"]],
     notes: ["Cell-scale structure inside Ireland mostly reflects the prior, not the observations; national totals are the most robust output.", "The Ireland mask includes offshore cells, so totals reconcile with the modellers' published national figures.", "Contact the dataset creators (A. Manning, Met Office; S. Henne, Empa) before using in publications."],
     usedIn: [["mapping", "Spatial Mapping — Inverse model layers"]],
-    citation: "PARIS project. Harmonised inverse modelling results for European non-CO₂ GHG emissions. ICOS Carbon Portal. https://doi.org/10.18160/GR1Q-6SK4",
-    links: [["Dataset DOI 10.18160/GR1Q-6SK4", "https://doi.org/10.18160/GR1Q-6SK4"], ["ICOS Carbon Portal", "https://www.icos-cp.eu/"]],
+    citation: "Ganesan, A., Manning, A., Henne, S., et al. (2026). Inverse modelling results for European non-CO₂ greenhouse gas emissions. ICOS ERIC – Carbon Portal. https://doi.org/10.18160/GR1Q-6SK4",
+    links: [["Dataset DOI 10.18160/GR1Q-6SK4", "https://doi.org/10.18160/GR1Q-6SK4"], ["Newer version of the collection (ICOS)", "https://meta.icos-cp.eu/collections/M23hCWY7JByAjj6RGA49z6-N"], ["ICOS Carbon Portal", "https://www.icos-cp.eu/"]],
     keywords: "inverse model top-down paris icos atmospheric observations mace head elris empa intem met office rhime bristol flexpart name lagrangian posterior prior uncertainty methane nitrous oxide wetcharts wetlands peatland verification"
   },
   {
@@ -17678,7 +17645,7 @@ const DATA = [
       "County boundaries come from the OpenStreetMap administrative level 6 layer. Rings are simplified (Douglas–Peucker, about 150–220 m tolerance), tiny islands are dropped and coordinates are rounded so the file stays small for the web map.",
       "They let users pick a county on the map and get the time series or statistics of a raster layer for that area."
     ],
-    period: null, frequency: "Static", spatial: "Island of Ireland", resolution: "Simplified vector (≈ 150–220 m tolerance)",
+    period: null, frequency: "Static", spatial: "Republic of Ireland (26 counties)", resolution: "Simplified vector (≈ 150–220 m tolerance)",
     crs: "EPSG:4326 (WGS 84), [lat, lng] pairs", units: "—", gases: [],
     format: "JSON (polygon rings + bounding boxes)", licence: "ODbL © OpenStreetMap contributors",
     version: "Built with scripts/build_counties.py",
@@ -17717,7 +17684,7 @@ const DATA = [
     summary: "Street-by-street air quality in Dublin City measured every second by Google's electric Street View car with Aclima sensors: NO₂, NO, O₃, PM2.5, CO and CO₂, averaged over road segments of about 50 m.",
     about: [
       "This dataset contains street-by-street air quality measurements collected by Google and Dublin City Council as part of Project Air View Dublin. Google's first electric Street View car, fitted with Aclima's mobile air sensing platform, drove the roads of Dublin City and measured pollution on every street and highway at 1-second intervals, travelling with the flow of traffic at normal speeds. Driving took place predominantly Monday to Friday between 9:00 am and 5:00 pm from May 2021 to August 2022, so the data primarily reflect typical daytime, weekday air quality. The pollutants measured are carbon monoxide (CO), carbon dioxide (CO₂), nitrogen dioxide (NO₂), nitric oxide (NO), ozone (O₃) and particulate matter PM2.5, including size-resolved particle counts from 0.3 to 2.5 µm.",
-      "The dataset is published by Dublin City Council under the Creative Commons Attribution 4.0 licence and is categorised under Energy. It includes two resources: AirView_DublinCity_Measurements, the raw 1-second interval data (available as a zipped shapefile), and AirView_Dublin_City_RoadData, which aggregates the 1-second points into approximately 50 m road segments. A full data description is provided in the AirView_DublinCity_Measurements_Metadata document, and further information on the project, methodology and maps is available from Google EIE Labs.",
+      "The dataset is published by Dublin City Council under the Creative Commons Attribution 4.0 licence and is categorised under Energy. It holds two datasets, offered in several file formats: AirView_DublinCity_Measurements, the raw 1-second interval data (available as a zipped shapefile), and AirView_Dublin_City_RoadData, which aggregates the 1-second points into approximately 50 m road segments. A full data description is provided in the AirView_DublinCity_Measurements_Metadata document, and further information on the project, methodology and maps is available from Google EIE Labs.",
       "On this platform the road-segment data are drawn in Spatial Mapping → Air Quality → Google Air View, with a choice of pollutant, colour ramp, classes and classification method, and a popup for each road."
     ],
     period: [2021, 2022], periodNote: "May 2021 – August 2022, mostly Mon–Fri 9:00–17:00", frequency: "Campaign mean per road segment (from 1-second measurements)",
@@ -17824,7 +17791,7 @@ const DATA = [
     period: [2000, 2023], frequency: "Annual", spatial: "Ireland, by sector (Electricity, Industry, Buildings, Transport, Agriculture, LULUCF, Waste, cross-sector)", resolution: "Policy × sector × year",
     units: "Indices 0–1 (intensity, implementation, coverage, bindingness); OECD stringency 0–10", gases: ["CO₂", "CH₄", "N₂O", "F-gases"],
     format: "CSV release files + pre-built read-only SQLite database", licence: "INPACT research dataset; cite as shown and also cite the OECD CAPMF and EEA PaMs",
-    version: "Version of 25 September 2026; sources re-checked 15 November 2026",
+    version: "Version of 25 September 2026; sources identified 15 November 2026; content reviewed and corrected December 2026",
     meta: [["Candidates screened", "115 (EEA units and OECD categories), 5 eligibility tests"], ["Selection", "Largest measures covering ≥ 90% of reported savings per sector, plus OECD-anchored instruments"], ["Implementation source", "OECD-derived for 344 active/legacy rows; assumed timing (flagged) for 295"], ["Validation", "20 computational consistency checks, all passed"], ["Scope", "Retrospective policy exposure; not an estimate of emissions avoided"]],
     files: [["data/policy_timeline/ireland_core_policy_timeline.csv", "Main panel: policy × sector × year (1,128 rows, 67 columns)"], ["data/policy_timeline/policy_catalogue.csv", "One row per policy series with classification"], ["data/policy_timeline/data_dictionary.csv", "Definition and derivation of all 67 columns"], ["data/policy_timeline/policy_timeline.sqlite3", "Read-only database used by the web pages"], ["data/policy_timeline/build_summary.json", "Counts from the build"]],
     vars: [["policy_id / policy_name", "Canonical policy identifier and name"], ["sector", "Sector the series applies to"], ["layer / mechanism / instrument_type", "Classification of the policy"], ["status_in_year", "Active, legacy, not yet started …"], ["implementation_level", "0–1, OECD-derived or assumed"], ["capmf_stringency", "Matched OECD CAPMF score (0–10)"], ["coverage_share / bindingness", "Ordinal scores with rationales"], ["intensity_index", "Implementation × coverage × bindingness (0–1)"], ["data_quality_flag", "Flags assumed timing and other caveats"]],
@@ -17838,7 +17805,7 @@ const DATA = [
     id: "oecd-capmf", cat: "policy", type: "Reference register", icon: "bi-speedometer2",
     title: "OECD Climate Actions and Policies Measurement Framework (CAPMF) — Ireland",
     provider: "Organisation for Economic Co-operation and Development (OECD)",
-    summary: "Harmonised 0–10 stringency scores for Ireland's climate policies, 1990–2023: 7,548 observations across 56 level-3 policy categories.",
+    summary: "Ireland's OECD climate-policy scores (0–10), 1990–2023: 7,548 rows, of which 5,267 are stringency scores with a value, across 56 level-3 categories and their detailed indicators.",
     about: [
       "The CAPMF scores the stringency of climate policies on a 0–10 scale for 50 OECD and partner countries. It covers 130 policy variables aggregated into 56 policy categories in sectoral, cross-sectoral and international modules.",
       "Here the Ireland export supplies the annual implementation level of each matched policy, and the OECD scores section of the Policy Timeline shows the full heatmap and the eligibility decision for each category."
@@ -17881,7 +17848,7 @@ const DATA = [
   {
     id: "policy-roadmap", cat: "policy", type: "Policy dataset", icon: "bi-signpost-split",
     title: "Climate Policy Roadmap, 1992 → 2050",
-    provider: "INPACT project (compiled from UN, EU and Irish Government sources)",
+    provider: "INPACT project (summaries prepared by the project; sources are not yet listed for each record)",
     summary: "40 milestone policies and targets — international, EU, national and future targets — that frame Ireland's climate action.",
     about: [
       "A curated list of the key commitments and policies from the UNFCCC (1992) and the Kyoto Protocol to the Climate Action Plans and the 2030 and 2050 targets. Each entry records the year, level, agency, sector, policy type, instrument, a short description, its intended direction and its outcome.",
@@ -17891,7 +17858,7 @@ const DATA = [
     units: "—", gases: ["CO₂", "CH₄", "N₂O", "F-gases"],
     format: "CSV", licence: "INPACT project compilation",
     version: "Maintained with the dashboard",
-    meta: [["Rows", "40 (3 international, 10 EU, 24 national, 2 targets)"], ["Colour coding", "International = navy, EU = teal, National = emerald, Target = amber"]],
+    meta: [["Rows", "40 (3 international, 10 EU, 25 national, 2 targets)"], ["Colour coding", "International = navy, EU = teal, National = emerald, Target = amber"]],
     files: [["data/policies.csv", "Roadmap milestones read by the dashboard"]],
     vars: [["year", "Year of adoption or target year"], ["name", "Policy or milestone name"], ["level", "International, EU, National or Target"], ["agency / sector", "Responsible body and sector"], ["type / instrument", "Policy type and instrument"], ["description", "Short summary"], ["direction / outcome", "Intended effect and observed outcome"]],
     notes: ["Target rows (2030, 2050) are always shown; other rows follow the jurisdiction checkboxes."],
@@ -17904,15 +17871,15 @@ const DATA = [
     id: "official-sources", cat: "policy", type: "Reference register", icon: "bi-patch-check",
     title: "Official verification sources",
     provider: "Irish Statute Book, Oireachtas, Revenue, SEAI, EPA, gov.ie, EUR-Lex, OECD, EEA",
-    summary: "25 official references used to check policy start dates, rates and scopes, with locators and access dates.",
+    summary: "25 official references identified for policy start dates, rates and scopes, with locators and access dates.",
     about: [
-      "Policy dates, rates and scopes in the timeline were checked against primary official sources: legislation, parliamentary records, Revenue and SEAI scheme pages, EPA pages, Government publications and EU regulations. Each reference records what was checked (the locator) and when it was accessed.",
+      "Policy dates, rates and scopes in the timeline were reviewed in December 2026 against official sources, some of which could not be opened. The references cover legislation, parliamentary records, Revenue and SEAI scheme pages, EPA pages, Government publications and EU regulations. Each reference records the relevant passage (the locator) and when the source was identified.",
       "Where an official source differs from the dataset record, the policy page carries a verification note."
     ],
     period: [2008, 2026], periodNote: "Publication dates of the references", frequency: "Reference list", spatial: "Ireland and EU", resolution: "Individual document",
     units: "—", gases: [],
     format: "CSV", licence: "Each source under its publisher's terms",
-    version: "Most recently checked 15 November 2026",
+    version: "Sources identified 15 November 2026; policy content reviewed December 2026",
     meta: [["References", "25"], ["Publishers", "Irish Statute Book, Houses of the Oireachtas, Revenue, SEAI, EPA, Government of Ireland, Law Reform Commission, European Union, OECD, EEA"]],
     files: [["data/policy_timeline/config/references.csv", "Reference register with locator and access date"], ["data/policy_timeline/config/anchor_register.csv", "OECD-anchored instruments and their evidence"], ["data/policy_timeline/qa/persistence_evidence.csv", "Evidence that policies stayed in force"]],
     vars: [["source_id", "Short reference key"], ["publisher / title", "Who published it and what it is"], ["publication_date", "Date of the document"], ["url", "Link to the source"], ["locator", "Section, page or statement checked"], ["access_date", "When it was last checked"]],
@@ -17935,7 +17902,7 @@ const DATA = [
     units: "—", gases: [],
     format: "CSV", licence: "INPACT research dataset",
     version: "Release of 25 September 2026",
-    meta: [["Selection log", "115 candidates with eligibility tests a–e and the rule that selected them"], ["Validation report", "20 checks, all PASS"], ["Overlap register", "12 documented overlaps"], ["Residual members", "576 measures in 5 residual bundles"]],
+    meta: [["Selection log", "115 candidates with eligibility tests a–e and the rule that selected them"], ["Validation report", "20 checks, all PASS"], ["Overlap register", "12 documented overlaps"], ["Residual members", "17 measures (24 measure–sector pairs) in 5 residual bundles"]],
     files: [["data/policy_timeline/selection_log.csv", "Every candidate, eligibility tests and selection rule"], ["data/policy_timeline/sector_materiality.csv", "90% materiality rule by sector"], ["data/policy_timeline/overlap_register.csv", "Overlapping policies and how to treat them"], ["data/policy_timeline/reconciliation_log.csv", "How source conflicts were resolved"], ["data/policy_timeline/validation_report.csv", "20 computational checks"], ["data/policy_timeline/config/timing_parameters.csv", "Assumed-timing profile parameters"], ["data/policy_timeline/qa/residual_members.csv", "Members of the residual bundles"]],
     vars: [["candidate_id", "Candidate identifier"], ["eligibility_a … e", "Mitigation, Ireland, instrument, identified start, active 2000–2023"], ["selection_rule", "materiality_90pct, anchor, residual …"], ["check / result / detail", "Validation outcome"]],
     notes: ["Validation consists of internal consistency checks; independent expert review is recommended before formal evaluation."],

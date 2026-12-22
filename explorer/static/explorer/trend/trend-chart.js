@@ -97,7 +97,7 @@
         // policy overlay data; the chart still works if it cannot be loaded
         fetch("/api/trend/policies/").then(r => r.json()).catch(() => null),
         // suggested breaks by gas and sector; the box stays hidden if it cannot be loaded
-        fetch("/static/explorer/trend/paper-breaks.json?v=20261209a").then(r => r.json()).catch(() => null),
+        fetch("/static/explorer/trend/paper-breaks.json?v=20261222a").then(r => r.json()).catch(() => null),
         loadPlotly(),
       ]);
       if (!bundle.ok) throw new Error(bundle.detail || "Trend data unavailable.");

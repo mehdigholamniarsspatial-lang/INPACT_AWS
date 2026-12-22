@@ -17,7 +17,7 @@
 </header>
 
 <div class="glance">
-  <div><b>{{ s.start_year }}–{% if s.end_year %}{{ s.end_year }}{% endif %}</b><span>{% if s.end_year %}start and reported end{% else %}start year; still open{% endif %}</span></div>
+  <div><b>{{ s.start_year }}–{% if s.end_year %}{{ s.end_year }}{% endif %}</b><span>{% if s.end_year and s.policy_id in d.reporting_ended %}start and end of EEA reporting; the measure continues{% elif s.end_year %}start and reported end{% else %}start year; still open{% endif %}</span></div>
   <div><b>{{ s.intensity_2023|num:2 }}</b><span>policy intensity in 2023</span></div>
   <div><b>{{ s.peak_intensity|num:2 }}</b><span>peak intensity, 2000–2023</span></div>
   <div><b>{% if s.reported_effect_kt is not None %}{{ s.reported_effect_kt|num:0 }} kt{% else %}–{% endif %}</b><span>{% if s.reported_effect_kt is not None %}reported CO₂e per year ({{ s.effect_source|effect_label }}), used for selection only{% else %}no reported saving for this row{% endif %}</span></div>
@@ -28,12 +28,12 @@
     <section class="panel">
       <h3>About this policy</h3>
       <p class="prose">{{ s.description }}</p>
-      {% if d.eea_description %}<p class="note">Description as reported by Ireland to the European Environment Agency (PaM {{ s.eea_pam_ids }}), reproduced unedited. Statements about the "With Existing Measures" scenario are projection assumptions, not outcomes.</p>{% endif %}
+      {% if d.eea_description %}<p class="note">Description as reported by Ireland to the European Environment Agency (PaM {{ s.eea_pam_ids }}), reproduced unedited. Statements about the "With Existing Measures" scenario are projection assumptions, not outcomes.{% if d.notes %} Where the reported text is wrong or out of date, the verification notes below give the correction.{% endif %}</p>{% endif %}
       {% if s.reference_url %}<p class="small"><a href="{{ d.reference_urls.0 }}" rel="noopener" target="_blank">Official reference</a>{% for u in d.reference_urls|slice:"1:" %} · <a href="{{ u }}" rel="noopener" target="_blank">Reference {{ forloop.counter|add:1 }}</a>{% endfor %}</p>{% endif %}
       {% if d.notes %}
       <h3 style="margin-top:16px">Verification notes</h3>
       <ul class="prose">{% for n in d.notes %}<li>{{ n }}</li>{% endfor %}</ul>
-      <p class="note">Checked against official sources on 15 November 2026. These notes qualify the record; they do not change any date or score in the dataset.</p>
+      <p class="note">Notes prepared from official sources, last reviewed in December 2026. Where a date in the dataset was corrected, the note says so; the other notes do not change any date or score.</p>
       {% endif %}
       {% if d.milestones %}
       <h3 style="margin-top:16px">Key milestones</h3>
@@ -70,7 +70,7 @@
       <p class="small muted">The bundle's intensity is the average of these members' intensities. Do not also count the members separately.</p>
       <div class="table-wrap"><table class="data">
         <thead><tr><th>Measure</th><th>Mechanism</th><th>Active</th><th style="text-align:right">Coverage</th><th style="text-align:right">Bindingness</th><th style="text-align:right">Intensity 2023</th><th style="text-align:right">Reported kt</th></tr></thead>
-        <tbody>{% for mm in d.members %}<tr><td>{{ mm.policy_name }}<div class="small muted">{{ mm.policy_id }}</div></td><td><span class="tag"><span class="dot" style="background:{{ mm.mechanism|mech_color }}"></span>{{ mm.mechanism|mech_label }}</span></td><td>{{ mm.start_year }}–{% if mm.end_year %}{{ mm.end_year }}{% endif %}</td><td class="num">{{ mm.coverage_share|num:2 }}</td><td class="num">{{ mm.bindingness|num:2 }}</td><td class="num">{{ mm.intensity_2023|num:3 }}</td><td class="num">{{ mm.reported_effect_kt|num:0 }}</td></tr>{% endfor %}</tbody>
+        <tbody>{% for mm in d.members %}<tr><td>{{ mm.policy_name }}<div class="small muted">{{ mm.policy_id }}</div></td><td><span class="tag"><span class="dot" style="background:{{ mm.mechanism|mech_color }}"></span>{{ mm.mechanism|mech_label }}</span></td><td>{{ mm.start_year }}–{% if mm.end_year %}{{ mm.end_year }}{% endif %}{% if mm.policy_id in d.reporting_ended %}<div class="small muted">end of EEA reporting</div>{% endif %}</td><td class="num">{{ mm.coverage_share|num:2 }}</td><td class="num">{{ mm.bindingness|num:2 }}</td><td class="num">{{ mm.intensity_2023|num:3 }}</td><td class="num">{{ mm.reported_effect_kt|num:0 }}</td></tr>{% endfor %}</tbody>
       </table></div>
     </section>
     {% endif %}

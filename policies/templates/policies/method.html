@@ -63,7 +63,7 @@
   </div>
   <div class="panel">
     <h3>Assumed timing profiles</h3>
-    <p class="small muted">When no OECD score matches, implementation rises in a straight line to full strength, counted from mid-year. If a policy ends but its effects last, implementation then halves every half-life. Speeds vary by type of mechanism. They are assumptions, not estimates.</p>
+    <p class="small muted">When no OECD score matches, implementation rises in a straight line to full strength, counted from mid-year. If a policy ends but its effects last, implementation then halves every half-life. Speeds vary by type of mechanism. They are suggested values, not fitted to data or checked against the literature.</p>
     <p class="small muted">Move the slider to see how a policy phases in and fades after it ends.</p>
     <div class="control"><label for="t-class">Mechanism class</label><select id="t-class"></select></div>
     <div class="control" style="margin-top:8px"><label for="t-end">Policy ends after <output id="t-end-out">8</output> years <span class="muted">(0 = never)</span></label><input type="range" id="t-end" min="0" max="20" value="8" style="accent-color:var(--cursor)"></div>
@@ -102,7 +102,7 @@
 </section>
 
 <section class="section">
-  <div class="section-head"><h2>Sources</h2><p>Official documents used to verify dates, scope and methodology. Web sources were accessed on 15 November 2026. Sources open in a new tab.</p></div>
+  <div class="section-head"><h2>Sources</h2><p>Official documents used to review dates, scope and methodology. They were identified on 15 November 2026, and the policy content was reviewed in December 2026. Some sources could not be opened. Sources open in a new tab.</p></div>
   <div class="panel flush"><div class="table-wrap"><table class="data"><thead><tr><th>Publisher</th><th>Title</th><th>Year</th></tr></thead>
     <tbody>{% for r in references %}<tr><td>{{ r.publisher }}</td><td>{% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}</td><td style="white-space:nowrap">{{ r.publication_date }}</td></tr>{% endfor %}</tbody></table></div></div>
 </section>

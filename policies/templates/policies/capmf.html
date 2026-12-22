@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <h1>OECD policy-stringency scores</h1>
-    <p class="muted prose">The OECD Climate Actions and Policies Measurement Framework (CAPMF) rates how strict each type of climate policy is in Ireland. Scores run from 0 (no policy in place) to 10 (among the most stringent values observed across all countries and years), every year from 1990 to 2023. A score of 10 is relative: it does not mean the policy is sufficient to meet climate targets. It covers {{ level3_count }} policy categories and {{ level4_count }} detailed indicators. This dataset uses the same-year score of a matched category as its implementation proxy. The scores describe policy design, not observed implementation, compliance or effectiveness.</p>
+    <p class="muted prose">The OECD Climate Actions and Policies Measurement Framework (CAPMF) rates how strict each type of climate policy is in Ireland. Scores run from 0 (no policy in place) to 10 (among the most stringent values observed across all countries and years; for yes/no indicators, simply that the policy exists), every year from 1990 to 2023. A score of 10 is relative: it does not mean the policy is sufficient to meet climate targets. It covers {{ level3_count }} policy categories and {{ level4_count }} detailed indicators. This dataset uses the same-year score of a matched category as its implementation proxy. The scores describe policy design, not observed implementation, compliance or effectiveness.</p>
   </div>
 </div>
 
@@ -24,7 +24,7 @@
     </div>
   </div>
   <div id="heat"></div>
-  <p class="note">Darker cells mean stricter policy; look for the year each row first turns dark. A dot before a name marks a category used in this dataset. Blank cells are missing or not applicable. The shaded band marks the dataset window, 2000–2023. Select a row to compare it below.</p>
+  <p class="note">Darker cells mean a higher OECD score; for yes/no indicators the darkest shade means the policy is in place. Look for the year each row first turns dark. A dot before a name marks a category used in this dataset. Blank cells are missing or not applicable. The shaded band marks the dataset window, 2000–2023. Select a row to compare it below.</p>
 </section>
 
 <section class="section split">
@@ -37,7 +37,7 @@
     </div>
     <div class="picker" id="picked"></div>
     <div id="lines" style="height:380px;margin-top:8px"></div>
-    <p class="note">Each step up marks a year when the policy became stricter.</p>
+    <p class="note">Each step up marks a year when the OECD score rose.</p>
   </div>
   <aside class="panel" id="cat-info" aria-live="polite"><h3>Category details</h3><p class="muted small">Select a row in the heatmap or a line in the chart.</p></aside>
 </section>

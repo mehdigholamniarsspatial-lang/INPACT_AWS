@@ -17,9 +17,9 @@ SECTORS = {
     "Cross-sectoral": ("#46507A", "National climate laws and governance bodies that apply to the whole economy. Used only for L1 frameworks."),
     "Electricity": ("#C99A12", "Power generation: renewable supports, CHP and the EU ETS for power stations."),
     "Buildings": ("#B0503A", "Homes, public and commercial buildings: building regulations, retrofit grants, appliance rules and heating."),
-    "Industry": ("#56636F", "Manufacturing and large energy users, including ETS installations, audits and energy networks."),
+    "Industry": ("#56636F", "Manufacturing, large energy users and fossil-fuel production, including ETS installations, audits, business energy networks and exploration licences."),
     "Transport": ("#2D78A8", "Road vehicles, fuels and aviation: carbon tax on motor fuels, biofuel obligation, car standards and EV supports."),
-    "Agriculture": ("#5A9440", "Farm practices affecting methane and nitrous oxide, such as low-emission slurry spreading and liming."),
+    "Agriculture": ("#5A9440", "Farm practices affecting nitrous oxide and carbon dioxide, such as low-emission slurry spreading and liming."),
     "LULUCF": ("#2E6A50", "Land use, land-use change and forestry, e.g. peatland rehabilitation."),
     "Waste": ("#8A6A45", "Landfill and waste management, mainly methane from landfilled organic waste."),
     "F-gases": ("#7A5AA6", "Fluorinated gases used in refrigeration and vehicle air-conditioning."),
@@ -34,7 +34,7 @@ LAYERS = {
 
 MECHANISMS = {
     "framework": ("#46507A", "Framework", "Sets targets, budgets and institutions rather than prices or rules for emitters."),
-    "pricing": ("#0E7C74", "Pricing", "Puts a price on carbon, either through a tax (carbon tax, VRT) or a cap-and-trade system (EU ETS)."),
+    "pricing": ("#0E7C74", "Pricing", "Puts a price on carbon through a tax (carbon tax) or a cap-and-trade system (EU ETS); also covers vehicle taxes based on CO₂ (VRT)."),
     "standards": ("#2F68A8", "Standards", "Mandatory minimum performance for products, vehicles or buildings, e.g. Part L building regulations or fleet-average CO\u2082 targets for new cars."),
     "obligations": ("#7B4F96", "Obligations", "Legal duties on companies to deliver an outcome, such as energy savings (EEOS) or biofuel blending."),
     "practice_regulation": ("#8B5A38", "Practice regulation", "Rules on how an activity is carried out, e.g. landfill limits, slurry spreading methods or new licence restrictions."),

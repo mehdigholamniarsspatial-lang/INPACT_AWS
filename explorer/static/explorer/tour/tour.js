@@ -1655,9 +1655,9 @@
       {
         id: "chart", phase: "Panel 1B · Emissions over time", where: "page", tab: "explorer",
         title: "Panel 1B · Emissions over time",
-        summary: "The national series with its policy lines and four headline figures from an interrupted time-series model; the title bar opens Trend Analysis.",
+        summary: "The national series with its policy lines and two headline figures; the title bar opens Trend Analysis.",
         text: `<p>Panel 1B plots the series you chose, with the policy lines on top. Zoom with the buttons in the corner.</p>
-               <p>The four figures below test the policies statistically (an <b>interrupted time-series</b> model): the change against the pre-policy trajectory, the emissions avoided, the change in trend and the confidence in the result.</p>
+               <p>The two figures below describe the series: the <b>change in emissions since 2019</b> and the <b>average yearly change since 2019</b> (a linear fit). They do not measure the effect of any policy.</p>
                <p>For a deeper analysis, press <b>Open Trend Analysis</b> in the panel&rsquo;s title bar.</p>`,
         target: exPanel("Emissions analysis"), place: "right",
         task: "Press Open Trend Analysis in the title bar.",

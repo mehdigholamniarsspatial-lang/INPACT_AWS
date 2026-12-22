@@ -43,8 +43,8 @@
     2023
   ],
   "implementation_sources_active_or_legacy": {
-    "capmf_derived": 344,
-    "assumed": 295
+    "capmf_derived": 343,
+    "assumed": 298
   },
   "computational_checks_passed": 20,
   "missing_intensity_rows": 0,
