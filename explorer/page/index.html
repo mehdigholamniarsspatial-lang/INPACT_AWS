@@ -5320,7 +5320,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
           </button>
           <div class="ug-step-body" id="ugB1">
-            <p>The first page is the <b>Explorer Dashboard</b>, and it is also the way into every section: click the <b>title bar of a panel</b>, or its framed <b>Open &hellip;</b> button, to open its section. <b>1 Time-Series Emissions Analysis</b> opens Trend Analysis, <b>2 Spatial Environmental Mapping</b> opens Spatial Mapping, <b>3A Policy Intelligence</b> and <b>3B Climate Policy Roadmap</b> open the Policy Timeline, <b>4 Public Participation</b> opens Feedback, <b>5 Research Team</b> opens About INPACT and <b>6 Datasets</b> opens the data catalogue (click a category there to open the catalogue on it). To <b>resize the panels</b>, drag the bar between two panels (width) or under a panel (height); double-click a bar to put it back, or press <b>Reset panel sizes</b>. Under the map&rsquo;s selectors, <b>Map style</b> opens the colour palette, value filter, opacity and background map. To zoom with the mouse wheel, <b>click the map first</b>; the house button shows the whole of Ireland again. The <b>Guided tours</b> button at the top right of the banner (with the moving red light) opens the guided tours; this guide opens from <b>User Guide</b> in the menu. On your first visit a <b>welcome window</b> offers the guided tours; close it with <b>Not now</b>, or tick <b>Don&rsquo;t show this again</b>. You can drag the INPACT logo anywhere on the banner; <b>Reset</b> puts it back. Once you open a section, the menu sits on the <b>left side</b> of the page, where every section stays one click away (<b>Explorer Dashboard</b> brings you back to the first page), and a section&rsquo;s own pages (for example the Policy Timeline&rsquo;s Overview, Timeline and Categories) appear as a row at the top. On a phone, press <b>Main Menu</b> (upper left) or the logo to show the menu. Try it: each button below opens that section.</p>
+            <p>The first page is the <b>Explorer Dashboard</b>, and it is also the way into every section: click the <b>title bar of a panel</b>, or its framed <b>Open &hellip;</b> button, to open its section. <b>1 Time-Series Emissions Analysis</b> opens Trend Analysis, <b>2 Spatial Environmental Mapping</b> opens Spatial Mapping, <b>3A Policy Intelligence</b> and <b>3B Climate Policy Roadmap</b> open the Policy Timeline, <b>4 Public Participation</b> opens Feedback, <b>5 Research Team</b> opens About INPACT and <b>6 Datasets</b> opens the data catalogue (click a category there to open the catalogue on it). To <b>resize the panels</b>, drag the bar between two panels (width) or under a panel (height); double-click a bar to put it back, or press <b>Reset panel sizes</b>. Under the map&rsquo;s selectors, <b>Map style</b> opens the colour palette, value filter, opacity and background map. To zoom with the mouse wheel, <b>click the map first</b>; the house button, or a double-click with the wheel button, shows the whole of Ireland again. The <b>Guided tours</b> button at the top right of the banner (with the moving red light) opens the guided tours; this guide opens from <b>User Guide</b> in the menu. On your first visit a <b>welcome window</b> offers the guided tours; close it with <b>Not now</b>, or tick <b>Don&rsquo;t show this again</b>. You can drag the INPACT logo anywhere on the banner; <b>Reset</b> puts it back. Once you open a section, the menu sits on the <b>left side</b> of the page, where every section stays one click away (<b>Explorer Dashboard</b> brings you back to the first page), and a section&rsquo;s own pages (for example the Policy Timeline&rsquo;s Overview, Timeline and Categories) appear as a row at the top. On a phone, press <b>Main Menu</b> (upper left) or the logo to show the menu. Try it: each button below opens that section.</p>
             <div class="ug-chips">
               <button type="button" class="ug-chip" data-go="explorer"><i class="bi bi-graph-up-arrow"></i>Explorer Dashboard</button>
               <button type="button" class="ug-chip" data-go="policy"><i class="bi bi-calendar3-range"></i>Policy Timeline</button>
@@ -5912,7 +5912,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Move the two handles to set the minimum and maximum values drawn. Cells outside the range are hidden while the colours keep the layer&rsquo;s scale, so you can remove the low-value cells around the coast and offshore and focus the map on Ireland&rsquo;s land area. Cells with a value of zero are always left uncoloured."><i class="bi bi-funnel"></i>Filter</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Slide from 10% to 100% to control how much of the background map shows through the emission layer."><i class="bi bi-transparency"></i>Opacity</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="The layers button on the map, below Full screen: choose Satellite, Light grey, Topographic or Streets as the background. Your choice is kept for the next visit and used on the dashboard map too."><i class="bi bi-layers"></i>Background map</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Click the map, then turn the mouse wheel to zoom; when the pointer leaves the map the wheel scrolls the page again. Ctrl + wheel zooms without a click. The + and − buttons always work, and the house button below them shows the whole of Ireland."><i class="bi bi-zoom-in"></i>Zoom</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Click the map, then turn the mouse wheel to zoom; when the pointer leaves the map the wheel scrolls the page again. Ctrl + wheel zooms without a click. The + and − buttons always work, and the house button below them, or a double-click with the mouse wheel button on the map, shows the whole of Ireland."><i class="bi bi-zoom-in"></i>Zoom</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a setting above.</div>
               <p>MapEIre layers take the same palettes and value filter as EDGAR; LULUCF CO&#8322;, which has removals (negative values), uses the diverging palettes.</p>
@@ -7993,7 +7993,7 @@ const showIreland = (pad = 10) => map.flyToBounds(IRELAND_BOX, { duration: .8, p
   limit(); edges();
   // "Whole of Ireland", under + and −
   const a = L.DomUtil.create("a", "map-home", map.zoomControl.getContainer());
-  a.href = "#"; a.title = "Whole of Ireland"; a.innerHTML = '<i class="bi bi-house-door" aria-hidden="true"></i>';
+  a.href = "#"; a.title = "Whole of Ireland (or double-click the mouse wheel on the map)"; a.innerHTML = '<i class="bi bi-house-door" aria-hidden="true"></i>';
   a.setAttribute("role", "button"); a.setAttribute("aria-label", "Zoom to the whole of Ireland");
   L.DomEvent.on(a, "click", e => { L.DomEvent.stop(e); showIreland(); });
 })();
@@ -8017,6 +8017,16 @@ const showIreland = (pad = 10) => map.flyToBounds(IRELAND_BOX, { duration: .8, p
     if (wheel.enabled()) return;
     hint.classList.add("show"); clearTimeout(t); t = setTimeout(() => hint.classList.remove("show"), 1300);
   }, { passive: true });
+  // Double click with the wheel button: the whole of Ireland
+  let last = null;
+  el.addEventListener("mousedown", e => { if (e.button === 1) e.preventDefault(); });      // no page auto-scroll from the map
+  el.addEventListener("auxclick", e => {
+    if (e.button !== 1) return;
+    e.preventDefault();
+    const twice = last && e.timeStamp - last.t < 500 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 12;
+    last = twice ? null : { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    if (twice) showIreland();
+  });
 })();
 
 /* Background maps (all from Esri), kept in this browser for the next visit. One choice for the dashboard and the
