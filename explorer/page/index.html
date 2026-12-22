@@ -227,6 +227,39 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
 /* ============ LAYOUT ============ */
 .app-shell{display:flex;align-items:flex-start;gap:0}
 .main-area{flex:1;min-width:0;padding:1.1rem 1.2rem 2rem}
+/* Dashboard panels: the reader sets the widths (bar between two panels) and heights (bar under a panel).
+   Defaults: the map (2) takes 43.3% of the first row, the graph (1) the rest. */
+@media (min-width:1400px){
+  html:not(.map-standalone) .map-row > :first-child{flex:0 0 var(--split,56.67%);width:var(--split,56.67%);max-width:none}
+  html:not(.map-standalone) #mapCol{flex:0 0 calc(100% - var(--split,56.67%));width:calc(100% - var(--split,56.67%));max-width:none}
+  /* the map fills its panel, down to the bottom of the graph beside it */
+  html:not(.map-standalone) #mapPanel{display:flex;flex-direction:column}
+  html:not(.map-standalone) #mapPanel #map{flex:1 1 320px;height:auto;min-height:320px}
+}
+@media (min-width:1200px){
+  html:not(.map-standalone) .pol-row > :first-child{flex:0 0 var(--split,41.67%);width:var(--split,41.67%);max-width:none}
+  html:not(.map-standalone) .pol-row > :last-child{flex:0 0 calc(100% - var(--split,41.67%));width:calc(100% - var(--split,41.67%));max-width:none}
+}
+.pn-col{position:relative}
+html:not(.map-standalone) .panel.h-100{display:flex;flex-direction:column}   /* the height bar stays at the panel's foot */
+html:not(.map-standalone) .panel.h-100 > .panel-body{flex:1 1 auto}
+.pn-split,.pn-bar{display:flex;align-items:center;justify-content:center;touch-action:none;background:none}
+.pn-split{position:absolute;right:-7px;top:var(--bs-gutter-y,0);bottom:0;width:14px;cursor:col-resize;z-index:20}
+.pn-bar{flex:0 0 12px;height:12px;cursor:row-resize;background:#fff;border-top:1px solid var(--grey-border)}
+.pn-split::before,.pn-bar::before{content:"";border-radius:99px;background:#C3CDD6;transition:background .15s}
+.pn-split::before{width:4px;height:56px}
+.pn-bar::before{width:56px;height:4px}
+.pn-split:hover::before,.pn-bar:hover::before,.pn-split.on::before,.pn-bar.on::before,.pn-split:focus-visible::before,.pn-bar:focus-visible::before{background:var(--teal)}
+.pn-split:focus-visible,.pn-bar:focus-visible{outline:2px solid #E8A33D;outline-offset:-2px;border-radius:6px}
+.pn-split[hidden],.pn-bar[hidden],.pn-reset[hidden]{display:none}
+.panel.pn-fixed{display:flex;flex-direction:column}
+.panel.pn-fixed > .panel-body{flex:1 1 0;min-height:0;overflow:auto}
+.panel.pn-fixed > .panel-head{flex:0 0 auto}
+.pn-reset{margin-left:auto;border:1px solid var(--grey-border);background:#fff;color:var(--navy);border-radius:999px;font-size:.72rem;font-weight:700;padding:.2rem .65rem;cursor:pointer;white-space:nowrap}
+.pn-reset:hover{background:var(--emerald-light)}
+html.pn-drag,html.pn-drag *{user-select:none!important}
+html.pn-drag #map,html.pn-drag canvas{pointer-events:none}
+
 /* ============ PANELS / CARDS ============ */
 .panel{
   background:rgba(255,255,255,.82);
@@ -382,7 +415,7 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
 .pi-back[hidden]{display:none}
 @keyframes piFlash{0%,60%{box-shadow:0 0 0 4px rgba(232,163,61,.7)}100%{box-shadow:0 0 0 4px rgba(232,163,61,0)}}
 .panel.pi-flash{animation:piFlash 1.8s ease-out}
-.chart-wrap{position:relative;height:420px}
+.chart-wrap{position:relative;height:var(--ts-h,420px)}
 #emissionsChart{cursor:pointer;touch-action:pan-y}
 .chart-kpis{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.9rem}
 .mini-kpi{
@@ -398,7 +431,7 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
 .mini-kpi .sub{font-size:.7rem;color:var(--text-muted)}
 
 /* ============ MAP PANEL ============ */
-#map{height:480px;border-radius:0 0 var(--radius) var(--radius);z-index:1}
+#map{height:var(--map-h,480px);border-radius:0 0 var(--radius) var(--radius);z-index:1}
 .map-legend{
   background:rgba(255,255,255,.92);backdrop-filter:blur(6px);
   border-radius:10px;padding:.55rem .7rem;
@@ -435,6 +468,28 @@ html.hdr-shrinkable:not(.hdr-slim) .nav-toggle{
   cursor:pointer;font-size:1rem;color:var(--navy);
 }
 .map-fs-btn:hover{background:var(--grey-bg)}
+
+/* ---- Panel 2: "Map style", folded at first ---- */
+.dash-style{position:relative;z-index:2;background:#fff;border-bottom:1px solid var(--grey-border)}   /* the palette list opens over the map */
+html.map-standalone .dash-style{display:none}
+.dash-style-btn{display:flex;align-items:center;gap:.5rem;width:100%;border:0;background:none;padding:.5rem .85rem;color:var(--navy);font-size:.8rem;font-weight:800;text-align:left;cursor:pointer}
+.dash-style-btn:hover{background:var(--teal-light)}
+.dash-style-btn:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.dash-style-btn .sum{font-weight:500;font-size:.74rem;color:var(--text-muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dash-style-btn .bar{flex:0 0 64px;height:10px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(16,42,67,.14)}
+.dash-style-btn .bi-chevron-down{margin-left:auto;transition:transform .2s}
+.dash-style-btn[aria-expanded="true"] .bi-chevron-down{transform:rotate(180deg)}
+.dash-style-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.6rem 1.2rem;padding:.2rem .85rem .75rem}
+.dash-style-body[hidden]{display:none}
+.dash-style .ms-pal{margin:0}
+.dash-style .ms-cp-btn .more{display:none}
+.dash-style .ms-cp-row::after{content:"Reverse";font-size:.72rem;color:var(--text-muted);margin-left:-.15rem}
+.dash-style .ms-cp-pop{position:absolute;left:0;right:0;top:100%;z-index:5}
+.dash-style .ms-cp-list{max-height:240px}
+.dash-style-more{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.5rem .8rem;align-content:flex-start}
+.dash-style-more .raster-field{flex:1 1 110px;min-width:100px}
+.dash-style .ms-style-reset{margin:0}
+.dash-style-acts{display:flex;gap:1rem;flex-basis:100%}
 
 /* ---- Raster overlay selector bar ---- */
 .raster-bar{
@@ -3422,7 +3477,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
 
     <div class="row g-3 map-row">
       <!-- EMISSIONS ANALYSIS -->
-      <div class="col-12 col-xxl-8">
+      <div class="col-12 col-xxl-7">
         <section class="panel h-100" aria-label="Emissions analysis">
           <div class="panel-head">
             <span class="panel-num">1</span>
@@ -3456,7 +3511,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                 <input type="radio" class="btn-check" name="indicator" id="indPFC" value="PFCs"><label class="cc-chip" for="indPFC">PFCs</label>
                 <input type="radio" class="btn-check" name="indicator" id="indSF6" value="SF₆"><label class="cc-chip" for="indSF6">SF₆</label>
                 <input type="radio" class="btn-check" name="indicator" id="indNF3" value="NF₃"><label class="cc-chip" for="indNF3">NF₃</label>
-                <span class="cc-src">EPA national inventory, 1990–2024</span>
+                <span class="cc-src" title="EPA national inventory, 1990–2024">EPA, 1990–2024</span>
               </div>
               <div class="cc-row d-none" id="sectorExplorerControls" role="group" aria-label="Sector series">
                 <span class="cc-lbl">Sector</span>
@@ -3504,7 +3559,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
       </div>
 
       <!-- MAP -->
-      <div class="col-12 col-xxl-4" id="mapCol">
+      <div class="col-12 col-xxl-5" id="mapCol">
         <section class="panel h-100" id="mapPanel" aria-label="Spatial environmental mapping">
           <div class="panel-head">
             <span class="panel-num">2</span>
@@ -3894,6 +3949,27 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             </button>
             <span class="raster-status" id="rasterStatus" role="status"></span>
           </div>
+          <!-- Dashboard only: the map window has these controls in its own "Map style" step. The palette, the
+               value filter (#msPal) and the opacity slider are moved in here by the script -->
+          <div class="dash-style" id="dashStyle">
+            <button type="button" class="dash-style-btn" id="dashStyleBtn" aria-expanded="false" aria-controls="dashStyleBody">
+              <i class="bi bi-palette" aria-hidden="true"></i>Map style<span class="bar" id="dashStyleBar" aria-hidden="true"></span><span class="sum" id="dashStyleSum"></span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+            <div class="dash-style-body" id="dashStyleBody" hidden>
+              <div class="dash-style-more" id="dashStyleMore">
+                <div class="raster-field">
+                  <label for="dashBase">Background map</label>
+                  <select class="form-select form-select-sm" id="dashBase">
+                    <option value="imagery">Satellite</option>
+                    <option value="light">Light grey</option>
+                    <option value="topo">Topographic</option>
+                    <option value="street">Streets</option>
+                  </select>
+                </div>
+                <div class="dash-style-acts"><button type="button" class="ms-style-reset" id="dashView"><i class="bi bi-crosshair" aria-hidden="true"></i>Whole of Ireland</button></div>
+              </div>
+            </div>
+          </div>
           <div class="ms-about ms-only">
             <!-- About the selected dataset: one paragraph, "More details" opens the rest -->
             <!-- Starts folded; opening it shows the whole description (More details open) -->
@@ -4249,7 +4325,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
       </div>
     </div>
 
-    <div class="row g-3 mt-0">
+    <div class="row g-3 mt-0 pol-row">
       <!-- POLICY INTELLIGENCE -->
       <div class="col-12 col-xl-5">
         <section class="panel h-100" aria-label="Policy intelligence">
@@ -5221,7 +5297,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
           </button>
           <div class="ug-step-body" id="ugB1">
-            <p>The first page is the <b>Explorer Dashboard</b>, and it is also the way into every section: click the <b>title bar of a panel</b>, or its framed <b>Open &hellip;</b> button, to open its section. <b>1 Time-Series Emissions Analysis</b> opens Trend Analysis, <b>2 Spatial Environmental Mapping</b> opens Spatial Mapping, <b>3A Policy Intelligence</b> and <b>3B Climate Policy Roadmap</b> open the Policy Timeline, <b>4 Public Participation</b> opens Feedback, <b>5 Research Team</b> opens About INPACT and <b>6 Datasets</b> opens the data catalogue (click a category there to open the catalogue on it). The <b>Guided tours</b> button at the top right of the banner (with the moving red light) opens the guided tours; this guide opens from <b>User Guide</b> in the menu. On your first visit a <b>welcome window</b> offers the guided tours; close it with <b>Not now</b>, or tick <b>Don&rsquo;t show this again</b>. You can drag the INPACT logo anywhere on the banner; <b>Reset</b> puts it back. Once you open a section, the menu sits on the <b>left side</b> of the page, where every section stays one click away (<b>Explorer Dashboard</b> brings you back to the first page), and a section&rsquo;s own pages (for example the Policy Timeline&rsquo;s Overview, Timeline and Categories) appear as a row at the top. On a phone, press <b>Main Menu</b> (upper left) or the logo to show the menu. Try it: each button below opens that section.</p>
+            <p>The first page is the <b>Explorer Dashboard</b>, and it is also the way into every section: click the <b>title bar of a panel</b>, or its framed <b>Open &hellip;</b> button, to open its section. <b>1 Time-Series Emissions Analysis</b> opens Trend Analysis, <b>2 Spatial Environmental Mapping</b> opens Spatial Mapping, <b>3A Policy Intelligence</b> and <b>3B Climate Policy Roadmap</b> open the Policy Timeline, <b>4 Public Participation</b> opens Feedback, <b>5 Research Team</b> opens About INPACT and <b>6 Datasets</b> opens the data catalogue (click a category there to open the catalogue on it). To <b>resize the panels</b>, drag the bar between two panels (width) or under a panel (height); double-click a bar to put it back, or press <b>Reset panel sizes</b>. Under the map&rsquo;s selectors, <b>Map style</b> opens the colour palette, value filter, opacity and background map. The <b>Guided tours</b> button at the top right of the banner (with the moving red light) opens the guided tours; this guide opens from <b>User Guide</b> in the menu. On your first visit a <b>welcome window</b> offers the guided tours; close it with <b>Not now</b>, or tick <b>Don&rsquo;t show this again</b>. You can drag the INPACT logo anywhere on the banner; <b>Reset</b> puts it back. Once you open a section, the menu sits on the <b>left side</b> of the page, where every section stays one click away (<b>Explorer Dashboard</b> brings you back to the first page), and a section&rsquo;s own pages (for example the Policy Timeline&rsquo;s Overview, Timeline and Categories) appear as a row at the top. On a phone, press <b>Main Menu</b> (upper left) or the logo to show the menu. Try it: each button below opens that section.</p>
             <div class="ug-chips">
               <button type="button" class="ug-chip" data-go="explorer"><i class="bi bi-graph-up-arrow"></i>Explorer Dashboard</button>
               <button type="button" class="ug-chip" data-go="policy"><i class="bi bi-calendar3-range"></i>Policy Timeline</button>
@@ -7222,7 +7298,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
   }));
 })();
 </script>
-<script src="/static/explorer/tour/tour.js?v=20261222c" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261222d" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261209a" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261213b" defer></script>
@@ -7859,7 +7935,7 @@ function initGraph(){
 
 /* ---------------------- 4. Leaflet map ---------------------- */
 const map = L.map("map", { zoomControl: true, scrollWheelZoom: true, maxZoom: 18 }).setView([53.35, -8.0], 7);
-L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+const baseTiles = L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
   maxZoom: 18,
   attribution: 'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
 }).addTo(map);
@@ -10416,6 +10492,354 @@ function mapStateQuery(){
 
 // (The "New window" button of panel 2 was removed on 8 Dec 2026: "Open Spatial Mapping" in its title bar opens the section.)
 
+/* ---- "Map style": palette, reverse, value filter, opacity and reset of the layer on the map. Used by step 3
+   of the map window and by the folded section of dashboard panel 2 (the same #msPal controls). ---- */
+function mapStyleUI({ body, onChange }){
+    const root = document.documentElement, mapEl = document.getElementById("map");
+    const datasetSel = document.getElementById("mapDataset"), opacityEl = document.getElementById("rasterOpacity");
+    const P = GRID_UI.palette;
+    const box = document.getElementById("msPal");
+    const forEl = document.getElementById("msPalFor"), revEl = document.getElementById("msPalRev");
+    const btn = document.getElementById("msCpBtn"), pop = document.getElementById("msCpPop");
+    const barEl = document.getElementById("msCpBar"), nameEl = document.getElementById("msCpName");
+    const moreEl = document.getElementById("msCpMore"), listEl = document.getElementById("msCpList");
+    const searchEl = document.getElementById("msCpSearch"), noneEl = document.getElementById("msCpNone");
+    const offEl = document.getElementById("msPalOff"), estSel = document.getElementById("invEstimate");
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button"; resetBtn.className = "ms-style-reset";
+    resetBtn.innerHTML = '<i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset to default';
+    resetBtn.title = "Rainbow (Blue – red for differences), not reversed, opacity 80%";
+    body.appendChild(resetBtn);   // after the opacity slider
+    const DEFAULT_OPACITY = 80;
+
+    // Differences (compare B − A, inverse Difference) and MapEIre layers with removals (LULUCF CO₂) are diverging
+    const family = () => (root.classList.contains("ms-compare") && !root.classList.contains("cmp-view-ab"))
+      || (datasetSel.value === "inverse" && ["difference", "significant_difference", "uncertainty_reduction"].includes(estSel.value))
+      || (datasetSel.value === "mapeire" && GRID_UI.range.current()?.kind === "div") ? "div" : "seq";
+    const ramp = (fam, name, rev) => fam === "div"
+      ? [-1, -0.5, 0, 0.5, 1].map(t => P.divColour(name, t, rev))
+      : Array.from({ length: 9 }, (_, i) => P.seqColour(name, i / 8, rev));
+    const gradient = (fam, id, rev) => `linear-gradient(to right, ${ramp(fam, id, rev).join(",")})`;
+    let shownKey = "";
+
+    // ---- the list: one row per palette (gradient + name), under group headings, filtered by the search ----
+    const isOpen = () => !pop.hidden;
+    const options = () => [...listEl.querySelectorAll('[role="option"]')];
+    function fillList(){
+      const fam = family(), cur = P.get(), term = searchEl.value.trim().toLowerCase();
+      let group = null, html = "", n = 0;
+      Object.entries(P.PALETTES[fam]).forEach(([id, p]) => {
+        if (term && !`${p.name} ${p.group || ""} ${p.note || ""} ${id}`.toLowerCase().includes(term)) return;
+        if (p.group !== group) { group = p.group; html += `<li class="grp" role="presentation">${GRID_UI.esc(group || "")}</li>`; }
+        n++;
+        html += `<li role="option" id="msCpOpt-${id}" data-id="${id}" aria-selected="${id === cur[fam]}">
+            <span class="bar" style="background:${gradient(fam, id, cur.reverse)}" aria-hidden="true"></span>
+            <span class="nm">${GRID_UI.esc(p.name)}${p.note ? `<small>${GRID_UI.esc(p.note)}</small>` : ""}</span>
+            <i class="bi bi-check-lg ck" aria-hidden="true"></i></li>`;
+      });
+      listEl.innerHTML = html; noneEl.hidden = n > 0;
+      setActive(options().find(o => o.dataset.id === cur[fam]) || options()[0]);
+    }
+    function setActive(o){
+      options().forEach(x => x.classList.toggle("active", x === o));
+      if (o) { searchEl.setAttribute("aria-activedescendant", o.id); o.scrollIntoView({ block: "nearest" }); }
+      else searchEl.removeAttribute("aria-activedescendant");
+    }
+    function openList(){
+      if (btn.disabled || isOpen()) return;
+      searchEl.value = ""; fillList();
+      pop.hidden = false; btn.setAttribute("aria-expanded", "true");
+      searchEl.focus({ preventScroll: true });
+      pop.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    function closeList(focusBtn){
+      if (!isOpen()) return;
+      pop.hidden = true; btn.setAttribute("aria-expanded", "false");
+      if (focusBtn) btn.focus();
+    }
+    const choose = id => { P.set({ [family()]: id }); closeList(true); };
+    btn.addEventListener("click", () => isOpen() ? closeList(false) : openList());
+    btn.addEventListener("keydown", e => { if (e.key === "ArrowDown") { e.preventDefault(); openList(); } });
+    listEl.addEventListener("click", e => { const o = e.target.closest('[role="option"]'); if (o) choose(o.dataset.id); });
+    listEl.addEventListener("mousemove", e => { const o = e.target.closest('[role="option"]'); if (o && !o.classList.contains("active")) setActive(o); });
+    searchEl.addEventListener("input", fillList);
+    searchEl.addEventListener("keydown", e => {
+      const os = options(), i = os.findIndex(o => o.classList.contains("active"));
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (os.length) setActive(os[(i + (e.key === "ArrowDown" ? 1 : -1) + os.length) % os.length]);
+      } else if (e.key === "Enter") { e.preventDefault(); if (os[i]) choose(os[i].dataset.id); }
+      else if (e.key === "Escape") { e.preventDefault(); closeList(true); }
+    });
+    document.addEventListener("pointerdown", e => { if (isOpen() && !e.target.closest("#msCp")) closeList(false); });
+
+    function render(){
+      const fam = family(), cur = P.get(), off = false;           // every dataset is coloured on the page
+      const p = P.PALETTES[fam][cur[fam]];
+      barEl.style.background = gradient(fam, cur[fam], cur.reverse);
+      nameEl.textContent = p.name + (cur.reverse ? " (reversed)" : "");
+      moreEl.textContent = `${Object.keys(P.PALETTES[fam]).length} palettes`;
+      btn.disabled = off;
+      btn.title = "Choose a colour palette";
+      if (off) closeList(false);
+      const key = fam + off;
+      if (key !== shownKey) { shownKey = key; if (isOpen()) closeList(false); }   // values <-> differences
+      else if (isOpen()) fillList();
+      forEl.textContent = off ? "" : fam === "div" ? "for differences: − · 0 · +" : "for values: low → high";
+      revEl.checked = cur.reverse; revEl.disabled = off;
+      box.classList.toggle("is-off", off); offEl.hidden = !off;
+      onChange();
+    }
+    revEl.addEventListener("change", () => P.set({ reverse: revEl.checked }));
+
+    // ---- Value range slider (two handles) ----
+    // The slider spans the shown layer's values (log10 positions on log scales), both handles at the
+    // ends; cells below the min / above the max handle disappear at once, the colours stay as they are.
+    const RG = GRID_UI.range, N = 1000;
+    const rsBox = document.getElementById("msRs"), rsTrack = document.getElementById("msRsTrack");
+    const rsMin = document.getElementById("msRsMin"), rsMax = document.getElementById("msRsMax");
+    const rsLo = document.getElementById("msRsLo"), rsHi = document.getElementById("msRsHi");
+    const rsInv = document.getElementById("msRsInv");
+    let rsInfo = null, rsShown = "", dragging = false, rsRaf = 0;
+    // The reverse box: shown for the compare map only (not for single layers / the time series)
+    // Ticked, the slider is one handle: the % of cells closest to zero that are hidden (0 – CONF_MAX;
+    // the grey part of the track).
+    const confPos = c => Math.round(c / RG.CONF_MAX * N), posConf = p => Math.round(p / N * RG.CONF_MAX);
+    function syncInv(off){
+      const can = !off && !!rsInfo?.canInvert, on = can && RG.isInv(rsInfo);
+      rsInv.hidden = !can; rsInv.checked = on;
+      rsTrack.classList.toggle("inv", on);
+      rsMax.setAttribute("aria-label", on ? "Share of cells closest to zero to hide (%)" : "Show values up to (maximum)");
+      return on;
+    }
+    function paintConf(c){
+      rsMin.value = 0; rsMax.value = confPos(c);
+      rsLo.textContent = "0%"; rsHi.textContent = c + "%";
+      rsHi.title = `Hide the ${c}% of cells closest to zero`;
+      paintRs();
+    }
+    rsInv.addEventListener("change", () => { if (rsInfo?.canInvert) RG.setInv(rsInfo.key, rsInv.checked); });
+    const fmtR = v => rsInfo?.kind !== "div" ? GRID_UI.fmtVal(v)
+      : (v > 0 ? "+" : v < 0 ? "−" : "") + GRID_UI.fmtVal(Math.abs(v));      // signed, as in the legend
+    // [a, b] = the slider's ends, in the position space (log10 on log scales)
+    function ends(info){
+      if (info.kind === "log") {
+        const lo = Math.min(info.min, info.lo), hi = Math.max(info.max, info.hi);
+        return [Math.log10(lo), Math.log10(hi)];
+      }
+      return [Math.min(info.min, info.lo), Math.max(info.max, info.hi)];
+    }
+    const toVal = (info, p) => { const [a, b] = ends(info), x = a + (b - a) * p / N; return info.kind === "log" ? 10 ** x : x; };
+    const toPos = (info, v) => {
+      const [a, b] = ends(info), x = info.kind === "log" ? Math.log10(v) : v;
+      return Math.round(Math.min(Math.max((x - a) / ((b - a) || 1), 0), 1) * N);
+    };
+    function paintRs(){
+      rsTrack.style.setProperty("--a", (+rsMin.value / N * 100) + "%");
+      rsTrack.style.setProperty("--b", (+rsMax.value / N * 100) + "%");
+      rsMin.style.zIndex = +rsMin.value > N - 50 ? 3 : 2;     // keep the min handle reachable at the right end
+    }
+    function syncRange(){
+      rsInfo = RG.current();
+      const off = !rsInfo;
+      rsBox.classList.toggle("is-off", off);
+      rsMin.disabled = rsMax.disabled = off;
+      const conf = syncInv(off);
+      if (off) { rsLo.textContent = rsHi.textContent = "–"; rsMin.value = 0; rsMax.value = N; paintRs(); rsShown = ""; return; }
+      if (dragging) return;
+      rsHi.removeAttribute("title");
+      if (conf) { rsShown = ""; paintConf(RG.conf(rsInfo)); return; }
+      const e = RG.eff(rsInfo), key = rsInfo.key + "|" + ends(rsInfo).join(",");
+      rsShown = key;
+      rsMin.value = toPos(rsInfo, e.lo); rsMax.value = toPos(rsInfo, e.hi);
+      rsLo.textContent = fmtR(e.lo); rsHi.textContent = fmtR(e.hi);
+      paintRs();
+    }
+    function onSlide(which){
+      if (!rsInfo) return;
+      if (RG.isInv(rsInfo)) {                   // reverse filter: % of cells near zero (one handle)
+        const c = posConf(+rsMax.value), key = rsInfo.key;
+        paintConf(c);
+        clearTimeout(rsRaf);
+        rsRaf = setTimeout(() => RG.setConf(key, c), 30);
+        return;
+      }
+      let a = +rsMin.value, b = +rsMax.value;
+      if (a > b - 1) { if (which === "min") a = rsMin.value = b - 1; else b = rsMax.value = a + 1; }
+      paintRs();
+      // the layer's own range is kept exactly while a handle stays where it started
+      const e = RG.eff(rsInfo);
+      const lo = a === toPos(rsInfo, e.lo) ? e.lo : toVal(rsInfo, a);
+      const hi = b === toPos(rsInfo, e.hi) ? e.hi : toVal(rsInfo, b);
+      rsLo.textContent = fmtR(lo); rsHi.textContent = fmtR(hi);
+      const key = rsInfo.key;
+      clearTimeout(rsRaf);                     // redraw at most every ~30 ms while dragging
+      rsRaf = setTimeout(() => RG.set(key, lo, hi), 30);
+    }
+    [["min", rsMin], ["max", rsMax]].forEach(([w, el]) => {
+      el.addEventListener("input", () => { dragging = true; onSlide(w); });
+      el.addEventListener("change", () => { dragging = false; });
+      el.addEventListener("pointerup", () => { dragging = false; });
+      el.addEventListener("blur", () => { dragging = false; });
+    });
+    // Follow the layer on the map: legends are re-added whenever a layer is drawn
+    new MutationObserver(() => { syncRange(); if (family() + false !== shownKey) render(); }).observe(mapEl.querySelector(".leaflet-control-container"), { childList: true, subtree: true });
+    document.addEventListener("mappalette:change", syncRange);
+    syncRange();
+
+    resetBtn.addEventListener("click", () => {
+      RG.clear();
+      P.set({ ...P.DEFAULT });
+      if (+opacityEl.value !== DEFAULT_OPACITY) { opacityEl.value = DEFAULT_OPACITY; opacityEl.dispatchEvent(new Event("input")); }
+    });
+    document.addEventListener("mappalette:change", render);
+    datasetSel.addEventListener("change", render);
+    estSel.addEventListener("change", render);
+    new MutationObserver(() => { if (family() + false !== shownKey) render(); })
+      .observe(root, { attributes: true, attributeFilter: ["class"] });
+    // Folded step 3 reads e.g. "Viridis (reversed) · 80%"
+    const summary = () => {
+      const fam = family(), cur = P.get();
+      return `${P.PALETTES[fam][cur[fam]].name}${cur.reverse ? " (reversed)" : ""} · ${opacityEl.value}%`;
+    };
+    return { render, summary };
+}
+
+if (!MAP_STANDALONE) (function dashMapStyle(){
+  const btn = document.getElementById("dashStyleBtn"), body = document.getElementById("dashStyleBody"), more = document.getElementById("dashStyleMore");
+  const opacityEl = document.getElementById("rasterOpacity"), acts = more.querySelector(".dash-style-acts");
+  body.prepend(document.getElementById("msPal"));
+  more.prepend(opacityEl.closest(".raster-opacity"));
+  let ui = null;
+  const sync = () => {
+    if (!ui) return;
+    document.getElementById("dashStyleSum").textContent = ui.summary();
+    document.getElementById("dashStyleBar").style.background = document.getElementById("msCpBar").style.background;
+  };
+  ui = mapStyleUI({ body: acts, onChange: sync });
+  ui.render();
+  opacityEl.addEventListener("input", sync);
+  btn.addEventListener("click", () => { body.hidden = !body.hidden; btn.setAttribute("aria-expanded", String(!body.hidden)); });
+  document.getElementById("dashView").addEventListener("click", () => map.flyToBounds([[51.4, -10.7], [55.45, -5.4]], { duration: .8, padding: [8, 8] }));
+
+  // Background map (all from Esri), kept for the next visit
+  const KEY = "inpact.dashBasemap", sel = document.getElementById("dashBase"), url = n => `https://services.arcgisonline.com/ArcGIS/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
+  const ESRI = 'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Source: ', first = baseTiles.options.attribution;
+  const BASE = {
+    imagery: [url("World_Imagery"), 18, first],
+    light:   [url("Canvas/World_Light_Gray_Base"), 16, ESRI + "Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS User Community"],
+    topo:    [url("World_Topo_Map"), 18, ESRI + "Esri, HERE, Garmin, Intermap, USGS, FAO, &copy; OpenStreetMap contributors, and the GIS User Community"],
+    street:  [url("World_Street_Map"), 18, ESRI + "Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors, and the GIS User Community"],
+  };
+  function setBase(k){
+    const [u, z, credit] = BASE[k];
+    map.attributionControl.removeAttribution(baseTiles.options.attribution);
+    baseTiles.options.maxNativeZoom = z; baseTiles.options.attribution = credit;
+    map.attributionControl.addAttribution(credit);
+    baseTiles.setUrl(u);
+  }
+  try { const k = localStorage.getItem(KEY); if (BASE[k] && k !== "imagery") { sel.value = k; setBase(k); } } catch (e) { /* storage blocked: satellite */ }
+  sel.addEventListener("change", () => { setBase(sel.value); try { localStorage.setItem(KEY, sel.value); } catch (e) { /* not kept */ } });
+})();
+
+/* ---- Dashboard panels the reader can resize: drag the bar between two panels (width) or under a panel
+   (height); arrow keys do the same and a double click goes back. Sizes are kept in this browser. ---- */
+if (!MAP_STANDALONE) (function panelSizes(){
+  const KEY = "inpact.panelSizes", html = document.documentElement;
+  const wide = matchMedia("(min-width:1400px)"), mid = matchMedia("(min-width:1200px)"), roomy = matchMedia("(min-width:768px)");
+  let S = {};
+  try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* defaults */ }
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), parts = [];
+  const resetBtn = Object.assign(document.createElement("button"), { type: "button", className: "pn-reset", textContent: "Reset panel sizes", title: "Put every panel back to its first size" });
+  document.querySelector('section[aria-label="Emissions analysis"] > .panel-head').appendChild(resetBtn);
+
+  function put(key, v){
+    if (v == null) delete S[key]; else S[key] = Math.round(v * 10) / 10;
+    apply();
+  }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* not kept */ } };
+  function apply(){
+    parts.forEach(p => p.apply());
+    resetBtn.hidden = !Object.keys(S).length || !roomy.matches;
+  }
+  // One bar: `axis` x (width, in % of the row) or y (height, in px)
+  function bar(cls, axis, label, host, read, key, step){
+    const el = document.createElement("div");
+    el.className = cls; el.tabIndex = 0;
+    el.setAttribute("role", "separator"); el.setAttribute("aria-orientation", axis === "x" ? "vertical" : "horizontal");
+    el.setAttribute("aria-label", label); el.title = `${label}: drag, or use the arrow keys. Double-click for the first size.`;
+    host.appendChild(el);
+    let from = null;
+    el.addEventListener("pointerdown", e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      from = { p: axis === "x" ? e.clientX : e.clientY + scrollY, v: read.value(), moved: false }; el.setPointerCapture(e.pointerId);
+      el.classList.add("on"); html.classList.add("pn-drag");
+    });
+    el.addEventListener("pointermove", e => {
+      if (!from) return;
+      const d = (axis === "x" ? e.clientX : e.clientY + scrollY) - from.p;
+      if (!from.moved && Math.abs(d) < 3) return;
+      from.moved = true; put(key(), clamp(from.v + d * read.unit(), read.min, read.max));
+    });
+    const end = () => { if (!from) return; from = null; el.classList.remove("on"); html.classList.remove("pn-drag"); save(); };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+    el.addEventListener("dblclick", () => { put(key(), null); save(); });
+    el.addEventListener("click", e => e.stopPropagation());
+    el.addEventListener("keydown", e => {
+      const d = { x: { ArrowLeft: -1, ArrowRight: 1 }, y: { ArrowUp: -1, ArrowDown: 1 } }[axis][e.key];
+      if (!d) return;
+      e.preventDefault(); put(key(), clamp(read.value() + d * step, read.min, read.max)); save();
+    });
+    return el;
+  }
+
+  // Widths: panels 1 | 2 and 3A | 3B, 4, 5
+  [[".map-row", "wMap", wide, "Width of the graph and the map"], [".pol-row", "wPolicy", mid, "Width of the policy panel and the panels beside it"]].forEach(([q, key, mq, label]) => {
+    const row = document.querySelector("#tab-explorer " + q), col = row.firstElementChild;
+    col.classList.add("pn-col");
+    const el = bar("pn-split", "x", label, col, { value: () => col.offsetWidth / row.offsetWidth * 100, unit: () => 100 / row.offsetWidth, min: 30, max: 70 }, () => key, 2);
+    parts.push({ apply(){
+      el.hidden = !mq.matches;
+      if (S[key]) row.style.setProperty("--split", S[key] + "%"); else row.style.removeProperty("--split");
+      if (mq.matches) el.setAttribute("aria-valuenow", String(Math.round(S[key] || col.offsetWidth / row.offsetWidth * 100)));
+    } });
+  });
+
+  // Heights. Side by side, panels 1 and 2 share one height (the graph's; the map fills its panel); the others
+  // take the height given and scroll inside when the content needs more
+  document.querySelectorAll("#tab-explorer .main-area section.panel").forEach(panel => {
+    const name = panel.getAttribute("aria-label"), graph = panel.querySelector(":scope > .panel-body .chart-wrap"), isMap = panel.id === "mapPanel";
+    const mapEl = isMap && document.getElementById("map"), chartEl = document.querySelector("#tsPlot .chart-wrap");
+    let key, read;
+    if (graph || isMap) {
+      const shared = () => !!graph || wide.matches;
+      key = () => shared() ? "hGraph" : "hMap";
+      read = { value: () => (shared() ? chartEl : mapEl).offsetHeight, unit: () => 1, min: 220, max: 1000 };
+    } else {
+      key = () => "h:" + name;
+      read = { value: () => panel.offsetHeight, unit: () => 1, min: 120, max: 1400 };
+      parts.push({ apply(){
+        const v = roomy.matches && S["h:" + name];
+        panel.classList.toggle("pn-fixed", !!v);
+        if (v) panel.style.setProperty("height", v + "px", "important"); else panel.style.removeProperty("height");
+      } });
+    }
+    const el = bar("pn-bar", "y", `Height of ${panel.querySelector(".panel-title")?.textContent.trim() || name}`, panel, read, key, 20);
+    parts.push({ apply(){ el.hidden = !roomy.matches; } });
+  });
+  parts.push({ apply(){
+    [["hGraph", "--ts-h"], ["hMap", "--map-h"]].forEach(([k, v]) => { if (S[k]) html.style.setProperty(v, S[k] + "px"); else html.style.removeProperty(v); });
+  } });
+
+  resetBtn.addEventListener("click", e => { e.stopPropagation(); S = {}; save(); apply(); });
+  [wide, mid, roomy].forEach(m => m.addEventListener("change", apply));
+  // The map redraws its tiles whenever its box changes size
+  let t = 0;
+  new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => map.invalidateSize(), 80); }).observe(document.getElementById("map"));
+  apply();
+})();
+
 if (MAP_STANDALONE) (function mapWindow(){
   const root = document.documentElement;
   const datasetSel = document.getElementById("mapDataset");
@@ -10824,214 +11248,7 @@ if (MAP_STANDALONE) (function mapWindow(){
   // ---- Step 3 "Map style": colour palette, Reverse, opacity and Reset ----
   // Values (EDGAR, inverse posterior / prior) get the sequential palettes; differences (compare
   // B − A, inverse Difference, MapEIre removals) the diverging ones.
-  styleUI = (() => {
-    const P = GRID_UI.palette;
-    const box = document.getElementById("msPal");
-    const forEl = document.getElementById("msPalFor"), revEl = document.getElementById("msPalRev");
-    const btn = document.getElementById("msCpBtn"), pop = document.getElementById("msCpPop");
-    const barEl = document.getElementById("msCpBar"), nameEl = document.getElementById("msCpName");
-    const moreEl = document.getElementById("msCpMore"), listEl = document.getElementById("msCpList");
-    const searchEl = document.getElementById("msCpSearch"), noneEl = document.getElementById("msCpNone");
-    const offEl = document.getElementById("msPalOff"), estSel = document.getElementById("invEstimate");
-    const resetBtn = document.createElement("button");
-    resetBtn.type = "button"; resetBtn.className = "ms-style-reset";
-    resetBtn.innerHTML = '<i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset to default';
-    resetBtn.title = "Rainbow (Blue – red for differences), not reversed, opacity 80%";
-    document.getElementById("msStep3Inner").appendChild(resetBtn);   // after the opacity slider
-    const DEFAULT_OPACITY = 80;
-
-    // Differences (compare B − A, inverse Difference) and MapEIre layers with removals (LULUCF CO₂) are diverging
-    const family = () => (root.classList.contains("ms-compare") && !root.classList.contains("cmp-view-ab"))
-      || (datasetSel.value === "inverse" && ["difference", "significant_difference", "uncertainty_reduction"].includes(estSel.value))
-      || (datasetSel.value === "mapeire" && GRID_UI.range.current()?.kind === "div") ? "div" : "seq";
-    const ramp = (fam, name, rev) => fam === "div"
-      ? [-1, -0.5, 0, 0.5, 1].map(t => P.divColour(name, t, rev))
-      : Array.from({ length: 9 }, (_, i) => P.seqColour(name, i / 8, rev));
-    const gradient = (fam, id, rev) => `linear-gradient(to right, ${ramp(fam, id, rev).join(",")})`;
-    let shownKey = "";
-
-    // ---- the list: one row per palette (gradient + name), under group headings, filtered by the search ----
-    const isOpen = () => !pop.hidden;
-    const options = () => [...listEl.querySelectorAll('[role="option"]')];
-    function fillList(){
-      const fam = family(), cur = P.get(), term = searchEl.value.trim().toLowerCase();
-      let group = null, html = "", n = 0;
-      Object.entries(P.PALETTES[fam]).forEach(([id, p]) => {
-        if (term && !`${p.name} ${p.group || ""} ${p.note || ""} ${id}`.toLowerCase().includes(term)) return;
-        if (p.group !== group) { group = p.group; html += `<li class="grp" role="presentation">${GRID_UI.esc(group || "")}</li>`; }
-        n++;
-        html += `<li role="option" id="msCpOpt-${id}" data-id="${id}" aria-selected="${id === cur[fam]}">
-            <span class="bar" style="background:${gradient(fam, id, cur.reverse)}" aria-hidden="true"></span>
-            <span class="nm">${GRID_UI.esc(p.name)}${p.note ? `<small>${GRID_UI.esc(p.note)}</small>` : ""}</span>
-            <i class="bi bi-check-lg ck" aria-hidden="true"></i></li>`;
-      });
-      listEl.innerHTML = html; noneEl.hidden = n > 0;
-      setActive(options().find(o => o.dataset.id === cur[fam]) || options()[0]);
-    }
-    function setActive(o){
-      options().forEach(x => x.classList.toggle("active", x === o));
-      if (o) { searchEl.setAttribute("aria-activedescendant", o.id); o.scrollIntoView({ block: "nearest" }); }
-      else searchEl.removeAttribute("aria-activedescendant");
-    }
-    function openList(){
-      if (btn.disabled || isOpen()) return;
-      searchEl.value = ""; fillList();
-      pop.hidden = false; btn.setAttribute("aria-expanded", "true");
-      searchEl.focus({ preventScroll: true });
-      pop.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }
-    function closeList(focusBtn){
-      if (!isOpen()) return;
-      pop.hidden = true; btn.setAttribute("aria-expanded", "false");
-      if (focusBtn) btn.focus();
-    }
-    const choose = id => { P.set({ [family()]: id }); closeList(true); };
-    btn.addEventListener("click", () => isOpen() ? closeList(false) : openList());
-    btn.addEventListener("keydown", e => { if (e.key === "ArrowDown") { e.preventDefault(); openList(); } });
-    listEl.addEventListener("click", e => { const o = e.target.closest('[role="option"]'); if (o) choose(o.dataset.id); });
-    listEl.addEventListener("mousemove", e => { const o = e.target.closest('[role="option"]'); if (o && !o.classList.contains("active")) setActive(o); });
-    searchEl.addEventListener("input", fillList);
-    searchEl.addEventListener("keydown", e => {
-      const os = options(), i = os.findIndex(o => o.classList.contains("active"));
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        if (os.length) setActive(os[(i + (e.key === "ArrowDown" ? 1 : -1) + os.length) % os.length]);
-      } else if (e.key === "Enter") { e.preventDefault(); if (os[i]) choose(os[i].dataset.id); }
-      else if (e.key === "Escape") { e.preventDefault(); closeList(true); }
-    });
-    document.addEventListener("pointerdown", e => { if (isOpen() && !e.target.closest("#msCp")) closeList(false); });
-
-    function render(){
-      const fam = family(), cur = P.get(), off = false;           // every dataset is coloured on the page
-      const p = P.PALETTES[fam][cur[fam]];
-      barEl.style.background = gradient(fam, cur[fam], cur.reverse);
-      nameEl.textContent = p.name + (cur.reverse ? " (reversed)" : "");
-      moreEl.textContent = `${Object.keys(P.PALETTES[fam]).length} palettes`;
-      btn.disabled = off;
-      btn.title = "Choose a colour palette";
-      if (off) closeList(false);
-      const key = fam + off;
-      if (key !== shownKey) { shownKey = key; if (isOpen()) closeList(false); }   // values <-> differences
-      else if (isOpen()) fillList();
-      forEl.textContent = off ? "" : fam === "div" ? "for differences: − · 0 · +" : "for values: low → high";
-      revEl.checked = cur.reverse; revEl.disabled = off;
-      box.classList.toggle("is-off", off); offEl.hidden = !off;
-      syncSteps();
-    }
-    revEl.addEventListener("change", () => P.set({ reverse: revEl.checked }));
-
-    // ---- Value range slider (two handles) ----
-    // The slider spans the shown layer's values (log10 positions on log scales), both handles at the
-    // ends; cells below the min / above the max handle disappear at once, the colours stay as they are.
-    const RG = GRID_UI.range, N = 1000;
-    const rsBox = document.getElementById("msRs"), rsTrack = document.getElementById("msRsTrack");
-    const rsMin = document.getElementById("msRsMin"), rsMax = document.getElementById("msRsMax");
-    const rsLo = document.getElementById("msRsLo"), rsHi = document.getElementById("msRsHi");
-    const rsInv = document.getElementById("msRsInv");
-    let rsInfo = null, rsShown = "", dragging = false, rsRaf = 0;
-    // The reverse box: shown for the compare map only (not for single layers / the time series)
-    // Ticked, the slider is one handle: the % of cells closest to zero that are hidden (0 – CONF_MAX;
-    // the grey part of the track).
-    const confPos = c => Math.round(c / RG.CONF_MAX * N), posConf = p => Math.round(p / N * RG.CONF_MAX);
-    function syncInv(off){
-      const can = !off && !!rsInfo?.canInvert, on = can && RG.isInv(rsInfo);
-      rsInv.hidden = !can; rsInv.checked = on;
-      rsTrack.classList.toggle("inv", on);
-      rsMax.setAttribute("aria-label", on ? "Share of cells closest to zero to hide (%)" : "Show values up to (maximum)");
-      return on;
-    }
-    function paintConf(c){
-      rsMin.value = 0; rsMax.value = confPos(c);
-      rsLo.textContent = "0%"; rsHi.textContent = c + "%";
-      rsHi.title = `Hide the ${c}% of cells closest to zero`;
-      paintRs();
-    }
-    rsInv.addEventListener("change", () => { if (rsInfo?.canInvert) RG.setInv(rsInfo.key, rsInv.checked); });
-    const fmtR = v => rsInfo?.kind !== "div" ? GRID_UI.fmtVal(v)
-      : (v > 0 ? "+" : v < 0 ? "−" : "") + GRID_UI.fmtVal(Math.abs(v));      // signed, as in the legend
-    // [a, b] = the slider's ends, in the position space (log10 on log scales)
-    function ends(info){
-      if (info.kind === "log") {
-        const lo = Math.min(info.min, info.lo), hi = Math.max(info.max, info.hi);
-        return [Math.log10(lo), Math.log10(hi)];
-      }
-      return [Math.min(info.min, info.lo), Math.max(info.max, info.hi)];
-    }
-    const toVal = (info, p) => { const [a, b] = ends(info), x = a + (b - a) * p / N; return info.kind === "log" ? 10 ** x : x; };
-    const toPos = (info, v) => {
-      const [a, b] = ends(info), x = info.kind === "log" ? Math.log10(v) : v;
-      return Math.round(Math.min(Math.max((x - a) / ((b - a) || 1), 0), 1) * N);
-    };
-    function paintRs(){
-      rsTrack.style.setProperty("--a", (+rsMin.value / N * 100) + "%");
-      rsTrack.style.setProperty("--b", (+rsMax.value / N * 100) + "%");
-      rsMin.style.zIndex = +rsMin.value > N - 50 ? 3 : 2;     // keep the min handle reachable at the right end
-    }
-    function syncRange(){
-      rsInfo = RG.current();
-      const off = !rsInfo;
-      rsBox.classList.toggle("is-off", off);
-      rsMin.disabled = rsMax.disabled = off;
-      const conf = syncInv(off);
-      if (off) { rsLo.textContent = rsHi.textContent = "–"; rsMin.value = 0; rsMax.value = N; paintRs(); rsShown = ""; return; }
-      if (dragging) return;
-      rsHi.removeAttribute("title");
-      if (conf) { rsShown = ""; paintConf(RG.conf(rsInfo)); return; }
-      const e = RG.eff(rsInfo), key = rsInfo.key + "|" + ends(rsInfo).join(",");
-      rsShown = key;
-      rsMin.value = toPos(rsInfo, e.lo); rsMax.value = toPos(rsInfo, e.hi);
-      rsLo.textContent = fmtR(e.lo); rsHi.textContent = fmtR(e.hi);
-      paintRs();
-    }
-    function onSlide(which){
-      if (!rsInfo) return;
-      if (RG.isInv(rsInfo)) {                   // reverse filter: % of cells near zero (one handle)
-        const c = posConf(+rsMax.value), key = rsInfo.key;
-        paintConf(c);
-        clearTimeout(rsRaf);
-        rsRaf = setTimeout(() => RG.setConf(key, c), 30);
-        return;
-      }
-      let a = +rsMin.value, b = +rsMax.value;
-      if (a > b - 1) { if (which === "min") a = rsMin.value = b - 1; else b = rsMax.value = a + 1; }
-      paintRs();
-      // the layer's own range is kept exactly while a handle stays where it started
-      const e = RG.eff(rsInfo);
-      const lo = a === toPos(rsInfo, e.lo) ? e.lo : toVal(rsInfo, a);
-      const hi = b === toPos(rsInfo, e.hi) ? e.hi : toVal(rsInfo, b);
-      rsLo.textContent = fmtR(lo); rsHi.textContent = fmtR(hi);
-      const key = rsInfo.key;
-      clearTimeout(rsRaf);                     // redraw at most every ~30 ms while dragging
-      rsRaf = setTimeout(() => RG.set(key, lo, hi), 30);
-    }
-    [["min", rsMin], ["max", rsMax]].forEach(([w, el]) => {
-      el.addEventListener("input", () => { dragging = true; onSlide(w); });
-      el.addEventListener("change", () => { dragging = false; });
-      el.addEventListener("pointerup", () => { dragging = false; });
-      el.addEventListener("blur", () => { dragging = false; });
-    });
-    // Follow the layer on the map: legends are re-added whenever a layer is drawn
-    new MutationObserver(() => { syncRange(); if (family() + false !== shownKey) render(); }).observe(mapEl.querySelector(".leaflet-control-container"), { childList: true, subtree: true });
-    document.addEventListener("mappalette:change", syncRange);
-    syncRange();
-
-    resetBtn.addEventListener("click", () => {
-      RG.clear();
-      P.set({ ...P.DEFAULT });
-      if (+opacityEl.value !== DEFAULT_OPACITY) { opacityEl.value = DEFAULT_OPACITY; opacityEl.dispatchEvent(new Event("input")); }
-    });
-    document.addEventListener("mappalette:change", render);
-    datasetSel.addEventListener("change", render);
-    estSel.addEventListener("change", render);
-    new MutationObserver(() => { if (family() + false !== shownKey) render(); })
-      .observe(root, { attributes: true, attributeFilter: ["class"] });
-    // Folded step 3 reads e.g. "Viridis (reversed) · 80%"
-    const summary = () => {
-      const fam = family(), cur = P.get();
-      return `${P.PALETTES[fam][cur[fam]].name}${cur.reverse ? " (reversed)" : ""} · ${opacityEl.value}%`;
-    };
-    return { render, summary };
-  })();
+  styleUI = mapStyleUI({ body: document.getElementById("msStep3Inner"), onChange: () => syncSteps() });
   styleUI.render();
 
   document.getElementById("msReset").addEventListener("click", () => {

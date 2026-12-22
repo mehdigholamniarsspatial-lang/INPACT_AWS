@@ -1680,7 +1680,8 @@
         title: "Panel 2 · Emissions on the map",
         summary: "Panel 2 maps where emissions occur, from three datasets (MapEIre, EDGAR, the Inverse model), with the atmospheric monitoring stations. Show EDGAR methane from agriculture, 2022.",
         text: `<p>Panel 2 shows <b>where</b> emissions occur, on a satellite map of Ireland, from three independent datasets: the EPA&rsquo;s <b>MapEIre</b> inventory map, the European Commission&rsquo;s <b>EDGAR</b> and the <b>Inverse model</b>, derived from atmospheric measurements.</p>
-               <p>Choose <b>EDGAR</b>, gas <b>CH&#8324;</b>, sector <b>Agriculture</b> and year <b>2022</b>, then set the opacity to <b>40%</b> to see the land beneath.</p>`,
+               <p>Choose <b>EDGAR</b>, gas <b>CH&#8324;</b>, sector <b>Agriculture</b> and year <b>2022</b>, then open <b>Map style</b> and set the opacity to <b>40%</b> to see the land beneath. Map style also has the colour palette, a value filter and the background map.</p>
+               <p>Drag the bar between two panels to change their width, or the bar under a panel to change its height.</p>`,
         tip: `Tick <b>Atmospheric GHG monitoring stations</b> to show the stations that measure the air, Mace Head among them.`,
         target: exPanel("Spatial environmental mapping"), place: "left",
         task: "Show EDGAR · CH₄ · Agriculture · 2022 at 40% opacity.",
@@ -1688,6 +1689,7 @@
         auto: async () => {
           await pSelect("#mapDataset", "edgar");
           await pSelect("#edgarGas", "CH4"); await pSelect("#edgarSector", "AGRICULTURE"); await pSelect("#edgarYear", "2022");
+          const sb = document.getElementById("dashStyleBtn"); if (sb && sb.getAttribute("aria-expanded") !== "true") { await tap(sb); await sleep(250); }
           const o = document.getElementById("rasterOpacity"); await setVal(o, "40"); await sleep(300);
         }
       },
