@@ -127,7 +127,7 @@
         ${state.metric === "capmf" ? '<span><span class="sw" style="background:repeating-linear-gradient(45deg,#fff 0 3px,#DCE3E2 3px 4px)"></span>No OECD match</span>' : ""}
         <span>▸ start, ▮ end</span>`;
     } else if (state.view === "city") {
-      el.innerHTML = `<span><b>Each building is one policy series; each district is one group.</b> Height shows ${METRIC[state.metric].label.replace(/^(?!OECD)./, (c) => c.toLowerCase())} on one scale for all years, not emissions reductions. Drag to turn, click a building for details. Tall buildings can hide others: use the intensity grid to compare values.</span>`;
+      el.innerHTML = `<span><b>Each symbol is one policy series; each district is one group.</b> The symbol shows the type of policy: ${G.mechanismOrder.filter((m) => DATA.some((s) => s.mechanism === m)).map((m) => `${App.CityShapes.NAMES[m]} for ${App.esc(App.mechLabel(m).toLowerCase())}`).join(", ")}.${state.group === "sector" ? " The small landmark at the front of a district stands for its sector; its size has no meaning." : ""} Height shows ${METRIC[state.metric].label.replace(/^(?!OECD)./, (c) => c.toLowerCase())} on one scale for all years, not emissions reductions. Drag to turn, click a symbol for details. Tall symbols can hide others: use the intensity grid to compare values.</span>`;
     } else {
       el.innerHTML = [...new Set(DATA.map((s) => s.mechanism))].sort((a, b) => G.mechanismOrder.indexOf(a) - G.mechanismOrder.indexOf(b))
         .map((m) => `<span data-term="mechanisms.${m}"><span class="sw" style="background:${App.mechColor(m)}"></span>${App.esc(App.mechLabel(m))}</span>`).join("") +

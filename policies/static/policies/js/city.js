@@ -1,11 +1,13 @@
 /* Policy city: the third view of the Timeline page (timeline.js calls it).
-   Every policy series is a building, every group (sector, mechanism ...) a district, and the
+   Every policy series is an Irish symbol for its type (city-shapes.js), every group (sector,
+   mechanism ...) a district with a landmark for its sector, and the
    height is the chosen index in the chosen year, on one linear scale for all years.
    Drawn on a 2D canvas with its own small projection, so it needs no WebGL. The year, caption,
    colour key and height note are drawn on the canvas too, so saved images and videos carry them. */
 (function () {
   const HMAX = 6.6;                      // height of the largest value, in plots
   const FOOT = 0.36;                    // half the width of a building
+  const STRIP = 1.15;                   // front strip of a sector district, for its landmark
   const GAP = 1.5;                      // street between districts
   const VIEW0 = { yaw: -0.52, pitch: 0.56, zoom: 1 };
   const PLAY_MS = 1500;
@@ -43,7 +45,7 @@
       const old = new Map(blds.map((b) => [b.s.slug, b.h]));
       const boxes = groups.map((g) => {
         const n = g.rows.length, cols = n === 4 ? 2 : Math.min(n, Math.ceil(Math.sqrt(1.4 * n)));
-        return { g, cols, rows: Math.ceil(n / cols) };
+        return { g, cols, rows: Math.ceil(n / cols) + (shapes.has(g.key) ? STRIP : 0) };
       }).sort((a, b) => b.rows - a.rows || b.cols - a.cols);
       const area = boxes.reduce((t, b) => t + (b.cols + GAP) * (b.rows + GAP), 0);
       const target = Math.max(...boxes.map((b) => b.cols), Math.sqrt(area * 1.5));
@@ -57,6 +59,8 @@
       const tall = (b) => b.g.rows.reduce((t, s) => t + Math.max(...s.years[metric.key].map((v) => v || 0)), 0) / b.g.rows.length;
       shelves.forEach((sh) => (sh.tall = Math.max(...sh.items.map(tall)), sh.deep = Math.max(...sh.items.map((b) => b.rows))));
       shelves.sort((a, b) => b.tall - a.tall);
+      const back = shelves[0].items;    // and in the middle of it, clear of the year on the left and the key on the right
+      const top = back.reduce((m, b) => (tall(b) > tall(m) ? b : m)); back.splice(back.indexOf(top), 1); back.splice(Math.ceil(back.length / 2), 0, top);
       const width = Math.max(...shelves.map((s) => s.w));
       const depth = shelves.reduce((t, s) => t + s.deep, 0) + GAP * (shelves.length - 1);
       blds = []; dists = [];
@@ -65,9 +69,9 @@
         const gap = sh.items.length > 1 ? GAP + (width - sh.w) / (sh.items.length - 1) : 0;
         let x = sh.items.length > 1 ? -width / 2 : -sh.items[0].cols / 2;
         sh.items.forEach((b) => {
-          dists.push({ key: b.g.key, label: b.g.label, color: rgb(b.g.color), x0: x, x1: x + b.cols, y0: y - b.rows, y1: y });
+          dists.push({ key: b.g.key, label: b.g.label, color: rgb(b.g.color), x0: x, x1: x + b.cols, y0: y - b.rows, y1: y, mark: shapes.has(b.g.key) });
           b.g.rows.forEach((s, i) => blds.push({
-            s, color: rgb(App.mechColor(s.mechanism)), h: old.get(s.slug) || 0, t: 0,
+            s, id: i, color: rgb(App.mechColor(s.mechanism)), h: old.get(s.slug) || 0, t: 0,
             x: x + (i % b.cols) + 0.5, y: y - Math.floor(i / b.cols) - 0.5,
           }));
           x += b.cols + gap;
@@ -94,16 +98,17 @@
     function setup() {
       const R = Math.hypot(ground.x1 - ground.x0, ground.y1 - ground.y0) / 2;
       const sp = Math.sin(cam.pitch), cp = Math.cos(cam.pitch);
-      const s = Math.min((W < 560 ? W * 0.8 : W * 0.95) / (2 * R), (H * 0.9) / (2 * R * sp + HMAX * cp * 0.8)) * 1.06 * cam.zoom;
-      P = { s, sp, cp, cy: Math.cos(cam.yaw), sy: Math.sin(cam.yaw), D: R * 5, ox: W < 560 ? W * 0.54 : W / 2, oy: H * 0.53 + HMAX * cp * s * 0.2 };
+      const s = Math.min((W < 560 ? W * 0.8 : W * 0.95) / (2 * R), (H * 0.9) / (2 * R * sp + HMAX * cp * 0.8)) * 1.08 * cam.zoom;
+      P = { s, sp, cp, cy: Math.cos(cam.yaw), sy: Math.sin(cam.yaw), D: R * 5, ox: W < 560 ? W * 0.54 : W / 2, oy: H * 0.56 + HMAX * cp * s * 0.2 };
     }
     function pr(x, y, z) {
       const a = x * P.cy - y * P.sy, b = x * P.sy + y * P.cy;
       const f = P.D / (P.D + b * P.cp - z * P.sp);
       return [P.ox + a * P.s * f, P.oy - (b * P.sp + z * P.cp) * P.s * f, b];
     }
+    let wind = 0.35;
+    const shapes = App.CityShapes({ ctx, pr, view: () => P, wind: () => wind });
     const poly = (pts) => { ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); };
-    const area2 = (q) => q.reduce((t, p, i) => { const n = q[(i + 1) % q.length]; return t + p[0] * n[1] - n[0] * p[1]; }, 0);
     const inside = (q, x, y) => {
       let c = false;
       for (let i = 0, j = q.length - 1; i < q.length; j = i++)
@@ -114,48 +119,24 @@
     const plot = (b, k = FOOT) => ({ x0: b.x - k, x1: b.x + k, y0: b.y - k, y1: b.y + k });
 
     /* ------------------------------------------------------------ drawing */
-    function drawBuilding(b, now) {
-      const st = status(b), r = plot(b);
-      b.faces = [];
-      if (b.h < 0.01) {                 // not started: an empty plot
-        const q = rect(r); poly(q);
-        ctx.strokeStyle = "rgba(216,233,234,.28)"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
-        b.faces.push(q); b.top = pr(b.x, b.y, 0);
-        return;
+    const isOecd = (b) => b.s.years.src[ix()] === "capmf_derived" && value(b) !== null;
+    /* the pad under each symbol: pale = the height comes from an OECD score, gold ring = starts this year */
+    function drawPad(b, now) {
+      const q = rect(plot(b, 0.46)), on = b.h >= 0.01;
+      poly(q);
+      if (on) { ctx.fillStyle = isOecd(b) ? "rgba(255,240,196,.92)" : "rgba(8,30,38,.55)"; ctx.fill(); }
+      ctx.strokeStyle = on ? "rgba(216,233,234,.35)" : "rgba(216,233,234,.28)"; ctx.lineWidth = 1;
+      ctx.setLineDash(on && status(b) !== "post_expiry_residual" ? [] : [3, 3]); ctx.stroke(); ctx.setLineDash([]);
+      if (b === hover || (on && b.s.start === year)) {
+        ctx.strokeStyle = b === hover ? "#FFD98A" : `rgba(255,205,96,${reduced() ? 1 : 0.65 + 0.35 * Math.sin(now / 260)})`; ctx.lineWidth = 3; ctx.stroke();
       }
-      const ghost = st === "post_expiry_residual", none = value(b) === null;
-      const base = none ? [150, 163, 168] : b.color, al = ghost ? 0.42 : 1;
-      const lo = rect(r), hi = rect(r, b.h), hot = b === hover;
-      const oecd = b.s.years.src[ix()] === "capmf_derived" && !none;
-      for (let i = 0; i < 4; i++) {
-        const j = (i + 1) % 4, q = [lo[i], lo[j], hi[j], hi[i]];
-        if (area2(q) >= 0) continue;    // facing away
-        // light comes from the front left, fixed to the viewer, so faces never go black while turning
-        const nx = lo[j][0] - lo[i][0], slope = (lo[j][1] - lo[i][1]) / (Math.abs(nx) + 1);
-        const c = slope > 0 ? mix(base, WHITE, 0.1) : mix(base, BLACK, 0.34);
-        poly(q); ctx.fillStyle = css(c, al); ctx.fill();
-        if (oecd && Math.abs(nx) > 5) windows(r, i, b.h, slope > 0);
-        if (hot || ghost) { ctx.strokeStyle = hot ? "#FFD98A" : "rgba(255,255,255,.6)"; ctx.lineWidth = hot ? 1.8 : 1; ctx.setLineDash(ghost && !hot ? [3, 3] : []); poly(q); ctx.stroke(); ctx.setLineDash([]); }
-        b.faces.push(q);
-      }
-      poly(hi); ctx.fillStyle = css(mix(base, WHITE, 0.38), al); ctx.fill();
-      if (hot) { ctx.strokeStyle = "#FFD98A"; ctx.lineWidth = 1.8; ctx.stroke(); }
-      b.faces.push(hi); b.top = pr(b.x, b.y, b.h);
-      if (b.s.start === year) {         // starts this year: gold roof edge
-        ctx.strokeStyle = `rgba(255,205,96,${reduced() ? 1 : 0.65 + 0.35 * Math.sin(now / 260)})`; ctx.lineWidth = 2.4; poly(hi); ctx.stroke();
-      }
+      b.faces = [q]; b.top = pr(b.x, b.y, b.h);
     }
-    /* lit windows mark heights that come from an OECD score */
-    function windows(r, side, h, bright) {
-      const a = [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]], p = a[side], q = a[(side + 1) % 4];
-      const at = (u, z) => pr(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, z);
-      ctx.beginPath();
-      for (let z = 0.16; z + 0.14 < h; z += 0.3)
-        for (let k = 0; k < 3; k++) {
-          const u = 0.14 + k * 0.28, w = [at(u, z), at(u + 0.16, z), at(u + 0.16, z + 0.14), at(u, z + 0.14)];
-          w.forEach((v, i) => (i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1]))); ctx.closePath();
-        }
-      ctx.fillStyle = bright ? "rgba(255,238,190,.8)" : "rgba(255,226,160,.55)"; ctx.fill();
+    function drawBuilding(b) {
+      if (b.h < 0.01) return;           // not started: only the empty plot
+      const none = value(b) === null;
+      b.faces.push(...shapes.policy(b.s.mechanism, b.x, b.y, b.h, none ? [150, 163, 168] : b.color,
+        { slab: none, hot: b === hover, alpha: status(b) === "post_expiry_residual" ? 0.42 : 1, id: b.id }));
     }
     function text(t, x, y, size, o = {}) {
       ctx.font = `${o.w || 500} ${size}px ${o.serif ? '"Newsreader", Georgia, serif' : '"Public Sans", "Segoe UI", sans-serif'}`;
@@ -184,14 +165,18 @@
       dists.forEach((d) => {
         poly(rect({ x0: d.x0 - 0.12, x1: d.x1 + 0.12, y0: d.y0 - 0.12, y1: d.y1 + 0.12 }));
         ctx.fillStyle = css(mix([32, 72, 82], d.color, 0.28)); ctx.fill(); ctx.strokeStyle = css(mix(d.color, WHITE, 0.25), 0.9); ctx.lineWidth = 1.4; ctx.stroke();
+        if (d.mark) { poly(rect({ x0: d.x0, x1: d.x1, y0: d.y0, y1: d.y0 + STRIP - 0.05 })); ctx.fillStyle = "rgba(6,24,30,.28)"; ctx.fill(); }
       });
       scale(fs);
+      blds.forEach((b) => drawPad(b, now));
       const order = blds.map((b) => [pr(b.x, b.y, 0)[2], b]).sort((a, b) => b[0] - a[0]).map((e) => e[1]);
-      order.forEach((b) => drawBuilding(b, now));
+      [...order.map((b) => [pr(b.x, b.y, 0)[2], () => drawBuilding(b)]),
+        ...dists.filter((d) => d.mark).map((d) => { const x = (d.x0 + d.x1) / 2, y = d.y0 + STRIP / 2; return [pr(x, y, 0)[2], () => shapes.landmark(d.key, x, y, d.x1 - d.x0)]; }),
+      ].sort((a, b) => b[0] - a[0]).forEach((e) => e[1]());
       root._order = order;
       // district names, in the street on the viewer's side of each district
       dists.forEach((d) => {
-        const cx = (d.x0 + d.x1) / 2, cy = (d.y0 + d.y1) / 2, o = 0.62;
+        const cx = (d.x0 + d.x1) / 2, cy = (d.y0 + d.y1) / 2, o = 0.72;
         const p = [pr(cx, d.y0 - o, 0), pr(cx, d.y1 + o, 0), pr(d.x0 - o, cy, 0), pr(d.x1 + o, cy, 0)].sort((a, b) => a[2] - b[2])[0];
         tag(d.label, p[0], p[1], fs * 0.92, { bg: "rgba(8,30,38,.82)", edge: css(mix(d.color, WHITE, 0.25)), color: "#fff" });
       });
@@ -216,9 +201,13 @@
         const size = fs * 0.95, h = size * 1.65;
         ctx.font = `600 ${size}px "Public Sans", "Segoe UI", sans-serif`;
         const t = fit(b.s.name, 300), w = ctx.measureText(t).width + size * 1.1;
-        let y = b.top[1] - 26; const x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, b.top[0]));
-        for (let k = 0; k < 20 && used.some((u) => Math.abs(u.x - x) < (u.w + w) / 2 + 4 && Math.abs(u.y - y) < h + 3); k++) y -= h + 4;
-        y = Math.max(h, y); used.push({ x, y, w });
+        let y = b.top[1] - 26;
+        const edge = W > 820 && y < fs * 23 ? W - W * 0.018 - fs * 19.8 : W;   // keep off the key
+        const x = Math.max(w / 2 + 4, Math.min(edge - w / 2 - 4, b.top[0]));
+        const taken = () => used.some((u) => Math.abs(u.x - x) < (u.w + w) / 2 + 4 && Math.abs(u.y - y) < h + 3);
+        for (let k = 0; k < 20 && taken(); k++) y -= h + 4;
+        if (y < h) for (y = h; taken(); ) y += h + 4;     // no room left above: go down instead
+        used.push({ x, y, w });
         ctx.strokeStyle = "rgba(255,217,138,.9)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(b.top[0], b.top[1]); ctx.lineTo(b.top[0], y); ctx.stroke();
         tag(t, x, y, size, { bg: "#FFF6E2", color: "#15252D", edge: "#E0A83F" });
       });
@@ -233,13 +222,19 @@
       if (st) text(`${st} starting this year`, p, y + fs * 1.6, fs, { w: 700, color: "#FFD98A" });
       if (W > 820) {                    // colour key
         const ms = App.G.mechanismOrder.filter((m) => blds.some((b) => b.s.mechanism === m));
+        ctx.fillStyle = "rgba(8,30,38,.62)"; ctx.beginPath(); ctx.roundRect(W - p - fs * 19.2, p - fs * 0.6, fs * 19.9, fs * (2.6 + ms.length * 2.05), 8); ctx.fill();
         let ky = p + fs; text("Type of policy", W - p, ky, fs, { w: 700, align: "right", color: "#CFE4E5" });
         ms.forEach((m) => {
-          ky += fs * 1.45; text(App.mechLabel(m), W - p - fs * 1.4, ky, fs * 0.95, { align: "right" });
-          ctx.fillStyle = css(mix(rgb(App.mechColor(m)), WHITE, 0.1)); ctx.fillRect(W - p - fs * 0.95, ky - fs * 0.8, fs * 0.95, fs * 0.95);
+          ky += fs * 2.05;
+          const main = P;               // the same symbols, drawn small beside their names
+          P = { s: fs * 1.55, sp: Math.sin(0.42), cp: Math.cos(0.42), cy: Math.cos(-0.5), sy: Math.sin(-0.5), D: 60, ox: W - p - fs * 0.8, oy: ky + fs * 0.25 };
+          shapes.policy(m, 0, 0, 1, rgb(App.mechColor(m)));
+          P = main;
+          const w = text(App.CityShapes.NAMES[m] || "", W - p - fs * 2.1, ky, fs * 0.85, { align: "right", color: "rgba(234,243,243,.72)" });
+          text(App.mechLabel(m), W - p - fs * 2.6 - w, ky, fs * 0.95, { align: "right", w: 600 });
         });
       }
-      const note = [`Height: ${metric.label.toLowerCase().replace("oecd", "OECD")}, not emissions reductions.`, metric.key === "capmf" ? "Grey slabs: no matching OECD score. Faded: expired." : "Lit windows: height from an OECD score. No windows: assumed timing. Faded: expired."];
+      const note = [`Height: ${metric.label.toLowerCase().replace("oecd", "OECD")}, not emissions reductions.`, metric.key === "capmf" ? "Grey slabs: no matching OECD score. Faded: expired." : "Pale base: height from an OECD score. Dark base: assumed timing. Faded: expired."];
       if (W < 560) note.splice(1, 1, ...note[1].match(/[^.]+\./g).map((t) => t.trim()));   // one sentence per line on phones
       note.forEach((t, i) => text(t, p, H - p - (note.length - 1 - i) * fs * 1.4, fs * 0.92, { color: i ? "rgba(234,243,243,.75)" : "#fff", w: i ? 500 : 600 }));
     }
@@ -251,6 +246,7 @@
       const dt = Math.min(60, now - (last || now)); last = now;
       let moving = false;
       blds.forEach((b) => { const d = b.t - b.h; if (Math.abs(d) > 0.004) { b.h += d * (1 - Math.exp(-dt / 230)); moving = true; } else b.h = b.t; });
+      wind += dt * 0.0012;
       if (spin && !drag) cam.yaw += dt * 0.00009;
       draw(now);
       const pulse = !reduced() && blds.some((b) => b.s.start === year);
@@ -359,7 +355,7 @@
       PLAY_MS,
     };
     function label() {
-      cv.setAttribute("aria-label", `Policy city in ${year}: ${blds.filter((b) => status(b) === "active").length} of ${blds.length} policy series active, drawn as buildings in ${dists.length} districts. Height shows ${metric.label.toLowerCase()}. The intensity grid gives the same values. Use the arrow keys to turn, the space bar to play.`);
+      cv.setAttribute("aria-label", `Policy city in ${year}: ${blds.filter((b) => status(b) === "active").length} of ${blds.length} policy series active, drawn as Irish symbols in ${dists.length} districts. Height shows ${metric.label.toLowerCase()}. The intensity grid gives the same values. Use the arrow keys to turn, the space bar to play.`);
     }
   };
 })();
