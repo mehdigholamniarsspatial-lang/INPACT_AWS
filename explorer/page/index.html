@@ -468,6 +468,21 @@ html.pn-drag #map,html.pn-drag canvas{pointer-events:none}
   cursor:pointer;font-size:1rem;color:var(--navy);
 }
 .map-fs-btn:hover{background:var(--grey-bg)}
+/* Map window: the background map button and its menu */
+.map-base-menu{
+  position:absolute;left:42px;top:0;width:178px;padding:.45rem;background:#fff;color:var(--navy);border-radius:10px;
+  box-shadow:0 6px 22px rgba(16,42,67,.32);display:grid;gap:.15rem;
+}
+.map-base-menu[hidden]{display:none}
+.map-base-menu > b{font-size:.68rem;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);padding:.05rem .25rem .2rem}
+.map-base-menu button{display:flex;align-items:center;gap:.55rem;border:0;background:none;border-radius:7px;padding:.22rem .3rem;font-size:.8rem;font-weight:600;color:inherit;text-align:left;cursor:pointer}
+.map-base-menu button:hover{background:var(--teal-light)}
+.map-base-menu button[aria-checked="true"]{background:#D6EEEE;font-weight:800}
+.map-base-menu img{flex:0 0 44px;width:44px;height:32px;object-fit:cover;border-radius:5px;border:1px solid rgba(16,42,67,.18);background:#DCE3E8}
+.map-base-menu .bi{margin-left:auto;color:var(--teal);visibility:hidden}
+.map-base-menu button[aria-checked="true"] .bi{visibility:visible}
+.map-base-menu button:focus-visible,#mapBaseBtn:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+#map .leaflet-top.leaflet-left:has(.map-base-menu:not([hidden])){z-index:1002}   /* the menu above the legend */
 
 /* ---- Panel 2: "Map style", folded at first ---- */
 .dash-style{position:relative;z-index:2;background:#fff;border-bottom:1px solid var(--grey-border)}   /* the palette list opens over the map */
@@ -3564,7 +3579,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
           <div class="panel-head">
             <span class="panel-num">2</span>
             <h2 class="panel-title">Spatial Environmental Mapping</h2>
-            <span class="ms-auto text-muted" style="font-size:.72rem">EPA MapEIre, EDGAR and PARIS inverse-model emissions · ICOS stations · Esri World Imagery</span>
+            <span class="ms-auto text-muted" style="font-size:.72rem">EPA MapEIre, EDGAR and PARIS inverse-model emissions · ICOS stations · Esri base maps</span>
           </div>
           <!-- Toolbar of the map's own window (/map/) -->
           <div class="ms-bar ms-only" role="toolbar" aria-label="Map tools">
@@ -4073,7 +4088,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                 <button type="button" class="ms-more" id="msInfoMoreBtn" aria-expanded="false">
                   <span class="lbl">More details</span><i class="bi bi-chevron-down"></i>
                 </button>
-                <p class="ms-disclaimer">Basemap: Esri World Imagery &middot; stations: ICOS Ireland. The EPA data disclaimer on the <a href="/">main dashboard</a> applies to all layers.</p>
+                <p class="ms-disclaimer">Background maps: Esri &middot; stations: ICOS Ireland. The EPA data disclaimer on the <a href="/">main dashboard</a> applies to all layers.</p>
               </div></div>
             </section>
           </div>
@@ -5682,7 +5697,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
       <div class="ug-hero">
         <div class="eyebrow">User Guide &middot; Chapter 3 &middot; Spatial Mapping</div>
         <h2 id="ugMapTitle">Spatial Mapping: see where emissions come from, and how they change</h2>
-        <p>The Spatial Environmental Mapping workspace places gridded emission estimates for Ireland on a satellite base map. You can follow how emissions in one cell, a region or the whole country change over the years, or compare two layers of the same dataset, and add air quality and health location layers on top of the map. This chapter has three parts: <b>Time series</b>, <b>Compare</b> and <b>Air Quality</b>.</p>
+        <p>The Spatial Environmental Mapping workspace places gridded emission estimates for Ireland on a satellite map (the <b>layers</b> button on the map changes this background to light grey, topographic or streets). You can follow how emissions in one cell, a region or the whole country change over the years, or compare two layers of the same dataset, and add air quality and health location layers on top of the map. This chapter has three parts: <b>Time series</b>, <b>Compare</b> and <b>Air Quality</b>.</p>
         <div class="ug-meta">
           <span><i class="bi bi-play-circle"></i>Video tutorials</span>
           <span><i class="bi bi-stack"></i>3 emission datasets</span>
@@ -5887,7 +5902,8 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Open the palette list (grouped and searchable) and pick the colour scale used for the layer and its legend."><i class="bi bi-palette"></i>Colour palette</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Tick the small box next to the palette to reverse its direction, so that low and high values swap colours."><i class="bi bi-arrow-left-right"></i>Reverse</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="Move the two handles to set the minimum and maximum values drawn. Cells outside the range are hidden while the colours keep the layer&rsquo;s scale, so you can remove the low-value cells around the coast and offshore and focus the map on Ireland&rsquo;s land area. Cells with a value of zero are always left uncoloured."><i class="bi bi-funnel"></i>Filter</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Slide from 10% to 100% to control how much of the satellite base map shows through the emission layer."><i class="bi bi-transparency"></i>Opacity</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="Slide from 10% to 100% to control how much of the background map shows through the emission layer."><i class="bi bi-transparency"></i>Opacity</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="The layers button on the map, below Full screen: choose Satellite, Light grey, Topographic or Streets as the background. Your choice is kept for the next visit and used on the dashboard map too."><i class="bi bi-layers"></i>Background map</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a setting above.</div>
               <p>MapEIre layers take the same palettes and value filter as EDGAR; LULUCF CO&#8322;, which has removals (negative values), uses the diverging palettes.</p>
@@ -7298,7 +7314,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
   }));
 })();
 </script>
-<script src="/static/explorer/tour/tour.js?v=20261222d" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261222e" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261209a" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261213b" defer></script>
@@ -7940,6 +7956,37 @@ const baseTiles = L.tileLayer("https://services.arcgisonline.com/ArcGIS/rest/ser
   attribution: 'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
 }).addTo(map);
 L.control.scale({ imperial:false }).addTo(map);
+
+/* Background maps (all from Esri), kept in this browser for the next visit. One choice for the dashboard and the
+   map window: a change in one reaches the other through the storage event. */
+const BASEMAPS = (() => {
+  const KEY = "inpact.dashBasemap", OSM = "&copy; OpenStreetMap contributors, and the GIS User Community";
+  const LIST = {      // name, service, deepest zoom with tiles, credit
+    imagery: ["Satellite", "World_Imagery", 18, "Esri, Maxar, Earthstar Geographics, and the GIS User Community"],
+    light:   ["Light grey", "Canvas/World_Light_Gray_Base", 16, "Esri, HERE, Garmin, " + OSM],
+    topo:    ["Topographic", "World_Topo_Map", 18, "Esri, HERE, Garmin, Intermap, USGS, FAO, " + OSM],
+    street:  ["Streets", "World_Street_Map", 18, "Esri, HERE, Garmin, USGS, " + OSM],
+  };
+  const url = k => `https://services.arcgisonline.com/ArcGIS/rest/services/${LIST[k][1]}/MapServer/tile/{z}/{y}/{x}`;
+  let cur = "imagery";
+  function show(k){
+    if (!LIST[k] || k === cur) return;
+    cur = k;
+    const credit = `Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Source: ${LIST[k][3]}`;
+    map.attributionControl.removeAttribution(baseTiles.options.attribution);
+    baseTiles.options.maxNativeZoom = LIST[k][2]; baseTiles.options.attribution = credit;
+    map.attributionControl.addAttribution(credit);
+    baseTiles.setUrl(url(k));
+    document.dispatchEvent(new Event("basemap:change"));
+  }
+  try { show(localStorage.getItem(KEY)); } catch (e) { /* storage blocked: satellite */ }
+  addEventListener("storage", e => { if (e.key === KEY) show(e.newValue || "imagery"); });
+  return {
+    LIST, url, get: () => cur,
+    set(k){ show(k); try { localStorage.setItem(KEY, k); } catch (e) { /* not kept */ } },
+    credit: () => `Esri ${LIST[cur][1].replace("Canvas/", "").replace(/_/g, " ")} (${LIST[cur][3].replace(/&copy;/g, "©").replace(", and the GIS User Community", "")})`,
+  };
+})();
 
 // ICOS-Ireland atmospheric greenhouse-gas monitoring stations
 const STATIONS = [
@@ -10722,24 +10769,46 @@ if (!MAP_STANDALONE) (function dashMapStyle(){
   btn.addEventListener("click", () => { body.hidden = !body.hidden; btn.setAttribute("aria-expanded", String(!body.hidden)); });
   document.getElementById("dashView").addEventListener("click", () => map.flyToBounds([[51.4, -10.7], [55.45, -5.4]], { duration: .8, padding: [8, 8] }));
 
-  // Background map (all from Esri), kept for the next visit
-  const KEY = "inpact.dashBasemap", sel = document.getElementById("dashBase"), url = n => `https://services.arcgisonline.com/ArcGIS/rest/services/${n}/MapServer/tile/{z}/{y}/{x}`;
-  const ESRI = 'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Source: ', first = baseTiles.options.attribution;
-  const BASE = {
-    imagery: [url("World_Imagery"), 18, first],
-    light:   [url("Canvas/World_Light_Gray_Base"), 16, ESRI + "Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS User Community"],
-    topo:    [url("World_Topo_Map"), 18, ESRI + "Esri, HERE, Garmin, Intermap, USGS, FAO, &copy; OpenStreetMap contributors, and the GIS User Community"],
-    street:  [url("World_Street_Map"), 18, ESRI + "Esri, HERE, Garmin, USGS, &copy; OpenStreetMap contributors, and the GIS User Community"],
+  const sel = document.getElementById("dashBase"), syncBase = () => { sel.value = BASEMAPS.get(); };
+  sel.addEventListener("change", () => BASEMAPS.set(sel.value));
+  document.addEventListener("basemap:change", syncBase); syncBase();
+})();
+
+/* ---- Map window: the "Background map" button on the map (under Full screen) and its menu ---- */
+if (MAP_STANDALONE) (function basemapButton(){
+  const L0 = BASEMAPS.LIST, thumb = k => BASEMAPS.url(k).replace("{z}", 6).replace("{y}", 20).replace("{x}", 30);
+  const box = L.DomUtil.create("div", "map-base");
+  box.innerHTML = `<button type="button" class="map-fs-btn" id="mapBaseBtn" aria-haspopup="true" aria-expanded="false" aria-controls="mapBaseMenu" aria-label="Change the background map"><i class="bi bi-layers" aria-hidden="true"></i></button>
+    <div class="map-base-menu" id="mapBaseMenu" role="radiogroup" aria-label="Background map" hidden><b>Background map</b>
+      ${Object.keys(L0).map(k => `<button type="button" role="radio" data-k="${k}"><img alt="" data-src="${thumb(k)}"><span>${L0[k][0]}</span><i class="bi bi-check-lg" aria-hidden="true"></i></button>`).join("")}</div>`;
+  const btn = box.firstElementChild, menu = box.querySelector(".map-base-menu"), opts = [...menu.querySelectorAll("button")];
+  document.querySelector("#map .leaflet-top.leaflet-left > .map-fs-btn").after(box);
+  box.classList.add("leaflet-control");
+  L.DomEvent.disableClickPropagation(box); L.DomEvent.disableScrollPropagation(box);
+  const sync = () => {
+    opts.forEach(o => { const on = o.dataset.k === BASEMAPS.get(); o.setAttribute("aria-checked", String(on)); o.tabIndex = on ? 0 : -1; });
+    btn.title = `Background map: ${L0[BASEMAPS.get()][0]}. Click to change it.`;
   };
-  function setBase(k){
-    const [u, z, credit] = BASE[k];
-    map.attributionControl.removeAttribution(baseTiles.options.attribution);
-    baseTiles.options.maxNativeZoom = z; baseTiles.options.attribution = credit;
-    map.attributionControl.addAttribution(credit);
-    baseTiles.setUrl(u);
-  }
-  try { const k = localStorage.getItem(KEY); if (BASE[k] && k !== "imagery") { sel.value = k; setBase(k); } } catch (e) { /* storage blocked: satellite */ }
-  sel.addEventListener("change", () => { setBase(sel.value); try { localStorage.setItem(KEY, sel.value); } catch (e) { /* not kept */ } });
+  const open = (on, focus) => {
+    menu.hidden = !on; btn.setAttribute("aria-expanded", String(on));
+    menu.style.top = "";
+    if (on) {      // on a short map the menu moves up to stay inside it
+      const m = menu.getBoundingClientRect(), box0 = document.getElementById("map").getBoundingClientRect();
+      menu.style.top = -Math.max(0, Math.min(m.bottom - box0.bottom + 8, m.top - box0.top - 8)) + "px";
+    }
+    if (on) { menu.querySelectorAll("img[data-src]").forEach(m => { m.src = m.dataset.src; m.removeAttribute("data-src"); }); opts.find(o => o.tabIndex === 0).focus({ preventScroll: true }); }
+    else if (focus) btn.focus({ preventScroll: true });
+  };
+  btn.addEventListener("click", () => open(menu.hidden));
+  menu.addEventListener("click", e => { const o = e.target.closest("[data-k]"); if (o) { BASEMAPS.set(o.dataset.k); open(false, true); } });
+  box.addEventListener("keydown", e => {
+    if (menu.hidden) return;
+    const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); open(false, true); }
+    else if (d) { e.preventDefault(); e.stopPropagation(); opts[(opts.indexOf(document.activeElement) + d + opts.length) % opts.length].focus(); }
+  });
+  document.addEventListener("pointerdown", e => { if (!menu.hidden && !box.contains(e.target)) open(false); });
+  document.addEventListener("basemap:change", sync); sync();
 })();
 
 /* ---- Dashboard panels the reader can resize: drag the bar between two panels (width) or under a panel
@@ -17289,12 +17358,12 @@ if (MAP_STANDALONE) (function aqPlot(){
     const x0 = mx(fr.west), x1 = mx(fr.east), y0 = my(fr.south), y1 = my(fr.north);
     return (lat, lng) => [box.x + (mx(lng) - x0) / (x1 - x0) * box.w, box.y + (y1 - my(lat)) / (y1 - y0) * box.h];
   }
-  // Esri World Imagery tiles (the map's base map) covering the frame, at about the image's resolution
-  const TILE_URL = "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+  // Tiles of the background map now shown, covering the frame at about the image's resolution
   async function baseTiles(fr, box, dpr){
     const x0 = mx(fr.west), x1 = mx(fr.east), y0 = my(fr.south), y1 = my(fr.north), TAU = 2 * Math.PI;
     let z = Math.ceil(Math.log2(box.w * dpr * TAU / (x1 - x0) / 256));
-    z = Math.min(17, Math.max(3, z));
+    z = Math.min(17, BASEMAPS.LIST[BASEMAPS.get()][2], Math.max(3, z));
+    const tileUrl = BASEMAPS.url(BASEMAPS.get());
     const range = z => {
       const n = 2 ** z, tx = v => Math.floor((v + Math.PI) / TAU * n), ty = v => Math.floor((Math.PI - v) / TAU * n);
       return { n, xa: tx(x0), xb: tx(x1), ya: ty(y1), yb: ty(y0) };
@@ -17309,7 +17378,7 @@ if (MAP_STANDALONE) (function aqPlot(){
                                n: Math.PI - ty / R.n * TAU, s: Math.PI - (ty + 1) / R.n * TAU });
       im.onerror = () => res(null);
       setTimeout(() => res(null), 15000);
-      im.src = TILE_URL.replace("{z}", z).replace("{y}", ty).replace("{x}", tx);
+      im.src = tileUrl.replace("{z}", z).replace("{y}", ty).replace("{x}", tx);
     }));
     const got = (await Promise.all(jobs)).filter(Boolean);
     return { tiles: got, missing: jobs.length - got.length };
@@ -17359,9 +17428,10 @@ if (MAP_STANDALONE) (function aqPlot(){
     const sub = names.length ? names.join(" · ") : "No overlay layer ticked";
     wrapText(ctx, sub, box.w + 40).slice(0, 2).forEach((t, i) => ctx.fillText(t, cx, 58 + i * 15));
     ctx.textAlign = "left"; ctx.fillStyle = "#5B6B7A"; ctx.font = `10px ${FONT}`;
-    const credit = `Base map: Esri World Imagery (Esri, Maxar, Earthstar Geographics)${base.missing ? ` · ${base.missing} tile${base.missing > 1 ? "s" : ""} not loaded` : ""}`;
-    wrapText(ctx, credit, box.w).forEach((t, i) => ctx.fillText(t, box.x, box.y + box.h + 16 + i * 12));
-    if (region) ctx.fillText(`Black line: ${st.loc.type === "county" ? `County ${st.loc.name}` : "the region"}; outside it dimmed`, box.x, box.y + box.h + 16 + (credit.length > 60 ? 24 : 12));
+    const credit = `Base map: ${BASEMAPS.credit()}${base.missing ? ` · ${base.missing} tile${base.missing > 1 ? "s" : ""} not loaded` : ""}`;
+    const creditLines = wrapText(ctx, credit, box.w);
+    creditLines.forEach((t, i) => ctx.fillText(t, box.x, box.y + box.h + 16 + i * 12));
+    if (region) ctx.fillText(`Black line: ${st.loc.type === "county" ? `County ${st.loc.name}` : "the region"}; outside it dimmed`, box.x, box.y + box.h + 16 + creditLines.length * 12);
     ctx.restore();
   }
   // The pixel of the plot, on either map
@@ -17402,7 +17472,7 @@ if (MAP_STANDALONE) (function aqPlot(){
       ["Units", { text: units }],
       ...(notes ? [["Notes", { text: notes }]] : []),
       ["Sources", { text: [...new Set(vis.map(l => SRC_LONG[l.src]).concat(cur ? [SRC_LONG[cur.src]] : []))].join("; ")
-        + (cites.length ? `. Overlays: ${cites.join(" ")}` : "") + ". Base map: Esri World Imagery" }],
+        + (cites.length ? `. Overlays: ${cites.join(" ")}` : "") + ". Base map: " + BASEMAPS.credit() }],
       ["Produced", { text: `Ireland GHG Policy Impact Explorer · ${new Date().toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric" })}` }],
     ];
   }
@@ -17901,10 +17971,10 @@ const DATA = [
   },
   {
     id: "basemap", cat: "raster", type: "Reference layer", icon: "bi-globe-europe-africa",
-    title: "Satellite basemap (Esri World Imagery)",
+    title: "Background maps (Esri)",
     provider: "Esri, Maxar, Earthstar Geographics and the GIS User Community",
-    summary: "Background satellite imagery under the emission layers on the Explorer and Spatial Mapping maps.",
-    about: ["The basemap is streamed as web tiles from Esri World Imagery. It needs an internet connection but no API key. It is a visual backdrop only and is not used in any calculation."],
+    summary: "Background maps under the emission layers on the Explorer and Spatial Mapping maps: satellite (the default), light grey, topographic or streets.",
+    about: ["The background is streamed as web tiles from Esri: World Imagery (satellite), World Light Gray Base, World Topographic Map or World Street Map. It needs an internet connection but no API key. It is a visual backdrop only and is not used in any calculation."],
     period: null, frequency: "Streamed tiles (current imagery)", spatial: "Global", resolution: "Varies by zoom level",
     crs: "Web Mercator (EPSG:3857)", units: "—", gases: [],
     format: "Raster map tiles (XYZ)", licence: "Esri terms of use; attribution shown on the map",
@@ -17912,7 +17982,7 @@ const DATA = [
     meta: [], files: [], vars: [],
     notes: ["Imagery dates vary by location."],
     usedIn: [["explorer", "Explorer Dashboard — map (2)"], ["mapping", "Spatial Mapping"]],
-    citation: "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community.",
+    citation: "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community (satellite). The credit of the background shown is on the map.",
     links: [["Esri World Imagery", "https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9"]],
     keywords: "basemap satellite imagery esri tiles background web mercator"
   },

@@ -1455,7 +1455,7 @@
         summary: "Tick Include map: the download becomes a JPG with two maps of the region, the graph and a key.",
         text: `<p>Tick <b>Include map</b>, above the graph. The download button then reads <b>JPG</b>, and the image holds:</p>
                <ul><li>the <b>emission map</b> of the region, as you styled it (Plasma, low cells hidden);</li>
-                   <li>a second map with the <b>overlay layers</b>, the health facilities, on the satellite base map, clipped to the region;</li>
+                   <li>a second map with the <b>overlay layers</b>, the health facilities, on the background map you see (satellite, unless you change it with the layers button on the map), clipped to the region;</li>
                    <li>the <b>graph</b>, marked with the map&rsquo;s year, and a <b>key</b> with the legends and sources.</li></ul>`,
         tip: `Untick it to download the graph alone, as a PNG.`,
         target: c => { const e = c.q("#aqpMapBox"); return e && (e.closest(".ts-bar") || e); }, place: "left",
