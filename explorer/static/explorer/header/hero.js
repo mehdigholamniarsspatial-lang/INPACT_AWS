@@ -2,8 +2,8 @@
    Landing banner ("hero", hero.css) for the main dashboard.
    On the landing page (before any tab is chosen) the header becomes a wide
    banner: an Irish landscape drawn in SVG (sky, hills, coast, wind turbines,
-   a power station, grazing cattle and an atmospheric measurement mast), a
-   glowing map of Ireland with the measurement stations, and the dashboard's sections as
+   a power station, grazing cattle and an atmospheric measurement mast), and the
+   dashboard's sections as
    floating cards with figures read from the page's own data (Explorer
    Dashboard is this page, so it has no card). Choosing a section turns the
    header into the slim bar with the menu on the left (atmosphere.css,
@@ -17,11 +17,6 @@
   const header = document.querySelector(".app-header");
   const inner = header && header.querySelector(".header-inner");
   if (!header || !inner || header.querySelector(".hero-scene")) return;
-
-  const IRELAND = "M192 32L183 38L180 52L174 59L174 64L168 64L161 68L156 65L151 69L156 75L164 76L165 78L154 85L147 84L143 90L137 92L150 108L154 110L156 117L165 118L171 124L177 126L182 124L187 127L187 123L189 122L190 126L192 119L198 116L198 113L194 109L195 105L206 97L214 104L214 111L219 118L222 120L225 118L228 121L226 131L229 134L244 132L245 127L249 128L260 137L257 141L245 137L244 145L245 150L252 152L253 172L262 183L258 192L255 192L258 194L259 198L263 199L262 201L258 199L253 203L260 209L260 215L264 227L263 237L267 242L258 256L253 271L254 283L245 297L244 303L238 302L239 300L237 301L242 309L244 305L243 308L247 314L246 318L243 320L243 316L231 320L224 316L218 316L221 312L217 314L218 319L211 325L212 320L207 309L209 320L206 324L200 325L202 321L200 320L200 322L196 324L181 325L173 329L171 328L169 331L174 332L172 338L165 340L164 343L157 342L156 340L155 345L152 346L154 349L147 352L146 355L133 357L137 352L136 348L122 349L128 351L127 355L130 355L130 361L121 368L119 366L119 370L114 367L118 368L116 376L113 373L102 373L106 374L106 380L97 378L92 384L88 381L81 381L81 384L76 385L75 389L72 387L65 390L69 384L64 387L64 383L62 381L52 388L49 385L46 390L39 393L38 389L55 376L37 383L53 372L61 369L62 365L57 365L55 361L55 365L51 369L36 372L27 378L19 378L25 374L23 370L31 367L29 366L30 364L35 361L34 363L36 363L37 360L41 361L40 359L44 354L53 350L37 357L35 355L20 363L15 359L18 356L14 352L8 359L8 353L5 353L5 349L13 347L10 342L13 339L26 333L30 329L33 331L34 325L42 325L41 324L43 322L31 323L31 327L29 324L17 327L12 324L10 325L12 326L7 325L7 326L2 328L0 322L4 318L6 320L7 315L12 311L18 309L19 314L22 314L26 311L25 307L28 307L28 312L32 314L44 313L36 310L35 308L37 309L37 307L39 307L38 300L31 297L43 292L46 289L50 290L47 286L51 280L60 282L72 280L85 275L88 276L90 273L103 270L90 268L91 260L86 263L79 275L71 279L68 278L71 274L62 277L53 271L55 274L47 277L46 280L32 282L39 278L51 265L58 263L59 258L67 245L59 244L72 223L78 227L84 226L80 222L88 223L85 221L89 220L92 223L90 220L94 216L85 216L90 214L88 213L91 212L87 210L57 215L54 212L55 209L51 214L51 206L55 204L52 202L55 199L51 200L50 205L49 199L44 207L40 208L34 206L35 202L41 199L39 198L40 196L37 199L37 195L34 195L31 200L25 197L18 197L20 193L25 193L23 190L28 190L22 189L19 184L16 184L18 183L24 181L28 184L30 182L26 178L36 176L46 178L34 173L34 162L54 159L51 156L55 152L53 151L54 148L43 148L34 152L32 150L33 143L36 142L41 147L41 143L34 136L38 127L35 127L33 131L30 130L29 128L34 126L30 120L32 120L28 116L26 122L23 122L24 129L21 129L25 116L22 115L29 108L30 111L35 112L33 116L30 114L29 116L34 118L38 111L42 113L40 110L43 110L38 106L41 105L46 107L72 108L75 111L75 116L79 124L80 118L85 109L91 109L96 112L107 111L113 118L117 118L110 113L112 110L119 111L113 108L116 106L108 105L108 102L119 95L120 91L121 94L135 88L131 86L137 76L139 78L140 74L130 78L129 74L120 82L124 78L122 74L120 78L118 75L114 78L107 76L100 72L100 69L109 62L120 63L116 60L123 62L114 57L118 53L128 55L125 53L126 50L129 51L127 48L123 50L121 46L121 44L126 44L120 38L123 38L127 32L128 35L131 23L139 23L138 26L149 16L150 18L147 21L153 20L153 23L156 22L154 25L156 25L155 17L159 13L158 19L164 22L165 29L167 24L165 18L164 17L164 21L160 17L162 13L168 11L170 19L175 27L169 33L173 34L167 43L180 33L179 24L174 17L176 10L178 10L179 8L183 10L186 7L188 10L191 10L184 0L210 15L210 17L196 24L192 32ZM31 143L33 143L31 150L25 147L24 141L13 140L17 137L20 138L30 136L32 139L31 143ZM192 32L191 33L204 34L209 19L221 21L238 14L252 18L260 17L264 22L262 31L268 34L267 40L273 44L278 56L283 60L278 54L281 53L285 59L282 66L273 71L270 75L272 78L281 70L291 70L300 92L297 102L295 105L291 98L292 87L284 81L283 85L288 87L286 88L288 94L283 103L291 100L293 108L287 115L282 113L274 115L272 128L264 135L260 135L261 133L255 129L250 128L245 127L244 132L229 134L226 131L228 121L225 118L222 120L219 118L214 111L214 104L206 97L195 105L194 109L198 113L198 116L192 119L190 126L189 122L187 124L188 127L183 126L182 124L177 126L171 124L165 118L156 117L154 110L150 108L147 103L139 95L137 92L143 90L147 84L154 85L165 78L164 76L156 75L151 69L156 65L161 68L168 64L174 64L174 59L180 52L183 38L192 32Z";                                      // island outline, viewBox 0 0 300 393 (Natural Earth)
-  const STATIONS = [                                                  // [x, y, label] on that outline
-    [34, 205, "Mace Head"], [186, 12, "Malin Head"], [240, 316, "Carnsore Point"], [251, 203, "Dublin"]
-  ];
 
   /* ---------- The landscape (viewBox 1600 x 260, anchored to the bottom) ---------- */
   const turbine = (x, y, s, d) => `<g class="hs-turbine" transform="translate(${x} ${y}) scale(${s})">
@@ -105,40 +100,6 @@
     </svg>
     <div class="hs-clouds" aria-hidden="true"><span></span><span></span><span></span><span></span></div>`;
 
-  /* ---------- Glowing map of Ireland ---------- */
-  const stations = STATIONS.map(([x, y, n], i) =>
-    `<g class="hs-st" style="animation-delay:${i * .7}s"><circle class="hs-st-ring" cx="${x}" cy="${y}" r="9"/><circle cx="${x}" cy="${y}" r="3.4"/><title>${n}</title></g>`).join("");
-  const holo = `
-    <div class="hs-holo" role="img">
-      <div class="hs-e-title"><span>EDGAR <b class="hs-e-gas">CO₂</b> emission</span> <b class="hs-e-year">&nbsp;</b></div>
-      <div class="hs-e-time" aria-hidden="true"><i></i></div>
-      <div class="hs-e-stage">
-      <div class="hs-orbit"></div><div class="hs-orbit o2"></div>
-      <svg class="hs-map" viewBox="-10 -10 320 413" aria-hidden="true">
-        <defs>
-          <clipPath id="hsIreClip"><path d="${IRELAND}"/></clipPath>
-          <linearGradient id="hsIre" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#5BD18B"/><stop offset=".6" stop-color="#1FA37A"/><stop offset="1" stop-color="#0E8C8A"/></linearGradient>
-          <pattern id="hsGrid" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0V14" fill="none" stroke="rgba(255,255,255,.28)" stroke-width=".6"/></pattern>
-          <filter id="hsGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
-        <path d="${IRELAND}" class="hs-ire" fill="url(#hsIre)" filter="url(#hsGlow)"/>
-        <g class="hs-cells" clip-path="url(#hsIreClip)"></g>
-        <path d="${IRELAND}" fill="url(#hsGrid)" class="hs-ire-grid"/>
-        <path d="${IRELAND}" class="hs-ire-edge"/>
-        ${stations}
-      </svg>
-      <div class="hs-e-total"></div>
-      </div>
-      <div class="hs-e-legend">
-        <div class="hs-e-bar"></div>
-        <div class="hs-e-ticks"><span class="hs-e-lo"></span><span class="hs-e-unit"></span><span class="hs-e-hi"></span></div>
-      </div>
-      <div class="hs-e-gases" role="group" aria-label="Gas shown on the EDGAR map">
-        <button type="button" data-gas="CO2" aria-pressed="true">CO₂</button><button type="button" data-gas="CH4" aria-pressed="false">CH₄</button><button type="button" data-gas="N2O" aria-pressed="false">N₂O</button></div>
-      <div class="hs-e-modes" role="group" aria-label="What the EDGAR map shows">
-        <button type="button" data-mode="change" aria-pressed="true" title="Each cell against its own 2000 value: red = more, blue = less">Change</button><button type="button" data-mode="amount" aria-pressed="false" title="Tonnes per 0.1° cell per year">Amount</button></div>
-    </div>`;
-
   /* ---------- Guided tours button (top right of the banner) ----------
      27 Nov 2026: the menu cards were removed from the banner; on this first page the title bar of each
      panel now opens its section (sections.js).
@@ -159,10 +120,6 @@
   wrap.className = "hero-scene";               // decorative, except the cows and the bog (buttons, hero-ch4.js)
   wrap.innerHTML = scene;
   header.prepend(wrap);
-  const art = document.createElement("div");
-  art.className = "hs-art";
-  art.innerHTML = holo;
-  inner.appendChild(art);
   header.appendChild(guide);                    // top right corner of the banner (hero.css)
 
   // The cards line up under the title (its left edge moves with the logo size)
@@ -190,11 +147,6 @@
           funder.style.marginTop = Math.ceil(parseFloat(getComputedStyle(funder).marginTop) + g.bottom + 6 - f.top) + "px";
         }
       }
-    }
-    // the EDGAR map sits just right of the funder logo (hero.css .hs-placed)
-    if (funder && funder.offsetParent) {
-      art.style.setProperty("--hs-art-x", Math.round(funder.getBoundingClientRect().right - inner.getBoundingClientRect().left + 14) + "px");
-      art.classList.add("hs-placed");
     }
   };
   align();
@@ -346,91 +298,4 @@
     };
     requestAnimationFrame(step);
   }
-
-  /* ---------- EDGAR map: Ireland's gridded emissions, one year every 2 seconds ----------
-     /api/edgar/totals/ sends every year of one gas summed over the sectors, each 0.1° cell as a level on a
-     log scale (explorer/edgar.py). Loaded only once the map is on screen (wide banner). */
-  const OUT = { w: -10.4782, e: -5.4308, s: 51.4457, n: 55.3864 };    // lon/lat extent of the outline above (300 x 393)
-  const PX = lon => (lon - OUT.w) / (OUT.e - OUT.w) * 300, PY = lat => (OUT.n - lat) / (OUT.n - OUT.s) * 393;
-  const RAMP = {                                                       // sequential: light = low, dark = high
-    CO2: ["#FFF6D8", "#FDD883", "#F4A04A", "#DC5A32", "#9C2430", "#3A1218", "#0D0D0F"],
-    CH4: ["#FFF6E2", "#FBDCA0", "#F2B35C", "#DE8A2E", "#AE5A18", "#6B3410", "#2E1608"],
-    N2O: ["#F7F3FF", "#DCCFF5", "#B9A2E6", "#9273D2", "#6A4BB0", "#432C7E", "#1E1238"],
-  };
-  // "Change" view: each cell against its own first-year value (blue = less, red = more). Year-to-year changes
-  // are only a few per cent, too small to see on the amount scale, so this is the view shown first.
-  const DIVERGE = ["#08306B", "#2166AC", "#4393C3", "#92C5DE", "#E9E9E4", "#F4A582", "#D6604D", "#B2182B", "#67001F"];
-  const hex = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
-  const rampAt = (stops, t) => {
-    const x = Math.min(.9999, Math.max(0, t)) * (stops.length - 1), i = Math.floor(x), f = x - i;
-    const a = hex(stops[i]), b = hex(stops[i + 1]);
-    return "rgb(" + a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",") + ")";
-  };
-  const short = v => v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + "M" : v >= 1e3 ? (v / 1e3).toFixed(v >= 1e4 ? 0 : 1) + "k" : v.toFixed(v >= 10 ? 0 : 1);
-  const mass = t => t >= 1e6 ? (t / 1e6).toFixed(1) + " Mt" : (t / 1e3).toFixed(0) + " kt";
-  const holoEl = art.querySelector(".hs-holo"), cellsG = art.querySelector(".hs-cells");
-  const yearEl = art.querySelector(".hs-e-year"), gasEl = art.querySelector(".hs-e-gas"), totEl = art.querySelector(".hs-e-total");
-  const E = { gas: "CO2", mode: "change", data: {}, loading: {}, i: 0, rects: null, colours: [], changeColours: [] };
-  const timeFill = art.querySelector(".hs-e-time i");
-  function buildCells(d) {
-    const g = d.grid, cols = g.cols, res = g.res;
-    cellsG.innerHTML = g.cells.map(idx => {
-      const r = Math.floor(idx / cols), c = idx % cols, lon = g.west + c * res, lat = g.north - r * res;
-      const x = PX(lon), y = PY(lat), w = PX(lon + res) - x, h = PY(lat - res) - y;
-      return `<rect x="${(x - .2).toFixed(1)}" y="${(y - .2).toFixed(1)}" width="${(w + .4).toFixed(1)}" height="${(h + .4).toFixed(1)}"/>`;
-    }).join("");
-    E.rects = [...cellsG.children];
-  }
-  function legend(d) {
-    const stops = RAMP[d.gas] || RAMP.CO2, change = E.mode === "change" && d.change;
-    const pc = v => (v >= 0 ? "+" : "−") + Math.abs(Math.round(v * 100)) + "%";
-    art.querySelector(".hs-e-bar").style.background = `linear-gradient(90deg,${(change ? DIVERGE : stops).join(",")})`;
-    art.querySelector(".hs-e-lo").textContent = change ? "≤" + pc(1 / d.change_cap - 1) : "≤" + short(d.lo);
-    art.querySelector(".hs-e-hi").textContent = change ? "≥" + pc(d.change_cap - 1) : "≥" + short(d.hi);
-    art.querySelector(".hs-e-unit").textContent = change ? `change since ${d.years[0]}` : `t ${d.formula} / cell / yr`;
-    gasEl.textContent = d.formula;
-    E.colours = Array.from({ length: d.levels + 1 }, (_, k) => k ? rampAt(stops, (k - 1) / (d.levels - 1)) : "rgba(255,255,255,.12)");
-    // square root: a change of a few per cent already shows a clear tint
-    if (d.change) E.changeColours = Array.from({ length: 2 * d.change_levels + 1 }, (_, k) => {
-      const x = k / d.change_levels - 1;                               // -1 .. 1
-      return rampAt(DIVERGE, 0.5 + 0.5 * Math.sign(x) * Math.sqrt(Math.abs(x)));
-    });
-    if (change) art.querySelector(".hs-e-bar").style.background = `linear-gradient(90deg,${E.changeColours.filter((_, k) => k % 4 === 0).join(",")})`;
-    art.querySelectorAll(".hs-e-gases button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.gas === d.gas)));
-    art.querySelectorAll(".hs-e-modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === E.mode)));
-  }
-  function showEdgarYear(i) {
-    const d = E.data[E.gas]; if (!d) return;
-    if (!E.rects || E.rects.length !== d.grid.cells.length) buildCells(d);
-    E.i = (i + d.years.length) % d.years.length;
-    const row = d.cells[E.i], chg = E.mode === "change" && d.change ? d.change[E.i] : null, off = d.change_levels;
-    E.rects.forEach((r, k) => { r.style.fill = !row[k] ? E.colours[0] : chg ? E.changeColours[chg[k] + off] : E.colours[row[k]]; });
-    yearEl.textContent = d.years[E.i];
-    if (timeFill) timeFill.style.width = (E.i / Math.max(1, d.years.length - 1) * 100).toFixed(1) + "%";
-    const vs = E.i ? ` (${d.national[E.i] >= d.national[0] ? "+" : "−"}${Math.abs(Math.round((d.national[E.i] / d.national[0] - 1) * 100))}% vs ${d.years[0]})` : "";
-    totEl.textContent = `All-island ${mass(d.national[E.i])} ${d.formula}${vs}`;
-    holoEl.setAttribute("aria-label", `EDGAR ${d.formula} emission map, ${d.years[E.i]}: ${mass(d.national[E.i])} for the island of Ireland`);
-  }
-  function loadGas(gas) {
-    if (E.data[gas]) { E.gas = gas; legend(E.data[gas]); showEdgarYear(still.matches ? -1 : E.i); return; }
-    if (E.loading[gas]) return;
-    E.loading[gas] = true;
-    fetch(`/api/edgar/totals/?gas=${encodeURIComponent(gas)}&v=3`).then(r => r.json()).then(d => {
-      if (!d || !d.ok) throw new Error("no data");
-      E.data[gas] = d; E.gas = gas; holoEl.classList.add("hs-e-ready");
-      legend(d); showEdgarYear(still.matches ? -1 : E.i);               // reduced motion: the latest year, still
-    }).catch(() => { holoEl.classList.add("hs-e-none"); }).finally(() => { E.loading[gas] = false; });
-  }
-  art.querySelectorAll(".hs-e-gases button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); loadGas(b.dataset.gas); }));
-  art.querySelectorAll(".hs-e-modes button").forEach(b => b.addEventListener("click", e => {
-    e.stopPropagation(); E.mode = b.dataset.mode;
-    const d = E.data[E.gas]; if (d) { legend(d); showEdgarYear(E.i); }
-  }));
-  const mapShown = () => !root.classList.contains("hdr-shrinkable") && art.getClientRects().length > 0;
-  setInterval(() => {
-    if (!mapShown() || document.hidden) return;
-    if (!E.data[E.gas]) { loadGas(E.gas); return; }
-    if (!still.matches) showEdgarYear(E.i + 1);
-  }, 2000);
-  if (mapShown()) loadGas(E.gas);
 })();

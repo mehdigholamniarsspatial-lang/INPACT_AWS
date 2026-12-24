@@ -3379,7 +3379,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
 <!-- "Atmosphere" header look (static/explorer/header/); remove this line and atmosphere.js to go back -->
 <link href="/static/explorer/header/atmosphere.css?v=20261127a" rel="stylesheet">
 <!-- Landing banner (static/explorer/header/hero.*); remove this line and hero.js to go back to the plain header -->
-<link href="/static/explorer/header/hero.css?v=20261213a" rel="stylesheet">
+<link href="/static/explorer/header/hero.css?v=20261224a" rel="stylesheet">
 <!-- Main menu as a vertical rail on the left once a section is open (static/explorer/header/menu.*) -->
 <link href="/static/explorer/header/menu.css?v=20261127c" rel="stylesheet">
 <link href="/static/explorer/header/sections.css?v=20261208a" rel="stylesheet">
@@ -3576,7 +3576,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <div class="mini-kpi"><div class="lbl">Average per year, <span class="kpi-span"></span></div><div class="val" id="kpiTrend">–</div><div class="sub" id="kpiTrendSub">total change divided by the years</div></div>
               <div class="mini-kpi"><div class="lbl">Highest year, <span class="kpi-span"></span></div><div class="val" id="kpiPeak">–</div><div class="sub" id="kpiPeakSub"></div></div>
             </div>
-            <div class="ts-hint">The policy markers show when policies were adopted. The graph does not measure their effect on emissions.</div>
+            <div class="ts-hint">The lines shown first are main policies for the chosen gas, most of them adopted near a year when its trend changes. They show when policies were adopted; the graph does not measure their effect on emissions.</div>
           </div>
         </section>
       </div>
@@ -5375,7 +5375,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
           </button>
           <div class="ug-step-body" id="ugB3">
-            <p>The markers above the graph show <b>when</b> international, EU and national climate policies were adopted. <b>Click a dot</b> to show or hide that policy&rsquo;s line on the graph. In the <b>Lines</b> row you can change the colour of each line, show or hide its name, or remove it. <b>Hover over a dot</b> to read the policy names, and <b>click a name</b> to open the policy in the Policy Intelligence Panel; <b>Back to the graph</b> returns you. The Policies buttons switch each level on or off. The <b>Policy Intelligence Panel</b> explains each policy and links to its full profile, and the <b>Climate Policy Roadmap</b> shows the path from 1992 to 2050.</p>
+            <p>The markers above the graph show <b>when</b> international, EU and national climate policies were adopted. Each gas opens with a few of its main policies as named lines, which follow the gas until you change them. <b>Click a dot</b> to show or hide that policy&rsquo;s line on the graph. In the <b>Lines</b> row you can change the colour of each line, show or hide its name, or remove it. <b>Hover over a dot</b> to read the policy names, and <b>click a name</b> to open the policy in the Policy Intelligence Panel; <b>Back to the graph</b> returns you. The Policies buttons switch each level on or off. The <b>Policy Intelligence Panel</b> explains each policy and links to its full profile, and the <b>Climate Policy Roadmap</b> shows the path from 1992 to 2050.</p>
             <div class="ug-chips">
               <span class="ug-chip static"><i class="bi bi-globe2"></i>International</span>
               <span class="ug-chip static"><i class="bi bi-flag"></i>EU</span>
@@ -7325,7 +7325,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
 </script>
 <script src="/static/explorer/tour/tour.js?v=20261222e" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
-<script src="/static/explorer/header/hero.js?v=20261209a" defer></script>
+<script src="/static/explorer/header/hero.js?v=20261224a" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261213b" defer></script>
 <script src="/static/explorer/header/menu.js?v=20261127b" defer></script>
 <script src="/static/explorer/header/sections.js?v=20261208c" defer></script>
@@ -7543,6 +7543,46 @@ const tsUi = { guide: [], sel: -1, pin: null, brush: null };
 const polLines = new Map();              // policy index -> { on, color, text }: kept when a line is switched off
 const shownLines = () => { const ph = checkedPhases(); return [...polLines].filter(([i, l]) => l.on && ph.has(POLICIES[i].phase)).map(([i]) => i).sort((a, b) => a - b); };
 const visiblePolicies = () => { const ph = checkedPhases(); return POLICIES.filter(p => p.phase !== "target" && ph.has(p.phase) && YEARS.indexOf(p.y) >= 0); };
+/* Lines shown first for each gas (24 Dec 2026): main policies that cover the gas, chosen from the catalogue
+   near the years its national series changes trend (up to 3 breaks, lowest BIC, at least 4 years per
+   segment; NF3's single break, 2000, has no policy near it). They follow the gas until the reader
+   changes a line. Names as in data/policies.csv; the year is a guide for the editor only. */
+const DEFAULT_LINES = (() => {
+  const KYOTO = "Kyoto Protocol — 1st commitment period";                               // 1997
+  const NCCS = "National Climate Change Strategy (1st)";                                // 2000
+  const ETS = "EU Emissions Trading System (ETS) Directive 2003/87/EC";                 // 2003
+  const ESD = "2020 Climate & Energy Package — Effort Sharing Decision 406/2009";       // 2009
+  const TAX = "Carbon Tax (Finance Act 2010)";                                          // 2010
+  const HARVEST = "Food Harvest 2020";                                                  // 2010
+  const MILK = "EU milk quota abolition (CAP)";                                         // 2015
+  const PARIS = "Paris Agreement";                                                      // 2015
+  const ACT15 = "Climate Action & Low Carbon Development Act 2015";                     // 2015
+  const ESR = "Effort Sharing Regulation (EU) 2018/842";                                // 2018
+  const AGCLIM = "Ag Climatise — agriculture roadmap";                                  // 2020
+  const ACT21 = "Climate Action & Low Carbon Development (Amendment) Act 2021";         // 2021
+  return {
+    "Total GHG": [NCCS, ESD, ACT15, ACT21],      // breaks 2000, 2009, 2015
+    "CO₂":  [NCCS, ETS, TAX, ACT15],             // breaks 2000, 2009, 2015
+    "CH₄":  [KYOTO, HARVEST, MILK, ESR],         // breaks 1998, 2011, 2018
+    "N₂O":  [NCCS, HARVEST, MILK, AGCLIM],       // breaks 2000, 2010, 2021
+    "F-gases": [NCCS, ESD, ESR],                 // breaks 2000, 2005, 2018
+    "HFCs": [NCCS, ESD, ESR],                    // breaks 2000, 2005, 2018
+    "PFCs": [KYOTO, NCCS, ESD],                  // breaks 2000, 2012
+    "SF₆":  [KYOTO, NCCS, ESD],                  // breaks 1998, 2003, 2011
+    "NF₃":  [PARIS, ESR, ACT21]                  // break 2000; NF3 is covered only by the later policies
+  };
+})();
+let linesGas = null, linesTouched = false;       // gas of the default lines; true once the reader changes a line
+function defaultLines(gas){
+  if (linesTouched || gas === linesGas) return;
+  linesGas = gas;
+  polLines.forEach(l => { l.on = false; });
+  (DEFAULT_LINES[gas] || []).forEach(name => {
+    const i = POLICIES.findIndex(p => p.name === name);
+    if (i >= 0) polLines.set(i, { on: true, color: POLICIES[i].color, text: true });
+  });
+  if (chart) syncLines();
+}
 const graphPlugin = {
   id: "policyGraph",
   afterUpdate(){ drawLanes(); },
@@ -7659,6 +7699,7 @@ function buildChart(){
   }
 
   document.getElementById("chartTitle").textContent = title;
+  defaultLines(mode === "sector" ? document.getElementById("secGas").value : document.querySelector("input[name=indicator]:checked").value);
   if (chart){ chart.$unit = series.unit; chart.$scope = scope; }
 
   const data = { labels: YEARS, datasets: chartDatasets(series, lineLabel) };
@@ -7777,6 +7818,7 @@ function drawLanes(){
 
 /* ---- Policy lines: switched by the dots, styled by the chips of the Lines row ---- */
 function setLines(ids, on){
+  linesTouched = true;                   // the reader's own choice: no longer replaced when the gas changes
   ids.forEach(i => { const l = polLines.get(i) || { color: POLICIES[i].color, text: true }; l.on = on; polLines.set(i, l); });
   tsUi.guide = [];                       // no preview over a line just switched off
   syncLines(); chart.draw();
@@ -7928,7 +7970,7 @@ function initGraph(){
   const bar = document.getElementById("ccLines");
   [bar, pop].forEach(box => box.addEventListener("input", e => {
     const i = e.target.dataset.color; if (i == null) return;
-    polLines.get(+i).color = e.target.value; syncLines(); chart.draw();
+    linesTouched = true; polLines.get(+i).color = e.target.value; syncLines(); chart.draw();
   }));
   bar.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
@@ -7937,7 +7979,7 @@ function initGraph(){
     else if (b.id === "plClear") setLines(on, false);
     else {
       const ids = b.dataset.name ? [+b.dataset.name] : on, v = b.dataset.name ? !polLines.get(ids[0]).text : !on.some(i => polLines.get(i).text);
-      ids.forEach(i => { polLines.get(i).text = v; }); syncLines(); chart.draw();
+      linesTouched = true; ids.forEach(i => { polLines.get(i).text = v; }); syncLines(); chart.draw();
     }
   });
   pop.addEventListener("click", e => {
@@ -9990,9 +10032,8 @@ function selectPolicy(i){
   document.getElementById("piStatus").textContent = p.outcome || "—";
   tsUi.sel = i;                          // "Back to the graph" returns to its dot
 }
-// initial selection: the flagship 2019 plan, else the first policy; its line is on the graph as an example
+// initial selection: the flagship 2019 plan, else the first policy (the first lines on the graph: DEFAULT_LINES)
 selectPolicy(Math.max(0, POLICIES.findIndex(p => p.name === "Climate Action Plan 2019")));
-polLines.set(tsUi.sel, { on: true, color: POLICIES[tsUi.sel].color, text: true });
 
 /* Jurisdiction checkboxes: toggle chart markers + dim timeline nodes */
 function applyPolicyDim(){
