@@ -304,6 +304,11 @@
 
 /* Click marker (tour.js, clickFx): where the tour pressed a control for the viewer. A pointer glides onto the
    spot and presses; soft red rings spread out and fade. Tweak the red in the three rgba(220,38,38,…) values. */
+/* Stands in for the browser's colour picker while the tour changes a line's colour */
+.gt-swatches{position:fixed;z-index:4090;width:190px;display:flex;flex-wrap:wrap;gap:7px;padding:8px 10px 10px;background:#fff;border:1px solid #DDE3E8;border-radius:10px;box-shadow:0 10px 28px rgba(22,50,79,.3);pointer-events:none}
+.gt-swatches b{flex:0 0 100%;font-size:.72rem;color:#16324F}
+.gt-swatches i{width:22px;height:22px;border-radius:50%}
+.gt-swatches i.on{box-shadow:0 0 0 2px #fff,0 0 0 4px #16324F}
 .gt-clickfx{position:fixed;width:0;height:0;z-index:4100;pointer-events:none}
 .gt-clickfx .r{position:absolute;left:0;top:0;width:64px;height:64px;border-radius:50%;border:2px solid rgba(220,38,38,.5);
   background:radial-gradient(circle,rgba(220,38,38,.10) 0,rgba(220,38,38,.04) 60%,transparent 70%);

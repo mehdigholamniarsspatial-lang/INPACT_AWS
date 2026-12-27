@@ -1531,7 +1531,44 @@
   const lineChip = name => document.querySelector(`#plList input[data-color][aria-label*="${name}"]`);
   const polEye = name => EX(`#polPop:not([hidden]) .eye[aria-label*="${name}"]`);
   const closePolList = () => { const x = EX("#polPop:not([hidden]) .hd .x"); if (x) x.click(); };
-  let etsColour = null;                                    // the EU ETS line's colour before the viewer changes it
+  // The list beside a dot, kept open (markerPop: the page's script). Pressing a button of the tour closes it, so each action opens it again
+  const polList = () => EX("#polPop:not([hidden]) .hd .x");
+  async function openPolList(year, name) {
+    if (polList() && polEye(name)) return;
+    const dot = polDot(year);
+    if (!dot) throw new Error("The policy dots are not on the graph yet. Please try again in a moment.");
+    await fxBefore(dot);
+    window.markerPop(dot, true); await sleep(500);
+  }
+  const listColour = name => EX(`#polPop:not([hidden]) input[data-color][aria-label*="${name}"]`);
+  // has the line a colour other than the policy's own? (POLICIES: the page's script)
+  const recoloured = name => {
+    const c = lineChip(name), p = POLICIES.find(x => x.name.includes(name));
+    return !!c && !!p && c.value.toLowerCase() !== p.color.toLowerCase();
+  };
+  // Choose a colour with the circle in the list. A script cannot show the browser's own colour picker,
+  // so a small set of colours stands in for it while the tour performs the step
+  async function pickColour(name, colour) {
+    const c = listColour(name);
+    if (!c || c.hidden) throw new Error("Show this policy's line first, then try again.");
+    const set = () => { c.value = colour; c.dispatchEvent(new Event("input", { bubbles: true })); };
+    if (!fxActive()) { set(); return; }
+    await fxBefore(c); await sleep(300);
+    const r = c.getBoundingClientRect(), box = document.createElement("div");
+    box.className = "gt-swatches"; box.setAttribute("aria-hidden", "true");
+    box.innerHTML = "<b>Choose a colour</b>" + ["#16324f", "#0e8c8a", "#00843d", "#e07b00", "#cc1464", "#6a3fb5"].map(x => `<i style="background:${x}" data-c="${x}"></i>`).join("");
+    box.style.left = Math.max(8, Math.min(window.innerWidth - 200, r.left - 80)) + "px"; box.style.top = r.bottom + 10 + "px";
+    document.body.appendChild(box);
+    try {
+      await sleep(900);
+      const s = box.querySelector(`[data-c="${colour}"]`), q = s.getBoundingClientRect();
+      drawFx({ x: q.left + q.width / 2, y: q.top + q.height / 2 }); await sleep(450);
+      s.classList.add("on"); set(); await sleep(1100);
+    } finally { box.remove(); }
+  }
+  // the name written along a line: its Aa button in the Lines row
+  const nameBtn = name => { const c = lineChip(name); return c && c.parentNode.querySelector("[data-name]"); };
+  let nameHidden = false;                                  // the viewer has hidden the name once
   // the EU row and the years 2003 and 2009 must be on the graph
   async function polReady() {
     await underMenu(document.getElementById("ccPolicies"));
@@ -1585,7 +1622,7 @@
     const last = document.getElementById("yearTo"); await setYears(1990, last ? last.options[last.options.length - 1].value : 2024);
     for (const v of ["intl", "eu", "natl"]) await setPol(v, true);
     if (typeof window.resetPolicyLines === "function") window.resetPolicyLines();
-    etsColour = null;
+    nameHidden = false;
     await resetMapPanel();
   }
   const tlNode = name => [...document.querySelectorAll("#tab-explorer .tl-node")].find(n => n.textContent.includes(name));
@@ -1686,50 +1723,70 @@
         summary: "Each policy is a dot above the graph, in the International, EU or National row; click a dot to show or hide its line. Show the EU Emissions Trading System (2003).",
         text: `<p>Each dot is a climate policy at its year, in the row of its level: <b>International</b>, <b>EU</b> or <b>National</b>. The main policies for the gas are already drawn as lines.</p>
                <p><b>Click a dot</b> to show or hide its line. Try <b>2003</b> in the EU row: the <b>EU Emissions Trading System</b>.</p>`,
-        tip: `<b>Hover over a dot</b> to read its name. The <b>Policies</b> boxes switch a whole level on or off.`,
+        tip: `A small list opens beside the dot, with the policy&rsquo;s name. <b>Hover over a dot</b> to see it without a click.`,
         target: polArea, place: "right",
         prepare: polReady,
         task: "Click the 2003 dot in the EU row.",
         done: () => !!lineChip(ETS),
-        auto: async () => { if (!lineChip(ETS)) await tap(polDot("2003")); await sleep(400); }
+        auto: async () => { if (!lineChip(ETS)) await tap(polDot("2003")); await sleep(1300); }
       },
       {
         id: "linestyle", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
-        title: "Panel 1 · Give the line its own colour",
-        summary: "The Lines row lists every line on the graph: change its colour, show or hide its name, or remove it. Give the EU ETS line a new colour.",
-        text: `<p>The <b>Lines</b> row lists every line on the graph:</p>
-               <ul><li>click the <b>coloured circle</b> to change its colour;</li>
-                   <li>press <b>Aa</b> to show or hide its name;</li>
-                   <li>press <b>&times;</b> to remove it.</li></ul>
-               <p>Give the <b>EU Emissions Trading System</b> a colour that stands out, such as magenta.</p>`,
+        title: "Panel 1 · Change the colour of a line",
+        summary: "In the list beside a policy's dot, click the coloured circle to change the colour of its line. Give the EU Emissions Trading System a new colour.",
+        text: `<p>The list beside the dot has two controls for each policy:</p>
+               <ul><li>the <b>eye</b> shows or hides its line;</li>
+                   <li>the <b>coloured circle</b> changes its colour.</li></ul>
+               <p><b>Click the circle</b> and pick a colour, such as magenta. The line, its name and the ring around the dot change together.</p>`,
         target: polArea, place: "right",
         prepare: async () => {
           await polReady();
           if (!lineChip(ETS)) { await tap(polDot("2003")); await sleep(300); }
-          closePolList();
-          const c = lineChip(ETS); if (c && !etsColour) etsColour = c.value;
+          await openPolList("2003", ETS);
         },
-        task: "Change the colour of the EU Emissions Trading System line.",
-        done: () => { const c = lineChip(ETS); return !!c && !!etsColour && c.value !== etsColour; },
-        auto: async () => { const c = lineChip(ETS); if (!c) throw new Error("Show the 2003 policy line first."); await setVal(c, "#cc1464"); await sleep(300); }
+        task: "Click the coloured circle in the list and pick a new colour.",
+        done: () => recoloured(ETS),
+        auto: async () => { await openPolList("2003", ETS); await pickColour(ETS, "#cc1464"); await sleep(1000); }
       },
       {
         id: "polgroup", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
         title: "Panel 1 · Several policies in one year",
-        summary: "A dot with a number holds several policies: its list has an eye for each line. Open 2009 and keep only the Effort Sharing Decision.",
-        text: `<p>A <b>number</b> in a dot means several policies. Click <b>2009</b> in the EU row to show both lines, then hide the <b>Renewable Energy Directive</b> with the <b>eye</b> in the list.</p>
-               <p>The <b>Effort Sharing Decision</b> stays: its 2020 target for Ireland covered agriculture.</p>`,
+        summary: "A dot with a number holds several policies. Click the 2009 dot, change the colour of the Effort Sharing Decision with its circle, and hide the Renewable Energy Directive with its eye.",
+        text: `<p>A <b>number</b> in a dot means several policies. Click <b>2009</b> in the EU row: both lines appear, and the list opens beside the dot.</p>
+               <ul><li>Click the <b>coloured circle</b> of the <b>Effort Sharing Decision</b> and pick a colour.</li>
+                   <li>Click the <b>eye</b> of the <b>Renewable Energy Directive</b> to hide its line.</li></ul>`,
+        target: polArea, place: "right",
+        prepare: async () => { if (!polEye(ESD)) closePolList(); await polReady(); },
+        task: "Recolour the Effort Sharing Decision and hide the Renewable Energy Directive.",
+        done: () => recoloured(ESD) && !lineChip(RED),
+        auto: async () => {
+          if (!lineChip(ESD) && !lineChip(RED)) { await tap(polDot("2009")); await sleep(1300); }
+          await openPolList("2009", ESD);
+          if (!lineChip(ESD)) { await tap(polEye(ESD)); await sleep(600); }
+          if (!recoloured(ESD)) { await pickColour(ESD, "#e07b00"); await sleep(500); }
+          if (lineChip(RED)) await tap(polEye(RED));
+          await sleep(1500);
+        }
+      },
+      {
+        id: "polname", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
+        title: "Panel 1 · Show or hide the policy names",
+        summary: "Each line carries its policy's name. The Aa button in the Lines row hides or shows one name; Hide names does it for all.",
+        text: `<p>The <b>name</b> of each policy is written along its line. The <b>Lines</b> row above the graph lists every line: <b>Aa</b> hides or shows its name, the circle changes its colour and <b>&times;</b> removes it.</p>
+               <p>Press <b>Aa</b> beside <b>2020 Climate &amp; Energy Package</b> to hide its name, then again to bring it back.</p>`,
         warn: `A line shows <b>when</b> a policy was adopted, not its effect.`,
         target: polArea, place: "right",
-        prepare: polReady,
-        task: "Click the 2009 dot, then hide the Renewable Energy Directive.",
-        done: () => !!lineChip(ESD) && !lineChip(RED),
+        prepare: async () => {
+          closePolList(); await polReady(); nameHidden = false;
+          if (!lineChip(ESD)) { await openPolList("2009", ESD); await tap(polEye(ESD)); await sleep(300); closePolList(); }
+          const l = document.getElementById("plList"), s = lineChip(ESD).parentNode; l.scrollLeft = s.offsetLeft - l.offsetLeft - 4;
+        },
+        task: "Press Aa beside 2020 Climate & Energy Package twice.",
+        done: () => { const b = nameBtn(ESD), on = !!b && b.getAttribute("aria-pressed") === "true"; if (b && !on) nameHidden = true; return nameHidden && on; },
         auto: async () => {
-          if (!lineChip(ESD) && !lineChip(RED)) { await tap(polDot("2009")); await sleep(700); }
-          // one of the two switched off by the viewer: use the Lines row, or the list, for what is left
-          if (!lineChip(ESD)) { if (!polEye(ESD)) await tap(polDot("2009")); await sleep(300); if (!lineChip(ESD)) { if (!polEye(ESD)) throw new Error("Click the 2009 dot in the EU row, then try again."); await tap(polEye(ESD)); await sleep(300); } }
-          if (lineChip(RED)) await tap(polEye(RED) || lineChip(RED).parentNode.querySelector("[data-off]"));
-          await sleep(900); closePolList();
+          if (nameBtn(ESD).getAttribute("aria-pressed") === "true") { await tap(nameBtn(ESD)); await sleep(1400); }
+          nameHidden = true;
+          await tap(nameBtn(ESD)); await sleep(1200);
         }
       },
       {
