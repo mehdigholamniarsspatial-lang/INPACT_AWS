@@ -1518,17 +1518,78 @@
     await openTab("explorer");
     await sleep(400); window.scrollTo({ top: 0 });
   }
+  // Scroll the page so that an element sits just below the menu bar, which stays at the top of the window
+  async function underMenu(el) {
+    if (!el) return;
+    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 76), behavior: calmMotion() ? "smooth" : "auto" });
+    await sleep(500);
+  }
+  // Panel 1's policy dots and lines. A line on the graph has a chip in the Lines row, with its colour field
+  const ETS = "Emissions Trading System", ESD = "Effort Sharing Decision", RED = "Renewable Energy Directive";
+  const polArea = () => ["ccPolicies", "ccLines", "tsPlot"].map(id => document.getElementById(id));
+  const polDot = year => [...document.querySelectorAll("#polLanes .pol-mk")].find(b => b.getAttribute("aria-label").startsWith(year + ":"));
+  const lineChip = name => document.querySelector(`#plList input[data-color][aria-label*="${name}"]`);
+  const polEye = name => EX(`#polPop:not([hidden]) .eye[aria-label*="${name}"]`);
+  const closePolList = () => { const x = EX("#polPop:not([hidden]) .hd .x"); if (x) x.click(); };
+  let etsColour = null;                                    // the EU ETS line's colour before the viewer changes it
+  // the EU row and the years 2003 and 2009 must be on the graph
+  async function polReady() {
+    await underMenu(document.getElementById("ccPolicies"));
+    await setPol("eu", true);
+    if (+document.getElementById("yearFrom").value > 2003 || +document.getElementById("yearTo").value < 2009) await setYears(1990, 2024);
+    await waitFor(() => polDot("2003"), 3000);
+  }
+  // Panel 2: its layers and the folded Map style section
+  const mapPanel = () => [".raster-bar", "#dashStyle", "#map"].map(s => document.querySelector("#mapPanel " + s));
+  const showMapPanel = () => underMenu(document.querySelector("#mapPanel .raster-bar"));
+  const styleSum = () => (document.getElementById("dashStyleSum") || {}).textContent || "";
+  async function showLivestock() {
+    await pSelect("#mapDataset", "mapeire"); await pSelect("#rasterYear", "2019");
+    await pSelect("#rasterSector", "K_AgriLivestock"); await pSelect("#rasterParam", "CH4");
+  }
+  const invShown = () => valIs("mapDataset", "inverse") && valIs("invModel", "RHIME") && valIs("invTransport", "FLEXPART") &&
+    valIs("invGas", "CH4") && valIs("invYear", "2024") && valIs("invEstimate", "posterior");
+  async function showInverse() {
+    await pSelect("#mapDataset", "inverse"); await pSelect("#invModel", "RHIME"); await pSelect("#invTransport", "FLEXPART");
+    await pSelect("#invGas", "CH4"); await pSelect("#invYear", "2024"); await pSelect("#invEstimate", "posterior");
+  }
+  async function mapStyleOpen(on) {
+    const b = document.getElementById("dashStyleBtn");
+    if (b && (b.getAttribute("aria-expanded") === "true") !== on) { await tap(b); await sleep(300); }
+  }
+  const openMapStyle = () => mapStyleOpen(true), foldMapStyle = () => mapStyleOpen(false);
+  // The palette and background map are remembered by the browser: keep the viewer's own, to put them back at the end.
+  // GRID_UI and BASEMAPS belong to the page's script (index.html)
+  let ownStyle = null;
+  function keepMapStyle() {
+    if (!ownStyle) ownStyle = { palette: GRID_UI.palette.get(), base: BASEMAPS.get(), opacity: document.getElementById("rasterOpacity").value };
+  }
+  async function resetMapPanel() {
+    if (ownStyle) {
+      GRID_UI.palette.set(ownStyle.palette); BASEMAPS.set(ownStyle.base);
+      const o = document.getElementById("rasterOpacity"); o.value = ownStyle.opacity; fire(o, "input");
+      ownStyle = null;
+    }
+    GRID_UI.range.clear();
+    await foldMapStyle();
+    const ds = document.getElementById("mapDataset"), clear = document.getElementById("rasterClear");
+    if (ds.value !== "inverse") await setVal(ds, "inverse", ["change"]);
+    if (clear && !clear.disabled) await tap(clear);
+  }
   // The filters as the page opens them, so the tour leaves the dashboard as it found it
   async function resetExplorer() {
     await openTab("explorer");
+    closePolList();
+    for (const [id, v] of [["secMain", "All"], ["secGas", "Total GHG"]]) { const e = document.getElementById(id); if (e && e.value !== v) { e.value = v; fire(e, "change"); } }
     await radio("modeInventory"); await radio("indGHG");
     const last = document.getElementById("yearTo"); await setYears(1990, last ? last.options[last.options.length - 1].value : 2024);
     for (const v of ["intl", "eu", "natl"]) await setPol(v, true);
-    const ds = document.getElementById("mapDataset");
-    if (ds && ds.value !== "inverse") { await setVal(ds, "inverse", ["change"]); }
+    if (typeof window.resetPolicyLines === "function") window.resetPolicyLines();
+    etsColour = null;
+    await resetMapPanel();
   }
   const tlNode = name => [...document.querySelectorAll("#tab-explorer .tl-node")].find(n => n.textContent.includes(name));
-  // The roadmap's EU ETS node, then its profile in the Policy Timeline (used by steps 15 to 17, so the
+  // The roadmap's EU ETS node, then its profile in the Policy Timeline (used by the roadmap, intel and timeline steps, so the
   // Policy Timeline step also works when the viewer pressed Next instead of opening the profile)
   async function pickEts() {
     if (!tabActive("explorer") && window.activateTab) { await openTab("explorer"); await sleep(400); }
@@ -1576,7 +1637,7 @@
     icon: "bi-compass",
     eyebrow: "Dashboard tour",
     summary: "A panel-by-panel overview of the main page: what each panel shows and how to open its full section.",
-    minutes: 8,
+    minutes: 10,
     pageOnly: true,
     steps: [
       {
@@ -1586,8 +1647,8 @@
                <p>This tour takes you through the main page, the <b>Explorer Dashboard</b>, one panel at a time:</p>
                <ul class="gt-outline">
                  <li><i class="bi bi-check2-circle"></i>The header</li>
-                 <li><i class="bi bi-check2-circle"></i>Panel 1: emissions over time, its filters and the policies</li>
-                 <li><i class="bi bi-check2-circle"></i>Panel 2: emissions on the map</li>
+                 <li><i class="bi bi-check2-circle"></i>Panel 1: emissions over time, by sector, with the policies as lines</li>
+                 <li><i class="bi bi-check2-circle"></i>Panel 2: three emission datasets on the map, and the map style</li>
                  <li><i class="bi bi-check2-circle"></i>Panels 3A and 3B: the policies and the roadmap to 2050</li>
                  <li><i class="bi bi-check2-circle"></i>Panels 4, 5 and 6: feedback, the research team and the data</li>
                  <li><i class="bi bi-check2-circle"></i>The User Guide, for more detail on every section</li>
@@ -1608,27 +1669,68 @@
       {
         id: "view", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
         title: "Panel 1 · Choose the emission series",
-        summary: "National inventory shows national totals by gas; By sector narrows the graph to one gas and one sector. Choose By sector, CO₂ and Energy Industries.",
-        text: `<p>The rows above the graph set what it shows. <b>Data</b> chooses the series:</p>
-               <ul><li><b>National inventory</b>: Ireland&rsquo;s national total for each gas.</li>
-                   <li><b>By sector</b>: one gas for one sector or subsector, to see where emissions come from.</li></ul>
-               <p>Select <b>By sector</b>, then the main sector <b>Energy Industries</b> and <b>CO&#8322;</b>.</p>`,
+        summary: "National inventory shows national totals by gas; By sector narrows the graph to one sector and one gas. Choose By sector, Agriculture and CH₄.",
+        text: `<p><b>Data</b> chooses the series:</p>
+               <ul><li><b>National inventory</b>: Ireland&rsquo;s total, for all gases or one.</li>
+                   <li><b>By sector</b>: where the emissions come from.</li></ul>
+               <p>Select <b>By sector</b>, then the main sector <b>Agriculture</b> and the gas <b>CH&#8324;</b>. Methane, mostly from cattle, is the largest part of farming&rsquo;s emissions. The second list narrows the sector to a subsector.</p>`,
         target: exFilters, place: "bottom",
         prepare: async () => { const b = document.getElementById("tsFilters"); if (b) b.scrollIntoView({ block: "center", behavior: "smooth" }); await sleep(300); },
-        task: "Select By sector, then Energy Industries and CO₂.",
-        done: () => checked("modeSector") && valIs("secGas", "CO₂") && valIs("secMain", "Energy Industries"),
-        auto: async () => { await radio("modeSector"); await pSelect("#secGas", "CO₂"); await pSelect("#secMain", "Energy Industries"); }
+        task: "Select By sector, then Agriculture and CH₄.",
+        done: () => checked("modeSector") && valIs("secMain", "Agriculture") && valIs("secGas", "CH₄"),
+        auto: async () => { await radio("modeSector"); await pSelect("#secMain", "Agriculture"); await pSelect("#secGas", "CO₂"); await sleep(500); await pSelect("#secGas", "CH₄"); }
       },
       {
-        id: "indicator", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
-        title: "Panel 1 · Choose a gas for the national total",
-        summary: "Back in National inventory, the Gas row picks the series: the total of all greenhouse gases, or one gas or group. Choose CH₄.",
-        text: `<p>Go back to <b>National inventory</b>. The <b>Gas</b> row then picks the gas of the national series: <b>Total GHG</b>, a single gas (CO&#8322;, CH&#8324;, N&#8322;O) or the fluorinated gases.</p>
-               <p>Choose <b>CH&#8324;</b>, methane: the chart redraws for the new gas.</p>`,
-        target: exFilters, place: "bottom",
-        task: "Select National inventory, then CH₄.",
-        done: () => checked("modeInventory") && checked("indCH4"),
-        auto: async () => { await radio("modeInventory"); await radio("indCH4"); }
+        id: "policies", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
+        title: "Panel 1 · Show a policy on the graph",
+        summary: "Each policy is a dot above the graph, in the International, EU or National row; click a dot to show or hide its line. Show the EU Emissions Trading System (2003).",
+        text: `<p>Each dot is a climate policy at its year, in the row of its level: <b>International</b>, <b>EU</b> or <b>National</b>. The main policies for the gas are already drawn as lines.</p>
+               <p><b>Click a dot</b> to show or hide its line. Try <b>2003</b> in the EU row: the <b>EU Emissions Trading System</b>.</p>`,
+        tip: `<b>Hover over a dot</b> to read its name. The <b>Policies</b> boxes switch a whole level on or off.`,
+        target: polArea, place: "right",
+        prepare: polReady,
+        task: "Click the 2003 dot in the EU row.",
+        done: () => !!lineChip(ETS),
+        auto: async () => { if (!lineChip(ETS)) await tap(polDot("2003")); await sleep(400); }
+      },
+      {
+        id: "linestyle", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
+        title: "Panel 1 · Give the line its own colour",
+        summary: "The Lines row lists every line on the graph: change its colour, show or hide its name, or remove it. Give the EU ETS line a new colour.",
+        text: `<p>The <b>Lines</b> row lists every line on the graph:</p>
+               <ul><li>click the <b>coloured circle</b> to change its colour;</li>
+                   <li>press <b>Aa</b> to show or hide its name;</li>
+                   <li>press <b>&times;</b> to remove it.</li></ul>
+               <p>Give the <b>EU Emissions Trading System</b> a colour that stands out, such as magenta.</p>`,
+        target: polArea, place: "right",
+        prepare: async () => {
+          await polReady();
+          if (!lineChip(ETS)) { await tap(polDot("2003")); await sleep(300); }
+          closePolList();
+          const c = lineChip(ETS); if (c && !etsColour) etsColour = c.value;
+        },
+        task: "Change the colour of the EU Emissions Trading System line.",
+        done: () => { const c = lineChip(ETS); return !!c && !!etsColour && c.value !== etsColour; },
+        auto: async () => { const c = lineChip(ETS); if (!c) throw new Error("Show the 2003 policy line first."); await setVal(c, "#cc1464"); await sleep(300); }
+      },
+      {
+        id: "polgroup", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
+        title: "Panel 1 · Several policies in one year",
+        summary: "A dot with a number holds several policies: its list has an eye for each line. Open 2009 and keep only the Effort Sharing Decision.",
+        text: `<p>A <b>number</b> in a dot means several policies. Click <b>2009</b> in the EU row to show both lines, then hide the <b>Renewable Energy Directive</b> with the <b>eye</b> in the list.</p>
+               <p>The <b>Effort Sharing Decision</b> stays: its 2020 target for Ireland covered agriculture.</p>`,
+        warn: `A line shows <b>when</b> a policy was adopted, not its effect.`,
+        target: polArea, place: "right",
+        prepare: polReady,
+        task: "Click the 2009 dot, then hide the Renewable Energy Directive.",
+        done: () => !!lineChip(ESD) && !lineChip(RED),
+        auto: async () => {
+          if (!lineChip(ESD) && !lineChip(RED)) { await tap(polDot("2009")); await sleep(700); }
+          // one of the two switched off by the viewer: use the Lines row, or the list, for what is left
+          if (!lineChip(ESD)) { if (!polEye(ESD)) await tap(polDot("2009")); await sleep(300); if (!lineChip(ESD)) { if (!polEye(ESD)) throw new Error("Click the 2009 dot in the EU row, then try again."); await tap(polEye(ESD)); await sleep(300); } }
+          if (lineChip(RED)) await tap(polEye(RED) || lineChip(RED).parentNode.querySelector("[data-off]"));
+          await sleep(900); closePolList();
+        }
       },
       {
         id: "years", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
@@ -1637,27 +1739,16 @@
         text: `<p>To zoom, <b>click two years on the graph</b>, or drag across it. The buttons and year lists above the graph do the same, and <b>Show all years</b> brings back the full record from 1990.</p>
                <p>Show <b>2009 to 2020</b>: the period of the EU&rsquo;s first binding national targets, set in 2009 for 2020.</p>`,
         target: () => ["ccYears", "tsPlot"].map(id => document.getElementById(id)), place: "right",
-        prepare: async () => { const b = document.getElementById("tsPlot"); if (b) b.scrollIntoView({ block: "center", behavior: "smooth" }); await sleep(300); },
+        prepare: async () => { closePolList(); await underMenu(document.getElementById("ccYears")); },
         task: "Set the years to 2009 and 2020.",
         done: () => valIs("yearFrom", "2009") && valIs("yearTo", "2020"),
         auto: () => setYears(2009, 2020)
       },
       {
-        id: "policies", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
-        title: "Panel 1 · Show policies by level",
-        summary: "Each policy is a dot above the graph, in International, EU and National rows; click a dot to show or hide its line. Switch off International and EU to keep national policies only.",
-        text: `<p>Each policy has a dot above the graph, in the row of its level: <b>International</b>, <b>EU</b> or <b>National</b>. A number means several policies. <b>Click a dot</b> to show or hide its line; the <b>Lines</b> row sets its colour and its name. <b>Hover over a dot</b> and click a name to open the policy in the Policy Intelligence Panel (3A).</p>
-               <p>Switch off <b>International</b> and <b>EU</b> to keep only Ireland&rsquo;s own policies. The matching nodes of the roadmap (panel 3B) fade too.</p>`,
-        target: () => ["ccPolicies", "ccLines", "polLanes"].map(id => document.getElementById(id)), place: "bottom",
-        task: "Switch off International and EU.",
-        done: () => { const a = polCb("intl"), b = polCb("eu"), n = polCb("natl"); return !!a && !a.checked && !b.checked && n.checked; },
-        auto: async () => { await setPol("intl", false); await setPol("eu", false); await setPol("natl", true); }
-      },
-      {
         id: "chart", phase: "Panel 1 · Emissions over time", where: "page", tab: "explorer",
         title: "Panel 1 · Emissions over time",
-        summary: "The national series with its policy markers and three headline figures; the title bar opens Trend Analysis.",
-        text: `<p>Panel 1 plots the series you chose, with the policy dots above it. Hover over the graph to read a year.</p>
+        summary: "The chosen series with its policy lines and three headline figures; the title bar opens Trend Analysis.",
+        text: `<p>The graph now shows agricultural methane from 2009 to 2020, with the policies you chose. Hover over it to read a year.</p>
                <p>The three figures below follow the years shown: the <b>change</b>, the <b>average per year</b> and the <b>highest year</b>. They do not measure the effect of any policy.</p>
                <p>For a deeper analysis, press <b>Open Trend Analysis</b> in the panel&rsquo;s title bar.</p>`,
         target: exPanel("Emissions analysis"), place: "right",
@@ -1677,20 +1768,96 @@
         `<p>Once a section is open, the menu sits on the <b>left side</b> of the page. <b>Explorer Dashboard</b>, at its top, always brings you back to the main page.</p>`),
       {
         id: "map", phase: "Panel 2 · Emissions on the map", where: "page", tab: "explorer",
-        title: "Panel 2 · Emissions on the map",
-        summary: "Panel 2 maps where emissions occur, from three datasets (MapEIre, EDGAR, the Inverse model), with the atmospheric monitoring stations. Show EDGAR methane from agriculture, 2022.",
-        text: `<p>Panel 2 shows <b>where</b> emissions occur, on a satellite map of Ireland, from three independent datasets: the EPA&rsquo;s <b>MapEIre</b> inventory map, the European Commission&rsquo;s <b>EDGAR</b> and the <b>Inverse model</b>, derived from atmospheric measurements.</p>
-               <p>Choose <b>EDGAR</b>, gas <b>CH&#8324;</b>, sector <b>Agriculture</b> and year <b>2022</b>, then open <b>Map style</b> and set the opacity to <b>40%</b> to see the land beneath. Map style also has the colour palette, a value filter and the background map.</p>
-               <p>Drag the bar between two panels to change their width, or the bar under a panel to change its height.</p>`,
-        tip: `Tick <b>Atmospheric GHG monitoring stations</b> to show the stations that measure the air, Mace Head among them.`,
-        target: exPanel("Spatial environmental mapping"), place: "left",
-        task: "Show EDGAR · CH₄ · Agriculture · 2022 at 40% opacity.",
-        done: () => valIs("mapDataset", "edgar") && valIs("edgarGas", "CH4") && valIs("edgarSector", "AGRICULTURE") && valIs("edgarYear", "2022") && valIs("rasterOpacity", "40"),
+        title: "Panel 2 · MapEIre, the national emission map",
+        summary: "Panel 2 maps where emissions occur, from three datasets (MapEIre, EDGAR, the Inverse model). Start with MapEIre: livestock methane in 2019, on a 1 km grid.",
+        text: `<p>Panel 2 shows <b>where</b> emissions occur, from three datasets. Start with <b>MapEIre</b>, the national inventory on a 1&nbsp;km grid.</p>
+               <p>Choose <b>2019</b>, <b>Agriculture &ndash; livestock</b> and <b>CH&#8324;</b>. Each list unlocks the next.</p>`,
+        tip: `Hover over the map to read a cell. To zoom with the wheel, <b>click the map first</b>.`,
+        target: mapPanel, place: "left",
+        prepare: showMapPanel,
+        task: "Show MapEIre · 2019 · Agriculture – livestock · CH₄.",
+        done: () => valIs("mapDataset", "mapeire") && valIs("rasterYear", "2019") && valIs("rasterSector", "K_AgriLivestock") && valIs("rasterParam", "CH4"),
+        auto: showLivestock
+      },
+      {
+        id: "palette", phase: "Panel 2 · Emissions on the map", where: "page", tab: "explorer",
+        title: "Panel 2 · Map style: the colours",
+        summary: "Map style, folded under the selectors, sets the colour palette, its direction, a value filter, the opacity and the background map. Choose the Plasma palette.",
+        text: `<p><b>Map style</b>, under the lists, controls how the layer is drawn. Open the palette list and choose <b>Plasma</b>.</p>
+               <p>Like <b>Magma</b>, it brightens evenly from low to high values, so it is easier to read than a rainbow, also for colour-blind readers.</p>`,
+        tip: `<b>Reverse</b> swaps the two ends of the palette. Tick it to see the effect, then untick it.`,
+        target: mapPanel, place: "left",
+        prepare: async () => { keepMapStyle(); await showMapPanel(); await openMapStyle(); },
+        task: "Choose the Plasma palette, not reversed.",
+        done: () => /^Plasma ·/.test(styleSum()),
+        auto: async () => {
+          if (!/^Plasma/.test(styleSum())) {
+            const b = document.getElementById("msCpBtn");
+            if (b.getAttribute("aria-expanded") !== "true") { await tap(b); await sleep(350); }
+            await pClick("#msCpOpt-plasma"); await sleep(500);
+          }
+          const r = document.getElementById("msPalRev");
+          if (!r.checked) { await tap(r); await sleep(900); }
+          await tap(r); await sleep(300);
+        }
+      },
+      {
+        id: "basemap", phase: "Panel 2 · Emissions on the map", where: "page", tab: "explorer",
+        title: "Panel 2 · Map style: the background",
+        summary: "The background map can be satellite, light grey, topographic or streets. Choose Light grey, so the emission colours stand out.",
+        text: `<p>The <b>Background map</b> lies under the emission layer. Choose <b>Light grey</b>: a plain background makes the emission colours stand out.</p>
+               <p>Lower the <b>Opacity</b> to see more of the places beneath.</p>`,
+        tip: `<b>Reset to default</b> brings back the first palette, opacity and value range.`,
+        target: mapPanel, place: "left",
+        prepare: async () => { keepMapStyle(); await showMapPanel(); await openMapStyle(); },
+        task: "Set Background map to Light grey.",
+        done: () => valIs("dashBase", "light"),
+        auto: () => pSelect("#dashBase", "light")
+      },
+      {
+        id: "edgar", phase: "Panel 2 · Emissions on the map", where: "page", tab: "explorer",
+        title: "Panel 2 · EDGAR, the European view",
+        summary: "EDGAR, the European Commission's global inventory, covers more years on a coarser grid. Show methane from agriculture in 2024.",
+        text: `<p><b>EDGAR</b> is the European Commission&rsquo;s global inventory. Its cells are larger than MapEIre&rsquo;s, but it covers every year up to 2024.</p>
+               <p>Choose <b>EDGAR</b>, <b>CH&#8324;</b>, <b>Agriculture</b> and <b>2024</b>. Your map style is kept.</p>`,
+        warn: `Each layer has its own colour scale (see the legend): compare the <b>patterns</b>, not the colours.`,
+        target: mapPanel, place: "left",
+        prepare: showMapPanel,
+        task: "Show EDGAR · CH₄ · Agriculture · 2024.",
+        done: () => valIs("mapDataset", "edgar") && valIs("edgarGas", "CH4") && valIs("edgarSector", "AGRICULTURE") && valIs("edgarYear", "2024"),
         auto: async () => {
           await pSelect("#mapDataset", "edgar");
-          await pSelect("#edgarGas", "CH4"); await pSelect("#edgarSector", "AGRICULTURE"); await pSelect("#edgarYear", "2022");
-          const sb = document.getElementById("dashStyleBtn"); if (sb && sb.getAttribute("aria-expanded") !== "true") { await tap(sb); await sleep(250); }
-          const o = document.getElementById("rasterOpacity"); await setVal(o, "40"); await sleep(300);
+          await pSelect("#edgarGas", "CH4"); await pSelect("#edgarSector", "AGRICULTURE"); await pSelect("#edgarYear", "2024");
+        }
+      },
+      {
+        id: "inverse", phase: "Panel 2 · Emissions on the map", where: "page", tab: "explorer",
+        title: "Panel 2 · The inverse model, from the atmosphere",
+        summary: "Inverse models estimate emissions from measurements of the air. Show RHIME with FLEXPART: methane, 2024, posterior.",
+        text: `<p>The <b>Inverse model</b> starts from <b>measurements of the air</b> and corrects a first estimate, the <b>prior</b>, to match them. The result is the <b>posterior</b>.</p>
+               <p>Choose <b>RHIME</b>, the transport model <b>FLEXPART</b>, <b>CH&#8324;</b>, <b>2024</b> and <b>Posterior</b>.</p>`,
+        warn: `It covers <b>all</b> methane, natural sources included, so it is not directly comparable with the agriculture maps.`,
+        target: mapPanel, place: "left",
+        prepare: showMapPanel,
+        task: "Show Inverse Model · RHIME · FLEXPART · CH₄ · 2024 · Posterior.",
+        done: invShown,
+        auto: showInverse
+      },
+      {
+        id: "filter", phase: "Panel 2 · Emissions on the map", where: "page", tab: "explorer",
+        title: "Panel 2 · Focus on the highest values",
+        summary: "The Filter in Map style hides cells outside a range of values, while the colours keep their scale. Drag its left handle past the middle.",
+        text: `<p>The two handles of the <b>Filter</b> set the lowest and the highest value shown. Cells outside the range are hidden; the colours keep their scale.</p>
+               <p>Drag the <b>left handle</b> a little past the middle to keep only the higher values.</p>`,
+        tip: `The filter belongs to the layer on the map: a new layer starts with every value shown.`,
+        target: mapPanel, place: "left",
+        prepare: async () => { keepMapStyle(); await showMapPanel(); if (!invShown()) await showInverse(); await openMapStyle(); await waitFor(() => !document.getElementById("msRsMin").disabled, 8000); },
+        task: "Drag the left handle of the Filter past the middle.",
+        done: () => { const s = document.getElementById("msRsMin"); return !!s && !s.disabled && +s.value >= 500; },
+        auto: async () => {
+          const s = await waitFor(() => { const e = document.getElementById("msRsMin"); return e && !e.disabled && e; }, 8000);
+          if (!s) throw new Error("The map layer is still loading. Please try again in a moment.");
+          await setVal(s, "592"); await sleep(400);
         }
       },
       {
@@ -1698,6 +1865,7 @@
         title: "Open Spatial Mapping",
         text: `<p>The full map workspace adds analysis tools to the map. Press <b>Open Spatial Mapping</b> in the title bar of panel 2.</p>`,
         target: exHead("Spatial environmental mapping"), place: "bottom",
+        prepare: foldMapStyle,
         task: "Press Open Spatial Mapping.",
         done: () => tabActive("mapping"),
         // press the button the text names (the marker shows it), then wait for the workspace

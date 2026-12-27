@@ -5297,7 +5297,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
         <div class="t"><b>Prefer to learn by doing? Take a guided tour.</b>
           <span>Interactive walkthroughs highlight each control on the dashboard, explain what it does and why it matters, and perform any step you have not done when you press <b>Next</b>, or run the whole tour automatically (<b>Auto-play</b>, with a delay you choose). You can leave a tour at any time and resume it from the same step.</span></div>
         <div class="b">
-          <button type="button" class="ug-go" data-tour-start="dashboard"><i class="bi bi-compass"></i>Explorer Dashboard overview (8 min)</button>
+          <button type="button" class="ug-go" data-tour-start="dashboard"><i class="bi bi-compass"></i>Explorer Dashboard overview (10 min)</button>
           <button type="button" class="ug-go alt" data-tour-start="mapping-timeseries"><i class="bi bi-graph-up"></i>Spatial Mapping time series</button>
           <button type="button" class="ug-go alt" data-tour-start="mapping-compare"><i class="bi bi-layout-split"></i>Spatial Mapping compare</button>
           <button type="button" class="ug-go alt" data-tour-start="mapping-airquality"><i class="bi bi-wind"></i>Spatial Mapping air quality</button>
@@ -7323,7 +7323,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
   }));
 })();
 </script>
-<script src="/static/explorer/tour/tour.js?v=20261222e" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261227c" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261224a" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261213b" defer></script>
@@ -7583,6 +7583,12 @@ function defaultLines(gas){
   });
   if (chart) syncLines();
 }
+const lineGas = () => currentTsMode() === "sector" ? document.getElementById("secGas").value : document.querySelector("input[name=indicator]:checked").value;
+/* The first lines of the gas shown, in their own colours (the dashboard tour's last step, tour.js) */
+function resetPolicyLines(){
+  polLines.clear(); linesTouched = false; linesGas = null;
+  defaultLines(lineGas()); if (chart) chart.draw();
+}
 const graphPlugin = {
   id: "policyGraph",
   afterUpdate(){ drawLanes(); },
@@ -7699,7 +7705,7 @@ function buildChart(){
   }
 
   document.getElementById("chartTitle").textContent = title;
-  defaultLines(mode === "sector" ? document.getElementById("secGas").value : document.querySelector("input[name=indicator]:checked").value);
+  defaultLines(lineGas());
   if (chart){ chart.$unit = series.unit; chart.$scope = scope; }
 
   const data = { labels: YEARS, datasets: chartDatasets(series, lineLabel) };
