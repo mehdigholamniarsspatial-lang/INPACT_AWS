@@ -11,8 +11,8 @@ for a year, so the page can switch between the estimates in ``ESTIMATES`` (the
 fluxes, their difference and the uncertainty layers derived from the percentile
 range) without another round trip.
 
-Methane is the PARIS release of November 2026, written by ``scripts/build_inverse_ch4.py`` after the two
-other scripts; nitrous oxide is still the previous release. ``source()`` gives the credit of each gas.
+Both gases are the PARIS release of November 2026, written by ``scripts/build_inverse_release_2026_11.py``
+after the two other scripts. ``source()`` gives the credit of each gas.
 
 ``national()`` serves Ireland's national totals with their uncertainty, built by
 ``scripts/build_inverse_national.py`` from the modellers' own country totals.
@@ -86,14 +86,13 @@ def load_metadata() -> dict:
         except ValueError:
             data = {}
         with _LOCK:
-            for k in [k for k in _GRID_CACHE if k.startswith(ENSEMBLE + "_")]:
-                del _GRID_CACHE[k]
+            _GRID_CACHE.clear()                 # new metadata comes with new grids
         _META_CACHE.update(mtime=mtime, data=_with_ensemble(data) if data else data)
     return _META_CACHE["data"]  # type: ignore[return-value]
 
 
 def source(gas: str) -> dict:
-    """Credit of one gas: methane comes from a newer PARIS release than nitrous oxide."""
+    """Credit of one gas (its PARIS release)."""
     meta = load_metadata()
     return meta["gases"].get(gas, {}).get("source") or meta["source"]
 

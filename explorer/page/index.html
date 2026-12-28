@@ -2194,7 +2194,6 @@ html.map-standalone .ms-modes{display:block}
 .ms-ds-top{display:flex;align-items:center;gap:.45rem}
 .ms-ds-top i{font-size:17px;line-height:1;color:var(--text-muted)}
 .ms-ds-card .t{font-size:.84rem;font-weight:800;color:var(--navy);line-height:1.2}
-.ms-ds-card .s{display:block;font-size:.7rem;line-height:1.3;color:var(--text-muted);margin-top:.1rem}
 .ms-ds-check{
   position:absolute;top:.45rem;right:.5rem;width:18px;height:18px;border-radius:50%;
   display:none;align-items:center;justify-content:center;background:var(--teal);color:#fff;font-size:.78rem;
@@ -2212,7 +2211,7 @@ html.map-standalone .ms-modes{display:block}
 .ms-gas-sel{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
 .ms-gas-btn{font-family:inherit;font-weight:700;color:var(--navy);text-align:left;cursor:pointer}
 .ms-gas-btn span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ms-gas-btn .d{font-size:.72rem;color:var(--teal)}
+.ms-gas-btn .d{font-size:.72rem;color:var(--ds,var(--teal))}
 .ms-gas-btn:focus-visible{outline:3px solid rgba(14,140,138,.35);outline-offset:1px}
 /* Gas menu: one row per gas, with a button for every dataset that has it (native popover, placed by the script) */
 .ms-gas-menu{position:fixed;inset:auto;margin:0;padding:0;border:1px solid var(--grey-border);border-radius:10px;background:#fff;color:var(--text-main);box-shadow:0 12px 34px rgba(22,50,79,.26);overflow:hidden}
@@ -2228,9 +2227,14 @@ html.map-standalone .ms-modes{display:block}
 .ms-gm-gas{flex:1 1 9rem;min-width:0;min-height:26px;border:0;background:none;padding:.1rem 0;text-align:left;font-size:.76rem;line-height:1.25;color:var(--text-main)}
 .ms-gm-gas b{color:var(--navy)}
 .ms-gm-ds{display:flex;flex-wrap:wrap;gap:.2rem}
-.ms-gm-ds button{min-height:24px;border:1px solid var(--grey-border);border-radius:999px;background:#fff;padding:.1rem .5rem;font-size:.66rem;font-weight:700;color:var(--navy);line-height:1.1;white-space:nowrap}
-.ms-gm-ds button:hover{border-color:var(--teal);background:#F1F8F8}
-.ms-gm-ds button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff}
+/* one colour per dataset, the same for every gas (told apart in colour-blind vision too; the name is always written) */
+.ms-gas [data-ds="mapeire"]{--ds:#07805E}
+.ms-gas [data-ds="edgar"]{--ds:#2F62C9}
+.ms-gas [data-ds="emep"]{--ds:#C2570C}
+.ms-gas [data-ds="inverse"]{--ds:#A03A9A}
+.ms-gm-ds button{min-height:24px;border:1.5px solid var(--ds);border-radius:999px;background:#fff;padding:.1rem .5rem;font-size:.66rem;font-weight:700;color:var(--ds);line-height:1.1;white-space:nowrap}
+.ms-gm-ds button:hover{background:color-mix(in srgb,var(--ds) 14%,#fff)}
+.ms-gm-ds button[aria-pressed="true"]{background:var(--ds);color:#fff}
 .ms-gm-row button:focus-visible{outline:3px solid rgba(14,140,138,.35);outline-offset:1px}
 .ms-gm-none{margin:0;padding:.7rem .3rem;font-size:.74rem;color:var(--text-muted)}
 .ms-gas-help{font-size:.68rem;line-height:1.35;color:var(--text-muted)}
@@ -3777,25 +3781,21 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                 <div class="ms-ds" hidden>
                   <button type="button" class="ms-ds-card" role="radio" data-ds="mapeire">
                     <span class="ms-ds-top"><i class="bi bi-grid-3x3" aria-hidden="true"></i><span class="t">MapEIre</span></span>
-                    <span class="s">EPA national inventory by sector and pollutant, 1&nbsp;km grid (2015, 2016, 2019).</span>
                     <span class="ms-ds-na"></span>
                     <span class="ms-ds-check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                   </button>
                   <button type="button" class="ms-ds-card" role="radio" data-ds="edgar">
                     <span class="ms-ds-top"><i class="bi bi-layers" aria-hidden="true"></i><span class="t">EDGAR</span></span>
-                    <span class="s">EC JRC bottom-up greenhouse gases and air pollutants by sector, 0.1&deg; grid.</span>
                     <span class="ms-ds-na"></span>
                     <span class="ms-ds-check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                   </button>
                   <button type="button" class="ms-ds-card" role="radio" data-ds="emep">
                     <span class="ms-ds-top"><i class="bi bi-moisture" aria-hidden="true"></i><span class="t">EMEP</span></span>
-                    <span class="s">Reported ammonia for the whole island, by sector, 0.1&deg; grid (2024).</span>
                     <span class="ms-ds-na"></span>
                     <span class="ms-ds-check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                   </button>
                   <button type="button" class="ms-ds-card" role="radio" data-ds="inverse">
                     <span class="ms-ds-top"><i class="bi bi-broadcast" aria-hidden="true"></i><span class="t">Inverse model</span></span>
-                    <span class="s">PARIS top-down CH&#8324;, N&#8322;O from atmospheric observations. CH&#8324;: newer version (November 2026).</span>
                     <span class="ms-ds-na"></span>
                     <span class="ms-ds-check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                   </button>
@@ -4181,13 +4181,14 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
 
                 <div class="ms-info" data-ds="inverse" hidden>
                   <p class="ms-info-lead"><b>Inverse model</b> layers are top-down estimates from the Horizon Europe PARIS project. Three inversion systems (ELRIS, InTEM, RHIME) combine atmospheric measurements with transport models (FLEXPART, NAME) to correct a prior emission map, giving posterior CH&#8324; and N&#8322;O fluxes.</p>
-                  <p class="ms-info-lead"><b>Newer version for methane.</b> CH&#8324; now uses the PARIS release of November 2026, which replaced the earlier release on this site. N&#8322;O still uses the earlier release.</p>
+                  <p class="ms-info-lead"><b>Newer version.</b> CH&#8324; and N&#8322;O now use the PARIS release of November 2026, which replaced the earlier release on this site.</p>
                   <div class="ms-info-more" id="msInfoMoreInverse"><div>
                     <dl class="ms-facts">
                       <dt>Dataset</dt><dd>PARIS harmonised inverse modelling results for European non-CO&#8322; GHG emissions</dd>
-                      <dt>Version</dt><dd>CH&#8324;: release of November 2026 (DOI 10.18160/GG1N-W68S), 2012&ndash;2025 with NAME and 2016&ndash;2025 with FLEXPART. N&#8322;O: previous release (DOI 10.18160/GR1Q-6SK4), 2013&ndash;2024 and 2016&ndash;2024</dd>
-                      <dt>New in the CH&#8324; version</dt><dd>The year 2025, observations from two more Irish stations (Malin Head and Carnsore Point), and an updated prior (EDGAR 2025, WetCHARTs and GFED fires)</dd>
+                      <dt>Version</dt><dd>Release of November 2026 (DOI 10.18160/GG1N-W68S), 2012&ndash;2025 with NAME and 2016&ndash;2025 with FLEXPART</dd>
+                      <dt>New in this version</dt><dd>The year 2025 and an updated prior (EDGAR 2025 and GFED fires, with WetCHARTs wetlands for CH&#8324;). For CH&#8324; also observations from two more Irish stations (Malin Head and Carnsore Point)</dd>
                       <dt>Effect on CH&#8324;</dt><dd>Higher estimates than in the earlier version. Mean of the six runs, 2016&ndash;2024: Ireland total (Republic) 707 instead of 593&nbsp;Gg per year, Northern Ireland 162 instead of 97&nbsp;Gg. The rise is largest in the months when the two new stations report, and in the FLEXPART runs</dd>
+                      <dt>Effect on N&#8322;O</dt><dd>Little change in the posterior. Mean of the six runs, 2016&ndash;2024: Ireland total (Republic) 26.7 instead of 26.0&nbsp;Gg per year, Northern Ireland 4.5 instead of 4.2&nbsp;Gg; the RHIME runs rise most. The prior is about a quarter higher, so the correction from prior to posterior is larger</dd>
                       <dt>Provider</dt><dd>Horizon Europe PARIS project, via ICOS Carbon Portal (CC&nbsp;BY&nbsp;4.0)</dd>
                       <dt>Resolution</dt><dd>0.352&deg; &times; 0.234&deg; (&asymp; 23 &times; 26&nbsp;km, &asymp; 600&nbsp;km&sup2; per cell)</dd>
                       <dt>Coverage</dt><dd>The whole island of Ireland plus a 20&nbsp;km buffer</dd>
@@ -4202,14 +4203,13 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                       <li>Cell-scale structure inside Ireland mostly reflects the prior, not the observations.</li>
                       <li>Uncertainty is not additive over cells (neighbouring cells are correlated), so the Ireland total&rsquo;s range comes from the modellers&rsquo; country totals, not from summing cell ranges.</li>
                       <li>Cell ranges are not comparable between systems: InTEM solves for large regions and RHIME&rsquo;s cell posterior ranges can exceed its prior ranges, yet all three constrain the national total (posterior/prior range about 0.1&ndash;0.7).</li>
-                      <li>Do not compare these CH&#8324; values with figures saved from the earlier version: the difference comes from the new version, not from a change in emissions.</li>
+                      <li>Do not compare these values with figures saved from the earlier version: the difference comes from the new version, not from a change in emissions.</li>
                       <li>The Ireland mask is the modellers&rsquo; country fraction (includes offshore cells), so totals reconcile with their published national figures.</li>
                       <li>The dataset creators ask to be contacted before use in publications (A. Manning, Met Office; S. Henne, Empa).</li>
                     </ul>
                   </div></div>
                   <div class="ms-info-links">
-                    <a href="https://doi.org/10.18160/GG1N-W68S" target="_blank" rel="noopener"><i class="bi bi-database"></i>CH&#8324;: DOI 10.18160/GG1N-W68S<i class="bi bi-box-arrow-up-right ext"></i></a>
-                    <a href="https://doi.org/10.18160/GR1Q-6SK4" target="_blank" rel="noopener"><i class="bi bi-database"></i>N&#8322;O: DOI 10.18160/GR1Q-6SK4<i class="bi bi-box-arrow-up-right ext"></i></a>
+                    <a href="https://doi.org/10.18160/GG1N-W68S" target="_blank" rel="noopener"><i class="bi bi-database"></i>DOI 10.18160/GG1N-W68S<i class="bi bi-box-arrow-up-right ext"></i></a>
                   </div>
                 </div>
 
@@ -5882,7 +5882,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
           <div class="ug-ideas">
             <div class="ug-idea"><b><i class="bi bi-grid-3x3"></i> MapEIre</b><span>The EPA&rsquo;s national inventory mapped on a 1&nbsp;km grid (Aarhus University). <em>Years: 2015, 2016 and 2019.</em> Layers: <b>Year &rarr; Sector &rarr; Pollutant</b>, with 33 pollutants (greenhouse gases, air pollutants, heavy metals and persistent organic pollutants) for 15 GNFR source sectors.</span></div>
             <div class="ug-idea"><b><i class="bi bi-layers"></i> EDGAR</b><span>The European Commission JRC&rsquo;s bottom-up inventory on a 0.1&deg; grid. Layers: <b>Pollutant &rarr; Sector &rarr; Year &rarr; Period</b>. <b>Greenhouse gases</b> (EDGAR 2025 GHG): CO&#8322; (fossil), CH&#8324; and N&#8322;O across eight sectors, <em>2000&ndash;2024, annual or monthly</em>. <b>Air pollutants</b> (EDGAR v8.1): NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon by detailed IPCC sector, <em>1970&ndash;2022, annual; monthly 2000&ndash;2022 for sector totals</em>.</span></div>
-            <div class="ug-idea"><b><i class="bi bi-broadcast"></i> Inverse model</b><span>Top-down CH&#8324; and N&#8322;O fluxes from the Horizon Europe PARIS project, estimated from atmospheric measurements. <em>Years: CH&#8324; 2012&ndash;2025 (NAME runs) or 2016&ndash;2025 (FLEXPART runs), from the newer PARIS release of November 2026; N&#8322;O 2013&ndash;2024 or 2016&ndash;2024, from the previous release.</em> Layers: <b>Inverse model &rarr; Transport model &rarr; Gas &rarr; Year &rarr; Estimate</b>.</span></div>
+            <div class="ug-idea"><b><i class="bi bi-broadcast"></i> Inverse model</b><span>Top-down CH&#8324; and N&#8322;O fluxes from the Horizon Europe PARIS project, estimated from atmospheric measurements. <em>Years: 2012&ndash;2025 (NAME runs) or 2016&ndash;2025 (FLEXPART runs), from the newer PARIS release of November 2026.</em> Layers: <b>Inverse model &rarr; Transport model &rarr; Gas &rarr; Year &rarr; Estimate</b>.</span></div>
             <div class="ug-idea"><b><i class="bi bi-moisture"></i> EMEP</b><span>Reported ammonia (NH&#8323;) for the whole island, Republic and Northern Ireland, on a 0.1&deg; grid. <em>Year: 2024.</em> Layer: <b>Sector</b>. A map and its download; no time series or comparison.</span></div>
           </div>
           <div class="ug-note"><i class="bi bi-info-circle"></i><span>MapEIre has three years (2015, 2016 and 2019), so its time series shows <b>three samples</b>: the points are the data, and the dashed line between 2016 and 2019 only links them (no values exist in between).</span></div>
@@ -5912,7 +5912,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <div class="ug-step-body" id="ugM1">
               <p>Open <b>Spatial Mapping</b> from the Main Menu. <b>Time series</b> opens by default: under <b>Choose an analysis</b>, at the top of the left panel, its tab shows <b>ON</b>, the panel lists the steps for the area and the plot, and the graph panel is open on the right. If it does not show ON, select it. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>:</p>
               <ol class="ug-list">
-                <li><b>Gas or air pollutant, and dataset</b>: open the list and pick what you want to follow, a greenhouse gas or an air pollutant. The list joins the datasets, in groups (greenhouse gases, fluorinated gases, air pollutants, particulate matter, heavy metals, persistent organic pollutants). Beside each gas are the datasets that have it: press one, for example <b>EDGAR</b>, to choose the <b>gas and the dataset together</b>. The line under the list then describes the dataset and gives its years for that gas.</li>
+                <li><b>Gas or air pollutant, and dataset</b>: open the list and pick what you want to follow, a greenhouse gas or an air pollutant. The list joins the datasets, in groups (greenhouse gases, fluorinated gases, air pollutants, particulate matter, heavy metals, persistent organic pollutants). Beside each gas are the datasets that have it: press one, for example <b>EDGAR</b>, to choose the <b>gas and the dataset together</b>. Point at a dataset to see its years for that gas.</li>
                                 <li><b>Boundary</b>: pick one of the areas the dataset covers: <b>All-island</b>, <b>ROI</b> (Republic of Ireland, the default) and <b>NI</b> (Northern Ireland). The map, totals, time series, comparison and downloads follow the one you pick. At present the inverse model (CH&#8324; and N&#8322;O) and EMEP (NH&#8323;) have all three; EDGAR and MapEIre have ROI.</li>
               </ol>
               <p><b>Which datasets have which gas</b> (the list shows it beside each gas):</p>
@@ -5929,7 +5929,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <div class="ug-chips" role="group" aria-label="Datasets">
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="1 km grid, 2015, 2016 and 2019. Every cell has its value: hover, restyle, compare and plot three-sample time series."><i class="bi bi-grid-3x3"></i>MapEIre</button>
                 <button type="button" class="ug-chip" aria-pressed="false" data-explain="0.1&deg; grid (about 11 &times; 7 km). Greenhouse gases: every year from 2000 to 2024 as annual totals or monthly values. Air pollutants: annual totals, 1970 to 2022, and monthly values from 2000 for the sector totals and All sectors. Values are tonnes of each gas or pollutant, not CO&#8322;-equivalent."><i class="bi bi-layers"></i>EDGAR</button>
-                <button type="button" class="ug-chip" aria-pressed="false" data-explain="About 23 &times; 26 km cells covering Ireland plus a 20 km buffer. CH&#8324; 2012&ndash;2025 (newer release, November 2026) and N&#8322;O 2013&ndash;2024, depending on the transport model. Each cell carries an uncertainty range (15.9th&ndash;84.1st percentiles)."><i class="bi bi-broadcast"></i>Inverse model</button>
+                <button type="button" class="ug-chip" aria-pressed="false" data-explain="About 23 &times; 26 km cells covering Ireland plus a 20 km buffer. Years 2012&ndash;2025 or 2016&ndash;2025, depending on the transport model (newer release, November 2026). Each cell carries an uncertainty range (15.9th&ndash;84.1st percentiles)."><i class="bi bi-broadcast"></i>Inverse model</button>
               </div>
               <div class="ug-explain" aria-live="polite">Select a dataset above.</div>
               <div class="ug-actions">
@@ -5963,7 +5963,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                 <li><b>Significant difference</b>: posterior &minus; prior, only in cells where the prior lies outside the posterior range; the other Ireland cells are grey (&ldquo;not significant&rdquo;).</li>
               </ul>
               <p>The title card gives the <b>Ireland total</b> with its range and the <b>national constraint</b> (posterior range &divide; prior range of the modellers&rsquo; Ireland totals). Its <b>Ireland total over time</b> button, or <b>Total &amp; uncertainty</b> under Estimate, opens a chart of every run&rsquo;s national total with its band, the mean and envelope of the runs, and the EPA inventory, with a table and a CSV download. Its <b>Annual</b>, <b>Monthly</b> and <b>Seasonal cycle</b> buttons switch between calendar-year totals, every month of every run, and the average of each calendar month over the years you choose (for example the CH&#8324; peak in winter).</p>
-              <p><b>Ensemble</b> (Inverse model &rarr; <em>Ensemble</em>). Combines the inversion systems as fluxie does: the <b>mean</b> of their fluxes, with the <b>envelope</b> of their ranges (lowest 15.9th, highest 84.1st percentile), over the years they all cover. Transport model <em>All</em> uses the six runs (CH&#8324; 2016&ndash;2025, N&#8322;O 2016&ndash;2024); <em>FLEXPART</em> or <em>NAME</em> uses the three systems of that model (NAME from 2012 for CH&#8324;, from 2013 for N&#8322;O). Two extra estimates show where the systems disagree:</p>
+              <p><b>Ensemble</b> (Inverse model &rarr; <em>Ensemble</em>). Combines the inversion systems as fluxie does: the <b>mean</b> of their fluxes, with the <b>envelope</b> of their ranges (lowest 15.9th, highest 84.1st percentile), over the years they all cover. Transport model <em>All</em> uses the six runs (2016&ndash;2025); <em>FLEXPART</em> or <em>NAME</em> uses the three systems of that model (NAME from 2012). Two extra estimates show where the systems disagree:</p>
               <ul class="ug-list">
                 <li><b>Model spread (1 SD of the runs)</b>: the standard deviation of the runs&rsquo; posteriors in each cell, in flux units.</li>
                 <li><b>Model spread (% of the mean)</b>: that spread as a percentage of the ensemble mean. Low values mean the systems agree; high values mean the cell&rsquo;s value depends on the system chosen.</li>
@@ -6230,7 +6230,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <ul class="ug-list">
                 <li><b>EDGAR, annual</b>: one frame per year: 2000&ndash;2024 for greenhouse gases (25 frames); for air pollutants, every year with emissions from 1970 to 2022 (up to 53 frames).</li>
                 <li><b>EDGAR, monthly</b>: the 12 months of the year chosen for the map in step 2.</li>
-                <li><b>Inverse model</b>: one frame per year of the run (for the NAME runs, CH&#8324; 2012&ndash;2025 and N&#8322;O 2013&ndash;2024).</li>
+                <li><b>Inverse model</b>: one frame per year of the run (2012&ndash;2025 for the NAME runs).</li>
                 <li><b>MapEIre</b>: its three years, 2015, 2016 and 2019.</li>
               </ul>
               <p>The details box of each GIF frame names the animated series and has an <b>Animation</b> line with the number of frames, the period, the time per frame and a reminder that the red dot marks the frame&rsquo;s time.</p>
@@ -9748,7 +9748,7 @@ const EDGAR_UI = (() => {
     } else maybeLoad();
   });
 
-  // Years depend on the run and the gas (CH4 to 2025, N2O to 2024); keep the
+  // Years depend on the run (NAME from 2012, FLEXPART from 2016); keep the
   // chosen year when the new run has it.
   function refreshYears(){
     const run = META.runs[`${modelSel.value}|${transportSel.value}|${gasSel.value}`];
@@ -10047,7 +10047,7 @@ const EDGAR_UI = (() => {
     setStatus(`Loading ${title(sel)}, ${runLabel(sel)}, ${sel.year}…`);
     const { estimate, ...query } = sel;
     if (query.area === MAP_AREA.DEF) delete query.area;
-    fetch(`/api/inverse/layer/?${new URLSearchParams(query)}&v=2027`)   // v: new data release, past the one-hour cache
+    fetch(`/api/inverse/layer/?${new URLSearchParams(query)}&v=2027b`)   // v: new data release, past the one-hour cache
      
       .then(r => r.json())
       .then(layer => {
@@ -10109,7 +10109,7 @@ const EDGAR_UI = (() => {
   function load(){
     if (st.data) return Promise.resolve(st.data);
     $("invNatMsg").textContent = "Loading the national totals…";
-    return fetch("/api/inverse/national/?v=3").then(r => r.json()).then(d => {   // v: the response holds monthly values
+    return fetch("/api/inverse/national/?v=4").then(r => r.json()).then(d => {   // v: the response holds monthly values
       if (!d.ok) throw new Error(d.detail);
       st.data = d; $("invNatMsg").textContent = ""; return d;
     });
@@ -11781,12 +11781,9 @@ if (MAP_STANDALONE) (function mapWindow(){
     const plain = s => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");       // "CH₄" is found by "ch4"
     function syncMenu(){
       const g = GAS[MAP_GAS.key];
-      if (g) btnTxt.innerHTML = `${GRID_UI.esc(`${g.formula} · ${g.name}`)}<span class="d">${DS[datasetSel.value] || ""}</span>`;
+      if (g) btnTxt.innerHTML = `${GRID_UI.esc(`${g.formula} · ${g.name}`)}<span class="d" data-ds="${datasetSel.value}">${DS[datasetSel.value] || ""}</span>`;
       else btnTxt.textContent = ready ? "Select a gas and dataset…" : "Loading…";
       document.getElementById("msArea").hidden = ready && !g;
-      // the dataset in use, in a line: what it is and its years for the gas
-      const card = cards.find(c => c.dataset.ds === datasetSel.value), ys = g?.years[datasetSel.value];
-      if (g && ys && card) help.innerHTML = `${card.querySelector(".s").innerHTML} <b>${GRID_UI.esc(g.formula)}: ${GRID_UI.esc(span(ys))}</b>`;
       list.querySelectorAll(".ms-gm-row").forEach(r => {
         const on = r.dataset.gas === MAP_GAS.key;
         r.classList.toggle("on", on);
@@ -12220,7 +12217,7 @@ if (MAP_STANDALONE) (function mapWindow(){
 
     function layerUrl(name, sel){
       const keys = name === "edgar" ? ["gas", "sector", "year", "month"] : ["model", "transport", "gas", "year", ...(MAP_AREA.suffix(sel.area) ? ["area"] : [])];
-      return `/api/${name}/layer/?${new URLSearchParams(keys.map(k => [k, sel[k]]))}${name === "inverse" ? "&v=2027" : ""}`;
+      return `/api/${name}/layer/?${new URLSearchParams(keys.map(k => [k, sel[k]]))}${name === "inverse" ? "&v=2027b" : ""}`;
     }
     function getLayer(name, sel){
       if (name === "mapeire") return MAPEIRE.getLayer({ year: sel.year, sector: sel.sector, pollutant: sel.parameter });
@@ -12757,7 +12754,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     }
     // Ireland totals of A's and B's runs, every year, with their 15.9th–84.1st percentile bands
     function nationalData(){
-      if (!st.natP) st.natP = fetch("/api/inverse/national/?v=3").then(r => r.json()).then(d => d.ok ? d : Promise.reject(new Error(d.detail)));
+      if (!st.natP) st.natP = fetch("/api/inverse/national/?v=4").then(r => r.json()).then(d => d.ok ? d : Promise.reject(new Error(d.detail)));
       return st.natP;
     }
     function nationalChart(){
@@ -12907,7 +12904,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     function figSource(R){
       const ap = R.dataset === "edgar" && typeof EDGAR_UI !== "undefined" && EDGAR_UI.isAP?.(EDGAR_UI.cat, R.selA.gas);
       return { edgar: ap ? "EDGAR v8.1 air pollutants (European Commission JRC)" : "EDGAR_2025_GHG (European Commission JRC / IEA)",
-               inverse: `PARIS inverse models via the ICOS Carbon Portal (doi:10.18160/${R.selA.gas === "CH4" ? "GG1N-W68S, release of November 2026" : "GR1Q-6SK4"})`,
+               inverse: `PARIS inverse models via the ICOS Carbon Portal (doi:10.18160/GG1N-W68S, release of November 2026)`,
                mapeire: "MapEIre national gridded emissions (EPA Ireland / Aarhus University, EPA Research Report 317)" }[R.dataset];
     }
     const RES = { edgar: "0.1° × 0.1° grid", inverse: "≈ 25 km inverse-model grid", mapeire: "1 km grid (TM65 / Irish Grid)" };
@@ -13375,7 +13372,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     // ---- data ----
     const locReady = () => st.where === "whole" || !!st.loc;
     function fetchSeries(def){
-      const q = new URLSearchParams({ ...def, where: st.where, agg: st.agg, ...(def.dataset === "inverse" ? { v: 2027 } : {}) });
+      const q = new URLSearchParams({ ...def, where: st.where, agg: st.agg, ...(def.dataset === "inverse" ? { v: "2027b" } : {}) });
       const L0 = st.loc;
       if (st.where === "pixel") { q.set("lat", L0.lat.toFixed(5)); q.set("lng", L0.lng.toFixed(5)); }
       else if (st.where === "region" && L0.type === "county") q.set("county", L0.name);
@@ -13790,9 +13787,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       const edgarAPdef = l => l.def.dataset === "edgar" && EDGAR_UI.isAP(EDGAR_UI.cat, l.def.gas);
       if (vis.some(l => l.def.dataset === "edgar" && !edgarAPdef(l))) s.push("EDGAR_2025_GHG (EC JRC / IEA)");
       if (vis.some(edgarAPdef)) s.push("EDGAR v8.1 air pollutants (EC JRC)");
-      const inv = [["CH4", "10.18160/GG1N-W68S, release of November 2026"], ["N2O", "10.18160/GR1Q-6SK4"]]
-        .filter(([g]) => vis.some(l => l.def.dataset === "inverse" && l.def.gas === g)).map(([, d]) => "doi:" + d);
-      if (inv.length) s.push(`PARIS inverse models via ICOS Carbon Portal (${inv.join("; ")})`);
+      if (vis.some(l => l.def.dataset === "inverse")) s.push("PARIS inverse models via ICOS Carbon Portal (doi:10.18160/GG1N-W68S, release of November 2026)");
       if (vis.some(l => l.def.dataset === "mapeire")) s.push("MapEIre national gridded emissions (EPA Ireland / Aarhus University, EPA Research Report 317)");
       return `Source: ${s.join("; ")} · Ireland GHG Policy Impact Explorer`;
     }
@@ -18564,24 +18559,24 @@ const DATA = [
     id: "paris-inverse", cat: "raster", type: "Gridded raster", icon: "bi-broadcast",
     title: "PARIS inverse-model (top-down) emissions",
     provider: "Horizon Europe PARIS project, via ICOS Carbon Portal",
-    summary: "Top-down CH₄ and N₂O fluxes from 12 inversion runs (3 systems × 2 transport models × 2 gases) constrained by atmospheric measurements. Methane is the newer version (November 2026), 2012–2025; nitrous oxide covers 2013–2024.",
+    summary: "Top-down CH₄ and N₂O fluxes from 12 inversion runs (3 systems × 2 transport models × 2 gases) constrained by atmospheric measurements. Newer version (November 2026), 2012–2025.",
     about: [
       "Inverse (top-down) models start from a prior emission map and adjust it so that simulated concentrations match atmospheric measurements, such as those from the ICOS and Mace Head stations. They give an independent check on bottom-up inventories.",
       "Three inversion systems — ELRIS (Empa), InTEM (UK Met Office) and RHIME (University of Bristol) — are each run with two Lagrangian transport models, FLEXPART and NAME. Posterior fluxes are shown with their uncertainty range, and the national totals can be compared with the prior and with the inventory.",
-      "Newer version for methane: CH₄ uses the PARIS release of November 2026, which replaced the earlier release on this site. It adds 2025, observations from two more Irish stations (Malin Head and Carnsore Point) and an updated prior with fires. Its estimates are higher: mean of the six runs for 2016–2024, Ireland total (Republic) 707 instead of 593 Gg per year and Northern Ireland 162 instead of 97 Gg. The rise is largest in the months when the two new stations report, and in the FLEXPART runs. N₂O still uses the earlier release."
+      "Newer version: CH₄ and N₂O use the PARIS release of November 2026, which replaced the earlier release on this site. It adds 2025 and an updated prior with fires and, for CH₄, observations from two more Irish stations (Malin Head and Carnsore Point). The CH₄ estimates are higher: mean of the six runs for 2016–2024, Ireland total (Republic) 707 instead of 593 Gg per year and Northern Ireland 162 instead of 97 Gg. The rise is largest in the months when the two new stations report, and in the FLEXPART runs. N₂O changes little: Ireland total 26.7 instead of 26.0 Gg per year and Northern Ireland 4.5 instead of 4.2 Gg, although its prior is about a quarter higher."
     ],
     period: [2012, 2025], frequency: "Annual (day-weighted mean of monthly fluxes)", spatial: "Ireland plus a 20 km buffer (modellers' country fraction, includes offshore cells)", resolution: "0.352° × 0.234° (≈ 23 × 26 km, ≈ 600 km² per cell)",
     crs: "EPSG:4326 (WGS 84)", units: "kg of gas km⁻² yr⁻¹; national totals in kt yr⁻¹",
     gases: ["CH₄", "N₂O"],
     format: "NetCDF source → NumPy .npz grids for the web map", licence: "CC BY 4.0. The creators ask to be contacted before use in publications.",
-    version: "CH₄: newer version, PARIS release of November 2026 (DOI 10.18160/GG1N-W68S). N₂O: previous release (DOI 10.18160/GR1Q-6SK4)",
-    meta: [["Runs", "ELRIS, InTEM, RHIME × FLEXPART, NAME × CH₄, N₂O = 12"], ["Years", "CH₄: NAME runs 2012–2025, FLEXPART runs 2016–2025 (RHIME · NAME has 11 months in 2017). N₂O: NAME runs 2013–2024, FLEXPART runs 2016–2024 (2016 is in the files but outside the period the source describes)"], ["Priors", "CH₄: EDGAR 2025 + WetCHARTs + GFED fires; N₂O: EDGAR v8"], ["Uncertainty", "15.9th–84.1st percentiles (1σ-equivalent range)"], ["What it represents", "Total flux (anthropogenic + natural). CH₄ includes wetland/peatland emissions and fires, so it is not directly comparable with the EPA inventory"]],
+    version: "Newer version, PARIS release of November 2026 (DOI 10.18160/GG1N-W68S)",
+    meta: [["Runs", "ELRIS, InTEM, RHIME × FLEXPART, NAME × CH₄, N₂O = 12"], ["Years", "NAME runs 2012–2025, FLEXPART runs 2016–2025 (RHIME · NAME CH₄ has 11 months in 2017)"], ["Priors", "CH₄: EDGAR 2025 + WetCHARTs + GFED fires; N₂O: EDGAR 2025 + GFED fires"], ["Uncertainty", "15.9th–84.1st percentiles (1σ-equivalent range)"], ["What it represents", "Total flux (anthropogenic + natural). CH₄ includes wetland/peatland emissions and fires, so it is not directly comparable with the EPA inventory"]],
     files: [],
     vars: [["SYSTEM", "ELRIS (Empa), InTEM (Met Office), RHIME (Univ. Bristol)"], ["TRANSPORT", "FLEXPART or NAME Lagrangian dispersion model"], ["posterior", "Optimised flux, kg km⁻² yr⁻¹"], ["prior", "A-priori flux before the inversion"], ["urr", "Uncertainty reduction ratio of the national total"]],
     notes: ["Cell-scale structure inside Ireland mostly reflects the prior, not the observations; national totals are the most robust output.", "The Ireland mask includes offshore cells, so totals reconcile with the modellers' published national figures.", "Contact the dataset creators (A. Manning, Met Office; S. Henne, Empa) before using in publications."],
     usedIn: [["mapping", "Spatial Mapping — Inverse model layers"]],
-    citation: "CH₄: Henne, S., Mantri, S., Ramsden, A., et al. (2026). Inverse modelling results for European non-CO₂ greenhouse gas emissions. ICOS ERIC – Carbon Portal. https://doi.org/10.18160/GG1N-W68S. N₂O: Ganesan, A., Manning, A., Henne, S., et al. (2026). Inverse modelling results for European non-CO₂ greenhouse gas emissions. ICOS ERIC – Carbon Portal. https://doi.org/10.18160/GR1Q-6SK4",
-    links: [["CH₄: DOI 10.18160/GG1N-W68S (November 2026)", "https://doi.org/10.18160/GG1N-W68S"], ["N₂O: DOI 10.18160/GR1Q-6SK4", "https://doi.org/10.18160/GR1Q-6SK4"], ["ICOS Carbon Portal", "https://www.icos-cp.eu/"]],
+    citation: "Henne, S., Mantri, S., Ramsden, A., et al. (2026). Inverse modelling results for European non-CO₂ greenhouse gas emissions. ICOS ERIC – Carbon Portal. https://doi.org/10.18160/GG1N-W68S",
+    links: [["DOI 10.18160/GG1N-W68S (November 2026)", "https://doi.org/10.18160/GG1N-W68S"], ["ICOS Carbon Portal", "https://www.icos-cp.eu/"]],
     keywords: "inverse model top-down paris icos atmospheric observations mace head elris empa intem met office rhime bristol flexpart name lagrangian posterior prior uncertainty methane nitrous oxide wetcharts wetlands peatland verification"
   },
   {

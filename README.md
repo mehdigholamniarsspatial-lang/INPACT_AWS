@@ -158,7 +158,7 @@ INPACT_Combined/
 │   └── tests.py
 └── scripts/
     ├── build_mapeire_grids.py     # MapEIre multiband GeoTIFFs → data/MapEIre/ (needs rasterio, local only)
-    └── build_edgar_grids.py, build_inverse_grids.py, build_inverse_ch4.py, build_overlays.py, build_counties.py
+    └── build_edgar_grids.py, build_inverse_grids.py, build_inverse_release_2026_11.py, build_overlays.py, build_counties.py
 ```
 
 ---

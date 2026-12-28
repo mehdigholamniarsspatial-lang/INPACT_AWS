@@ -24,8 +24,8 @@ Usage (from the project root, in an environment with rasterio installed):
 
     python scripts/build_inverse_grids.py
 
-Then run build_inverse_national.py and build_inverse_ch4.py: methane on the site is the newer PARIS
-release (doi:10.18160/GG1N-W68S), which build_inverse_ch4.py writes over the methane written here.
+Then run build_inverse_national.py and build_inverse_release_2026_11.py: the site uses the newer PARIS
+release (doi:10.18160/GG1N-W68S), which that script writes over the fluxes written here.
 """
 import json
 from pathlib import Path

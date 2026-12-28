@@ -1,13 +1,13 @@
 """
-Methane of the PARIS inversions, release of November 2026 (doi:10.18160/GG1N-W68S), for the map and the
-Ireland total. It replaces the methane of the previous release (doi:10.18160/GR1Q-6SK4).
+Methane and nitrous oxide of the PARIS inversions, release of November 2026 (doi:10.18160/GG1N-W68S), for the
+map and the Ireland total. It replaces the previous release (doi:10.18160/GR1Q-6SK4).
 
 Run it AFTER scripts/build_inverse_grids.py and scripts/build_inverse_national.py: those two write both gases
-from the previous release, which nitrous oxide still uses. This script then replaces, for CH4 only:
+from the previous release, with the grid and the texts. This script then replaces, for both gases:
 
-* data/InverseModel/<MODEL>_<TRANSPORT>_CH4.npz   annual prior, posterior and 15.9th / 84.1st percentiles
-* inverse_metadata.json                           runs, colour scale, prior, source and Ireland area of CH4
-* inverse_national.json                           the modellers' Ireland totals of CH4
+* data/InverseModel/<MODEL>_<TRANSPORT>_<GAS>.npz annual prior, posterior and 15.9th / 84.1st percentiles
+* inverse_metadata.json                           runs, colour scale, prior, source and Ireland area
+* inverse_national.json                           the modellers' Ireland totals
 
 The rules are those of the two scripts: day-weighted calendar-year means of the monthly values, percentiles
 averaged with the same weights, the same grid window and colour-scale rule. Dimensions are read by name,
@@ -15,8 +15,8 @@ because their order differs between the releases.
 
 Usage (an environment with netCDF4 and xarray, e.g. fluxie):
 
-    python scripts/build_inverse_ch4.py [folder of the *_flux.nc files]
-    python scripts/build_inverse_ch4.py --check [folder of the previous release]   compare only, writes nothing
+    python scripts/build_inverse_release_2026_11.py [folder of the *_flux.nc files]
+    python scripts/build_inverse_release_2026_11.py --check [folder]   compare with the data on the site, writes nothing
 """
 import json
 import re
@@ -32,19 +32,23 @@ import build_inverse_national as national  # noqa: E402
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "InverseModel"
 PARIS = Path(r"C:\MyDriveD\INPACT Project\Dataset\Inversion Model\Dataset\paris_data")
-NEW, OLD = PARIS / "PARISNID2027" / "flux", PARIS / "3 Nov 2026"
+NEW = PARIS / "PARISNID2027" / "flux"
 YEARS = range(2012, 2026)
-MOLAR_G, SEC_YEAR = 16.04, 365.25 * 86400
-NAME = re.compile(r"^(ELRIS|InTEM|RHIME)_(FLEXPART|NAME)_EUROPE_.+_PARISNID\d+_ch4_monthly_flux\.nc$")
+MOLAR_G, SEC_YEAR = {"CH4": 16.04, "N2O": 44.013}, 365.25 * 86400
+NAME = re.compile(r"^(ELRIS|InTEM|RHIME)_(FLEXPART|NAME)_EUROPE_.+_PARISNID\d+_(ch4|n2o)_monthly_flux\.nc$")
 SOURCE = {
     "release": "November 2026",
     "credit": "Horizon Europe PARIS project, release of November 2026, via ICOS Carbon Portal (CC BY 4.0)",
     "doi": "10.18160/GG1N-W68S",
     "url": "https://doi.org/10.18160/GG1N-W68S",
     "release_note": "Newer version: PARIS release of November 2026, which replaced the earlier release on this site. "
-                    "It adds 2025, two Irish stations (Malin Head and Carnsore Point) and fires in the prior.",
+                    "It adds ",
 }
-PRIOR = "EDGAR 2025 + WetCHARTs + GFED fires"
+ADDS = {"CH4": "2025, two Irish stations (Malin Head and Carnsore Point) and fires in the prior.",
+        "N2O": "2025 and fires in the prior."}
+PRIOR = {"CH4": "EDGAR 2025 + WetCHARTs + GFED fires", "N2O": "EDGAR 2025 + GFED fires"}
+REPRESENTS = {"CH4": "Total flux: anthropogenic plus natural wetland emissions and fires. Not directly comparable with "
+                     "the EPA inventory, which is anthropogenic only (Irish peatlands make this a large term)."}
 
 
 def by_name(var, order, **sel):
@@ -56,7 +60,8 @@ def by_name(var, order, **sel):
 
 def read(job):
     path, g, years = job
-    model, transport = NAME.match(path.name).groups()
+    model, transport, gas = NAME.match(path.name).groups()
+    gas = gas.upper()
     with netCDF4.Dataset(path) as d:
         lon, lat = np.asarray(d["longitude"][:]), np.asarray(d["latitude"][:])
         clon = g["west"] + (np.arange(g["cols"]) + 0.5) * g["dlon"]
@@ -81,24 +86,24 @@ def read(job):
     ok = np.isfinite(cube["posterior"]).all(1)
     yrs = [y for y in years if (ok & (of == y)).any()]
     out = {k: np.stack([np.average(v[ok & (of == y)], axis=0, weights=days[ok & (of == y)]) for y in yrs])
-           * MOLAR_G / 1000 * 1e6 * SEC_YEAR for k, v in cube.items()}
+           * MOLAR_G[gas] / 1000 * 1e6 * SEC_YEAR for k, v in cube.items()}
     national.YEARS = years
-    return f"{model}|{transport}|CH4", yrs, {k: v.astype("float32") for k, v in out.items()}, frac, national._run(path)
+    return f"{model}|{transport}|{gas}", yrs, {k: v.astype("float32") for k, v in out.items()}, frac, national._run(path)
 
 
 def main():
     args = sys.argv[1:]
     check = "--check" in args
     args = [a for a in args if a != "--check"]
-    src = Path(args[0]) if args else (OLD if check else NEW)
+    src = Path(args[0]) if args else NEW
     meta = json.loads((DATA / "inverse_metadata.json").read_text(encoding="utf-8"))
     nat = json.loads((DATA / "inverse_national.json").read_text(encoding="utf-8"))
     files = [p for p in sorted(src.glob("*.nc")) if NAME.match(p.name)]
-    assert len(files) == 6, f"expected 6 methane runs in {src}, found {len(files)}"
+    assert len(files) == 12, f"expected 12 runs in {src}, found {len(files)}"
     with ProcessPoolExecutor(3) as ex:
-        runs = list(ex.map(read, [(p, meta["grid"], range(2013, 2025) if check else YEARS) for p in files]))
+        runs = list(ex.map(read, [(p, meta["grid"], YEARS) for p in files]))
 
-    if check:                                       # rebuild the release on the site and compare
+    if check:                                       # rebuild and compare with the data on the site
         for key, yrs, a, frac, n in runs:
             with np.load(DATA / f"{key.replace('|', '_')}.npz") as z:
                 assert yrs == meta["runs"][key]["years"]
@@ -107,9 +112,10 @@ def main():
         return
 
     km2 = np.asarray(meta["cell_area_km2"])
-    flux, diff = [], []
+    flux, diff = {g: [] for g in PRIOR}, {g: [] for g in PRIOR}
     meta["country_fraction_gas"] = {}
     for key, yrs, a, frac, n in runs:
+        gas = key.split("|")[2]
         assert all(np.isfinite(v).all() for v in a.values()), key
         assert n["years"] == yrs
         np.savez_compressed(DATA / f"{key.replace('|', '_')}.npz", **a)
@@ -118,21 +124,22 @@ def main():
         width = lambda e: ((a[f"{e}_hi"] - a[f"{e}_lo"]) * frac).sum(axis=1)                        # noqa: E731,B023
         meta["runs"][key] = {"years": yrs, "total_prior": total(a["prior"]), "total_posterior": total(a["posterior"]),
                              "urr": [round(float(v), 3) for v in width("posterior") / width("prior")]}
-        meta["country_fraction_gas"][key.split("|")[0] + "|CH4"] = [round(float(v), 4) for v in frac]
-        flux += [a["prior"][:, frac > 0].ravel(), a["posterior"][:, frac > 0].ravel()]
-        diff.append(np.abs(a["posterior"] - a["prior"])[:, frac > 0].ravel())
+        meta["country_fraction_gas"][key.split("|")[0] + "|" + gas] = [round(float(v), 4) for v in frac]
+        flux[gas] += [a["prior"][:, frac > 0].ravel(), a["posterior"][:, frac > 0].ravel()]
+        diff[gas].append(np.abs(a["posterior"] - a["prior"])[:, frac > 0].ravel())
         print(f"{key:20s} {yrs[0]}-{yrs[-1]}  2024: map {meta['runs'][key]['total_posterior'][yrs.index(2024)]:.1f}, "
               f"modellers {n['posterior'][yrs.index(2024)]:.1f} Gg", {y: m for y, m in zip(yrs, n["months"]) if m < 12} or "")
-    f = np.concatenate(flux)
-    f = f[f > 0]
-    top = float(np.percentile(f, 99.5))
-    meta["scales"]["CH4"] = {"flux": {"lo": max(float(np.percentile(f, 1)), top / 1e3), "hi": top},
-                             "difference": {"limit": float(np.percentile(np.concatenate(diff), 99))}}
-    meta["gases"]["CH4"].update(
-        prior=PRIOR, source={**meta["source"], **SOURCE},
-        represents="Total flux: anthropogenic plus natural wetland emissions and fires. Not directly comparable with "
-                   "the EPA inventory, which is anthropogenic only (Irish peatlands make this a large term).")
-    meta["_about"] = "Written by scripts/build_inverse_grids.py, then scripts/build_inverse_ch4.py for methane. Do not edit by hand."
+    for gas in PRIOR:
+        f = np.concatenate(flux[gas])
+        f = f[f > 0]
+        top = float(np.percentile(f, 99.5))
+        meta["scales"][gas] = {"flux": {"lo": max(float(np.percentile(f, 1)), top / 1e3), "hi": top},
+                               "difference": {"limit": float(np.percentile(np.concatenate(diff[gas]), 99))}}
+        meta["gases"][gas].update(prior=PRIOR[gas], source={**meta["source"], **SOURCE,
+                                                            "release_note": SOURCE["release_note"] + ADDS[gas]})
+        if gas in REPRESENTS:
+            meta["gases"][gas]["represents"] = REPRESENTS[gas]
+    meta["_about"] = "Written by scripts/build_inverse_grids.py, then scripts/build_inverse_release_2026_11.py. Do not edit by hand."
     with open(DATA / "inverse_metadata.json", "w", encoding="utf-8", newline="\n") as fh:
         json.dump(meta, fh, ensure_ascii=False, indent=1)
     with open(DATA / "inverse_national.json", "w", encoding="utf-8", newline="\n") as fh:
