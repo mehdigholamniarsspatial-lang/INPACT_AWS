@@ -1,8 +1,8 @@
 """
 Boundary of the raster maps: Republic of Ireland (default), Northern Ireland or All Ireland.
 
-``AVAILABLE`` says which areas each raster dataset covers; the page greys out the others and shows
-the reason. The outlines and each inverse-model cell's part in an area come from
+``AVAILABLE`` says which areas each raster dataset covers; the page offers only those, and gives
+the reason when a chosen area is lost. The outlines and each inverse-model cell's part in an area come from
 data/boundaries/map_areas.json (scripts/build_map_areas.py). The Republic has no weights here: the
 inverse model then keeps the modellers' own Ireland attribution area and national totals.
 """

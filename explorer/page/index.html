@@ -2221,13 +2221,19 @@ html.map-standalone .ms-modes{display:block}
 .ms-ds-card.is-na:hover{border-color:var(--grey-border);background:#F4F6F8}
 .ms-ds-card.is-na .t,.ms-ds-card.is-na .s,.ms-ds-card.is-na .ms-ds-top i{opacity:.5}
 .ms-ds-card.is-na .ms-ds-na{display:flex;align-items:center;gap:.3rem;margin-top:.25rem;font-size:.66rem;font-weight:700;color:#8A5A00}
-/* Step 1b: boundary of the raster maps; areas the dataset does not cover are greyed out */
-.ms-area-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem;padding:2px}
-.ms-area-btn{border:2px solid var(--grey-border);border-radius:9px;background:#fff;color:var(--navy);font-family:inherit;font-size:.72rem;font-weight:700;line-height:1.2;padding:.4rem .25rem;cursor:pointer;transition:border-color .15s,background .15s}
+/* Step 1b: boundaries of the selected dataset, small map icons right under its card (only those it has) */
+.ms-area{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .3rem;margin:-.15rem 0 .1rem;padding:0 .1rem 0 .6rem}
+.ms-ds-card.is-wait + .ms-area{display:none}
+.ms-area-lbl{font-size:.62rem;font-weight:700;color:var(--text-muted);margin-right:.1rem}
+.ms-area-btn{display:inline-flex;align-items:center;gap:.25rem;min-height:24px;border:1px solid var(--grey-border);border-radius:999px;background:#fff;color:var(--navy);font-family:inherit;font-size:.66rem;font-weight:700;line-height:1;padding:.15rem .5rem .15rem .35rem;cursor:pointer;transition:border-color .15s,background .15s}
+.ms-area-btn[hidden]{display:none}
+.ms-area-btn svg{width:13px;height:16px;flex:none;overflow:visible}
+.ms-area-btn path{fill:#fff;stroke:#8A97A4;stroke-width:3;stroke-linejoin:round}
+.ms-area-btn path.on{fill:var(--teal);stroke:var(--teal)}
 .ms-area-btn:hover{border-color:#9FCFCE;background:#FBFEFE}
 .ms-area-btn:focus-visible{outline:3px solid rgba(14,140,138,.35);outline-offset:1px}
 .ms-area-btn[aria-checked="true"]{border-color:var(--teal);background:#D6EEEE}
-.ms-area-btn.is-na,.ms-area-btn.is-na:hover{border-color:var(--grey-border);border-style:dashed;background:#F4F6F8;color:#6B7783;cursor:not-allowed}
+.ms-area .ms-gas-help{flex-basis:100%;font-size:.64rem}
 #msAreaHelp.warn{color:#8A5A00;font-weight:700}
 html.ms-aq .leaflet-mapArea-pane{display:none}
 /* step 2: the dataset's own gas field is set from step 1 (hidden) */
@@ -3709,7 +3715,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <h3 class="ms-step-h">
                 <button type="button" class="ms-step-btn" id="msStep1Btn" aria-expanded="true" aria-controls="msStep1Body">
                   <span class="ms-badge"><span class="n">1</span><i class="bi bi-check-lg"></i></span>
-                  <span class="ms-step-txt"><span class="ms-step-title">Choose the gas, boundary and dataset</span><span class="ms-step-sum" id="msSum1"></span></span>
+                  <span class="ms-step-txt"><span class="ms-step-title">Choose the gas and dataset</span><span class="ms-step-sum" id="msSum1"></span></span>
                   <i class="bi bi-chevron-down ms-chev" aria-hidden="true"></i>
                 </button>
               </h3>
@@ -3721,17 +3727,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                   <select class="form-select form-select-sm" id="msGas" aria-describedby="msGasHelp" disabled><option value="">Loading…</option></select>
                   <span class="ms-gas-help" id="msGasHelp"></span>
                 </div>
-                <!-- Boundary of the raster maps: drives the select #mapArea (script "MAP_AREA"); areas from /api/map/areas/ -->
-                <div class="ms-gas ms-area">
-                  <p class="ms-gas-lbl" id="msAreaLbl"><span class="ms-gas-n">b</span>Boundary</p>
-                  <div class="ms-area-seg" role="radiogroup" aria-labelledby="msAreaLbl" aria-describedby="msAreaHelp">
-                    <button type="button" class="ms-area-btn" role="radio" data-area="island" aria-checked="false">All Ireland</button>
-                    <button type="button" class="ms-area-btn" role="radio" data-area="roi" aria-checked="true">Republic of Ireland</button>
-                    <button type="button" class="ms-area-btn" role="radio" data-area="ni" aria-checked="false">Northern Ireland</button>
-                  </div>
-                  <span class="ms-gas-help" id="msAreaHelp" role="status"></span>
-                </div>
-                <p class="ms-gas-lbl ms-ds-lbl" id="msDsLbl"><span class="ms-gas-n">c</span>Dataset</p>
+                <p class="ms-gas-lbl ms-ds-lbl" id="msDsLbl"><span class="ms-gas-n">b</span>Dataset</p>
                 <div class="ms-ds" role="radiogroup" aria-labelledby="msDsLbl">
                   <button type="button" class="ms-ds-card" role="radio" data-ds="mapeire">
                     <span class="ms-ds-top"><i class="bi bi-grid-3x3" aria-hidden="true"></i><span class="t">MapEIre</span></span>
@@ -3751,6 +3747,15 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                     <span class="ms-ds-na"></span>
                     <span class="ms-ds-check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                   </button>
+                  <!-- Boundaries of the selected dataset: drives the select #mapArea; the script "MAP_AREA" puts it under
+                       the selected card and shows only the areas the dataset has (/api/map/areas/) -->
+                  <div class="ms-area" id="msArea" role="radiogroup" aria-label="Boundary of the map" aria-describedby="msAreaHelp">
+                    <span class="ms-area-lbl" aria-hidden="true">Boundary</span>
+                    <button type="button" class="ms-area-btn" role="radio" data-area="island" aria-checked="false" aria-label="All-island: Republic of Ireland and Northern Ireland" title="All-island: Republic of Ireland and Northern Ireland" hidden>All-island</button>
+                    <button type="button" class="ms-area-btn" role="radio" data-area="roi" aria-checked="true" aria-label="ROI: Republic of Ireland" title="Republic of Ireland">ROI</button>
+                    <button type="button" class="ms-area-btn" role="radio" data-area="ni" aria-checked="false" aria-label="NI: Northern Ireland" title="Northern Ireland" hidden>NI</button>
+                    <span class="ms-gas-help" id="msAreaHelp" role="status"></span>
+                  </div>
                 </div>
               </div></div>
             </section>
@@ -3927,9 +3932,9 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <div class="raster-field raster-area">
               <label for="mapArea">Boundary</label>
               <select class="form-select form-select-sm" id="mapArea" aria-label="Select the area of the raster map">
-                <option value="island" disabled>All Ireland</option>
+                <option value="island" disabled hidden>All Ireland</option>
                 <option value="roi" selected>Republic of Ireland</option>
-                <option value="ni" disabled>Northern Ireland</option>
+                <option value="ni" disabled hidden>Northern Ireland</option>
               </select>
             </div>
             <div class="raster-group" id="mapeireFields" data-dataset="mapeire">
@@ -4352,7 +4357,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                   <div class="ts-empty" id="tsEmpty">
                     <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
                     <b>No layers in the plot yet</b>
-                    <ol><li>Choose the gas, boundary and dataset (left panel).</li>
+                    <ol><li>Choose the gas and dataset (left panel).</li>
                         <li>Select the layer (left panel).</li>
                         <li>Choose the area: pixel, region or whole image (left panel or above).</li>
                         <li>Click <b>Add to plot</b> on the left.</li></ol>
@@ -5817,11 +5822,11 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugM1">
-              <p>Open <b>Spatial Mapping</b> from the Main Menu. <b>Time series</b> opens by default: under <b>Choose an analysis</b>, at the top of the left panel, its tab shows <b>ON</b>, the panel lists the steps for the area and the plot, and the graph panel is open on the right. If it does not show ON, select it. Then, in <b>Step 1 &middot; Choose the gas, boundary and dataset</b>:</p>
+              <p>Open <b>Spatial Mapping</b> from the Main Menu. <b>Time series</b> opens by default: under <b>Choose an analysis</b>, at the top of the left panel, its tab shows <b>ON</b>, the panel lists the steps for the area and the plot, and the graph panel is open on the right. If it does not show ON, select it. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>:</p>
               <ol class="ug-list">
                 <li><b>Emission gas or air pollutant</b>: pick what you want to follow, a greenhouse gas or an air pollutant. The list joins the three datasets, in groups (greenhouse gases, fluorinated gases, air pollutants, particulate matter, heavy metals, persistent organic pollutants).</li>
-                <li><b>Boundary</b>: All Ireland, the Republic of Ireland (the default) or Northern Ireland. The map, totals, time series, comparison and downloads follow it. Areas the dataset does not cover are greyed out: at present only the inverse model (CH&#8324; and N&#8322;O) covers Northern Ireland.</li>
                 <li><b>Dataset</b>: pick one of the cards. Each card shows the years it has for the chosen gas; a dataset without it is greyed out and cannot be selected.</li>
+                <li><b>Boundary</b>: the small map icons under the selected dataset are the areas it covers: <b>All-island</b>, <b>ROI</b> (Republic of Ireland, the default) and <b>NI</b> (Northern Ireland). The map, totals, time series, comparison and downloads follow the one you pick. At present only the inverse model (CH&#8324; and N&#8322;O) has all three; EDGAR and MapEIre have ROI.</li>
               </ol>
               <p><b>Which datasets have which gas</b> (the cards show it as soon as you pick a gas):</p>
               <ul class="ug-list">
@@ -6220,7 +6225,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugC1">
-              <p>Open <b>Spatial Mapping</b> and, under <b>Choose an analysis</b> at the top of the left panel, select <b>Compare</b>. The <b>Comparison results</b> panel opens on the right of the map. Then, in <b>Step 1 &middot; Choose the gas, boundary and dataset</b>:</p>
+              <p>Open <b>Spatial Mapping</b> and, under <b>Choose an analysis</b> at the top of the left panel, select <b>Compare</b>. The <b>Comparison results</b> panel opens on the right of the map. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>:</p>
               <ol class="ug-list">
                 <li><b>Emission gas or air pollutant</b>: the gas of both layers, A and B.</li>
                 <li><b>Dataset</b>: the source of both layers. Each card shows the years it has for the gas; a dataset without it is greyed out.</li>
@@ -8920,12 +8925,12 @@ const MAP_GAS = (() => {
 })();
 
 /* ------------- 4a''. Boundary of the raster maps: Republic (default), Northern Ireland, All Ireland -------------
- * The select #mapArea holds the value (raster bar of the dashboard); the buttons of step 1b drive it in the
- * map window. /api/map/areas/ gives the outlines and the areas each dataset covers: the others are greyed
- * out, and a dataset without the chosen area goes back to the Republic. */
+ * The select #mapArea holds the value (raster bar of the dashboard); in the map window the small buttons under
+ * the selected dataset card drive it. /api/map/areas/ gives the outlines and the areas each dataset covers:
+ * only those are offered, and a dataset without the chosen area goes back to the Republic. */
 const MAP_AREA = (() => {
   const sel = document.getElementById("mapArea"), dsSel = document.getElementById("mapDataset");
-  const btns = [...document.querySelectorAll(".ms-area-btn")], help = document.getElementById("msAreaHelp");
+  const btns = [...document.querySelectorAll(".ms-area-btn")], help = document.getElementById("msAreaHelp"), box = document.getElementById("msArea");
   const NAMES = { island: "All Ireland", roi: "Republic of Ireland", ni: "Northern Ireland" };
   const DEF = "roi";
   const linked = new URLSearchParams(location.search).get("area") || "";   // a shared link; read now, the address is rewritten as the map moves
@@ -8933,17 +8938,27 @@ const MAP_AREA = (() => {
   map.createPane("mapAreaPane").style.zIndex = 425;               // above the cells, under the markers
   const can = (a, ds = dsSel.value) => a === DEF || !!cat?.datasets?.[ds]?.areas.includes(a);
   function say(text, warn){ help.textContent = text || ""; help.classList.toggle("warn", !!warn); }
+  // Small map icons: the outlines of the two parts, the chosen ones filled
+  function icons(){
+    const path = k => {
+      const ring = cat.shapes[k].reduce((a, b) => (b.length > a.length ? b : a)), n = Math.max(1, Math.round(ring.length / 60));
+      return "M" + ring.filter((_, i) => i % n === 0).map(([x, y]) => `${((x + 10.7) * 15.2).toFixed(1)} ${((55.5 - y) * 25.5).toFixed(1)}`).join("L") + "Z";
+    };
+    const d = { roi: path("roi"), ni: path("ni") };
+    btns.forEach(b => b.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 82 106" aria-hidden="true">${["roi", "ni"].map(k =>
+      `<path d="${d[k]}"${b.dataset.area === k || b.dataset.area === "island" ? ' class="on"' : ""}/>`).join("")}</svg>`));
+  }
   const reason = () => cat?.datasets?.[dsSel.value]?.reason || "";
   function sync(){
-    [...sel.options].forEach(o => { o.disabled = !can(o.value); o.title = o.disabled ? reason() : ""; });
+    [...sel.options].forEach(o => { o.disabled = o.hidden = !can(o.value); });
     btns.forEach(b => {
       const a = b.dataset.area, on = a === sel.value, ok = can(a);
       b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1;
-      b.classList.toggle("is-na", !ok); b.setAttribute("aria-disabled", String(!ok));
-      b.title = ok ? "" : reason();
+      b.hidden = !ok;
     });
     sel.title = reason();
-    say(reason());
+    document.querySelector(`.ms-ds-card[data-ds="${dsSel.value}"]`)?.after(box);   // under the selected dataset
+    say("");
     if (line) { line.remove(); line = null; }
     if (sel.value !== DEF && cat)                                 // the outline; the border as well for All Ireland
       line = L.layerGroup((sel.value === "island" ? ["island", "ni"] : ["ni"]).map(k => L.polygon(
@@ -8963,10 +8978,10 @@ const MAP_AREA = (() => {
     if (can(sel.value)) return sync();
     const was = NAMES[sel.value];
     sel.value = DEF; sel.dispatchEvent(new Event("change", { bubbles: true }));
-    say(`${reason()}. The boundary was set back from ${was} to the Republic.`, true);
+    say(`${reason()}. Boundary changed from ${was} to ROI.`, true);
   });
   btns.forEach((b, i) => {
-    b.addEventListener("click", () => can(b.dataset.area) ? set(b.dataset.area) : say(reason(), true));
+    b.addEventListener("click", () => set(b.dataset.area));
     b.addEventListener("keydown", e => {
       const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (!d) return;
@@ -8980,7 +8995,7 @@ const MAP_AREA = (() => {
   sync();
   fetch("/api/map/areas/").then(r => r.json()).then(d => {
     if (!d.ok) return;
-    cat = d; sync();
+    cat = d; icons(); sync();
     set(linked);
   }).catch(() => say("The other boundaries could not be loaded.", true));
   return {
@@ -11416,7 +11431,7 @@ if (MAP_STANDALONE) (function mapWindow(){
   cards.forEach((c, i) => {
     c.addEventListener("click", () => {
       if (!gasUI.canPick(c.dataset.ds)) return;          // a gas first, and a dataset that has it
-      pickDataset(c.dataset.ds); setOpen(steps[1], false); setOpen(steps[2], true);
+      pickDataset(c.dataset.ds);                         // step 1 stays open: its boundaries appear under the card
     });
     c.addEventListener("keydown", e => {
       const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
@@ -11428,6 +11443,10 @@ if (MAP_STANDALONE) (function mapWindow(){
       }
     });
   });
+  // A boundary picked before any layer is on the map: on to step 2 (afterwards the areas can be tried in turn)
+  document.querySelectorAll(".ms-area-btn").forEach(b => b.addEventListener("click", () => {
+    if (!mapEl.querySelector(".raster-title")) { setOpen(steps[1], false); setOpen(steps[2], true); }
+  }));
   syncCards();
 
   // ---- Step 1a: the gas (greenhouse gas or air pollutant), then 1b: a dataset that has it ----
@@ -13515,7 +13534,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         }
         for (let i = 0; i < 40 && !(mapCard() && sameAsMap(l)); i++) await sleep(150);
         // open "Map style" and point to it
-        setOpen(steps[2], false); setOpen(steps[3], true);
+        setOpen(steps[1], false); setOpen(steps[2], false); setOpen(steps[3], true);
         steps[3].scrollIntoView({ behavior: "smooth", block: "nearest" });
         steps[3].classList.remove("ms-flash"); void steps[3].offsetWidth; steps[3].classList.add("ms-flash");
         srcSel.value = String(l.id);
