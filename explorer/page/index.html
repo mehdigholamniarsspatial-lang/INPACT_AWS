@@ -2202,13 +2202,37 @@ html.map-standalone .ms-modes{display:block}
 .ms-ds-card[aria-checked="true"]{border-color:var(--teal);background:#D6EEEE;box-shadow:0 3px 10px rgba(14,140,138,.18)}
 .ms-ds-card[aria-checked="true"] .ms-ds-top i{color:var(--teal)}
 .ms-ds-card[aria-checked="true"] .ms-ds-check{display:flex}
-/* Step 1: the gas first (a), then a dataset that has it (b); datasets without the gas are greyed out */
+/* Step 1: the gas with its dataset (a), then the boundary (b) */
 .ms-gas{display:grid;gap:.3rem;margin:0 0 .7rem}
 .ms-gas-lbl{display:flex;align-items:center;gap:.4rem;margin:0;font-size:.64rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--navy)}
 .ms-ds-lbl{margin:0 0 .35rem}
 .ms-gas-n{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;
   background:var(--teal-light);color:var(--teal);font-size:.62rem;font-weight:800;letter-spacing:0;text-transform:none}
-.ms-gas select{font-weight:700;color:var(--navy)}
+.ms-gas-box{position:relative}
+.ms-gas-sel{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+.ms-gas-btn{font-family:inherit;font-weight:700;color:var(--navy);text-align:left;cursor:pointer}
+.ms-gas-btn span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms-gas-btn .d{font-size:.72rem;color:var(--teal)}
+.ms-gas-btn:focus-visible{outline:3px solid rgba(14,140,138,.35);outline-offset:1px}
+/* Gas menu: one row per gas, with a button for every dataset that has it (native popover, placed by the script) */
+.ms-gas-menu{position:fixed;inset:auto;margin:0;padding:0;border:1px solid var(--grey-border);border-radius:10px;background:#fff;color:var(--text-main);box-shadow:0 12px 34px rgba(22,50,79,.26);overflow:hidden}
+.ms-gas-menu:popover-open{display:flex;flex-direction:column}
+.ms-gm-top{padding:.5rem .6rem .35rem;border-bottom:1px solid var(--grey-border)}
+.ms-gm-hint{margin:.3rem 0 0;font-size:.68rem;line-height:1.35;color:var(--text-muted)}
+.ms-gm-list{overflow-y:auto;overscroll-behavior:contain;padding:0 .35rem .35rem;min-height:0}
+.ms-gm-g{position:sticky;top:0;z-index:1;margin:0;padding:.45rem .3rem .2rem;background:#fff;font-size:.62rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
+.ms-gm-row{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .4rem;padding:.12rem .3rem;border-radius:7px}
+.ms-gm-row:hover{background:#F1F8F8}
+.ms-gm-row.on{background:#E3F3F3}
+.ms-gm-row button{font-family:inherit;cursor:pointer}
+.ms-gm-gas{flex:1 1 9rem;min-width:0;min-height:26px;border:0;background:none;padding:.1rem 0;text-align:left;font-size:.76rem;line-height:1.25;color:var(--text-main)}
+.ms-gm-gas b{color:var(--navy)}
+.ms-gm-ds{display:flex;flex-wrap:wrap;gap:.2rem}
+.ms-gm-ds button{min-height:24px;border:1px solid var(--grey-border);border-radius:999px;background:#fff;padding:.1rem .5rem;font-size:.66rem;font-weight:700;color:var(--navy);line-height:1.1;white-space:nowrap}
+.ms-gm-ds button:hover{border-color:var(--teal);background:#F1F8F8}
+.ms-gm-ds button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff}
+.ms-gm-row button:focus-visible{outline:3px solid rgba(14,140,138,.35);outline-offset:1px}
+.ms-gm-none{margin:0;padding:.7rem .3rem;font-size:.74rem;color:var(--text-muted)}
 .ms-gas-help{font-size:.68rem;line-height:1.35;color:var(--text-muted)}
 .ms-gas-help:empty{display:none}
 .ms-ds-na{display:none}
@@ -2221,11 +2245,11 @@ html.map-standalone .ms-modes{display:block}
 .ms-ds-card.is-na:hover{border-color:var(--grey-border);background:#F4F6F8}
 .ms-ds-card.is-na .t,.ms-ds-card.is-na .s,.ms-ds-card.is-na .ms-ds-top i{opacity:.5}
 .ms-ds-card.is-na .ms-ds-na{display:flex;align-items:center;gap:.3rem;margin-top:.25rem;font-size:.66rem;font-weight:700;color:#8A5A00}
-/* Step 1b: boundaries of the selected dataset, small map icons right under its card (only those it has) */
-.ms-area{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .3rem;margin:-.15rem 0 .1rem;padding:0 .1rem 0 .6rem}
-.ms-ds-card.is-wait + .ms-area{display:none}
-.ms-area-lbl{font-size:.62rem;font-weight:700;color:var(--text-muted);margin-right:.1rem}
-.ms-area-btn{display:inline-flex;align-items:center;gap:.25rem;min-height:24px;border:1px solid var(--grey-border);border-radius:999px;background:#fff;color:var(--navy);font-family:inherit;font-size:.66rem;font-weight:700;line-height:1;padding:.15rem .5rem .15rem .35rem;cursor:pointer;transition:border-color .15s,background .15s}
+/* Step 1b: boundary, one choice among the areas the dataset has */
+.ms-area{display:grid;gap:.3rem;padding:0 0 2px}
+.ms-area[hidden]{display:none}
+.ms-area-opts{display:flex;flex-wrap:wrap;gap:.35rem}
+.ms-area-btn{display:inline-flex;align-items:center;gap:.3rem;min-height:32px;border:1px solid var(--grey-border);border-radius:999px;background:#fff;color:var(--navy);font-family:inherit;font-size:.66rem;font-weight:700;line-height:1;padding:.15rem .5rem .15rem .35rem;cursor:pointer;transition:border-color .15s,background .15s}
 .ms-area-btn[hidden]{display:none}
 .ms-area-btn svg{width:13px;height:16px;flex:none;overflow:visible}
 .ms-area-btn path{fill:#fff;stroke:#8A97A4;stroke-width:3;stroke-linejoin:round}
@@ -2233,7 +2257,6 @@ html.map-standalone .ms-modes{display:block}
 .ms-area-btn:hover{border-color:#9FCFCE;background:#FBFEFE}
 .ms-area-btn:focus-visible{outline:3px solid rgba(14,140,138,.35);outline-offset:1px}
 .ms-area-btn[aria-checked="true"]{border-color:var(--teal);background:#D6EEEE}
-.ms-area .ms-gas-help{flex-basis:100%;font-size:.64rem}
 #msAreaHelp.warn{color:#8A5A00;font-weight:700}
 html.ms-aq .leaflet-mapArea-pane{display:none}
 /* step 2: the dataset's own gas field is set from step 1 (hidden) */
@@ -3720,15 +3743,38 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                 </button>
               </h3>
               <div class="ms-step-body" id="msStep1Body" role="region" aria-labelledby="msStep1Btn"><div class="ms-step-inner">
-                <!-- First the gas (greenhouse gas or air pollutant, from the three catalogues: script "msGas"),
-                     then one of the datasets that has it; the dataset's own gas field in step 2 is hidden. -->
+                <!-- The gas (greenhouse gas or air pollutant) and its dataset in one menu (script "msGas"),
+                     then the boundary; the dataset's own gas field in step 2 is hidden. -->
                 <div class="ms-gas">
-                  <label class="ms-gas-lbl" for="msGas"><span class="ms-gas-n">a</span>Emission gas or air pollutant</label>
-                  <select class="form-select form-select-sm" id="msGas" aria-describedby="msGasHelp" disabled><option value="">Loading…</option></select>
+                  <span class="ms-gas-lbl" id="msGasLbl"><span class="ms-gas-n">a</span>Gas or air pollutant, and dataset</span>
+                  <!-- The menu lists every gas with the datasets that have it: a dataset button sets both, the gas name only
+                       the gas. The select holds the value (script "msGas", guided tours). -->
+                  <div class="ms-gas-box">
+                  <button type="button" class="form-select form-select-sm ms-gas-btn" id="msGasBtn" popovertarget="msGasMenu"
+                    aria-haspopup="dialog" aria-labelledby="msGasLbl msGasBtnTxt" aria-describedby="msGasHelp" disabled><span id="msGasBtnTxt">Loading…</span></button>
+                  <select class="ms-gas-sel" id="msGas" tabindex="-1" aria-hidden="true" disabled><option value="">Loading…</option></select>
+                  </div>
+                  <div class="ms-gas-menu" id="msGasMenu" popover role="dialog" aria-label="Choose a gas and its dataset">
+                    <div class="ms-gm-top">
+                      <input type="search" class="form-control form-control-sm" id="msGasFind" placeholder="Find a gas or pollutant" aria-label="Find a gas or pollutant" autocomplete="off">
+                      <p class="ms-gm-hint">Pick a dataset beside the gas you want.</p>
+                    </div>
+                    <div class="ms-gm-list" id="msGasList"></div>
+                  </div>
                   <span class="ms-gas-help" id="msGasHelp"></span>
                 </div>
-                <p class="ms-gas-lbl ms-ds-lbl" id="msDsLbl"><span class="ms-gas-n">b</span>Dataset</p>
-                <div class="ms-ds" role="radiogroup" aria-labelledby="msDsLbl">
+                <div class="ms-area" id="msArea">
+                  <span class="ms-gas-lbl" id="msAreaLbl"><span class="ms-gas-n">b</span>Boundary</span>
+                  <!-- One choice: drives the select #mapArea; the script "MAP_AREA" shows only the areas the dataset has (/api/map/areas/) -->
+                  <div class="ms-area-opts" role="radiogroup" aria-labelledby="msAreaLbl" aria-describedby="msAreaHelp">
+                    <button type="button" class="ms-area-btn" role="radio" data-area="island" aria-checked="false" aria-label="All-island: Republic of Ireland and Northern Ireland" title="All-island: Republic of Ireland and Northern Ireland" hidden>All-island</button>
+                    <button type="button" class="ms-area-btn" role="radio" data-area="roi" aria-checked="true" aria-label="ROI: Republic of Ireland" title="Republic of Ireland">ROI</button>
+                    <button type="button" class="ms-area-btn" role="radio" data-area="ni" aria-checked="false" aria-label="NI: Northern Ireland" title="Northern Ireland" hidden>NI</button>
+                  </div>
+                  <span class="ms-gas-help" id="msAreaHelp" role="status"></span>
+                </div>
+                <!-- One control per dataset, not shown: the gas menu, the time series' and comparison's links and the scripts press them -->
+                <div class="ms-ds" hidden>
                   <button type="button" class="ms-ds-card" role="radio" data-ds="mapeire">
                     <span class="ms-ds-top"><i class="bi bi-grid-3x3" aria-hidden="true"></i><span class="t">MapEIre</span></span>
                     <span class="s">EPA national inventory by sector and pollutant, 1&nbsp;km grid (2015, 2016, 2019).</span>
@@ -3753,15 +3799,6 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                     <span class="ms-ds-na"></span>
                     <span class="ms-ds-check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                   </button>
-                  <!-- Boundaries of the selected dataset: drives the select #mapArea; the script "MAP_AREA" puts it under
-                       the selected card and shows only the areas the dataset has (/api/map/areas/) -->
-                  <div class="ms-area" id="msArea" role="radiogroup" aria-label="Boundary of the map" aria-describedby="msAreaHelp">
-                    <span class="ms-area-lbl" aria-hidden="true">Boundary</span>
-                    <button type="button" class="ms-area-btn" role="radio" data-area="island" aria-checked="false" aria-label="All-island: Republic of Ireland and Northern Ireland" title="All-island: Republic of Ireland and Northern Ireland" hidden>All-island</button>
-                    <button type="button" class="ms-area-btn" role="radio" data-area="roi" aria-checked="true" aria-label="ROI: Republic of Ireland" title="Republic of Ireland">ROI</button>
-                    <button type="button" class="ms-area-btn" role="radio" data-area="ni" aria-checked="false" aria-label="NI: Northern Ireland" title="Northern Ireland" hidden>NI</button>
-                    <span class="ms-gas-help" id="msAreaHelp" role="status"></span>
-                  </div>
                 </div>
               </div></div>
             </section>
@@ -5875,11 +5912,10 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <div class="ug-step-body" id="ugM1">
               <p>Open <b>Spatial Mapping</b> from the Main Menu. <b>Time series</b> opens by default: under <b>Choose an analysis</b>, at the top of the left panel, its tab shows <b>ON</b>, the panel lists the steps for the area and the plot, and the graph panel is open on the right. If it does not show ON, select it. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>:</p>
               <ol class="ug-list">
-                <li><b>Emission gas or air pollutant</b>: pick what you want to follow, a greenhouse gas or an air pollutant. The list joins the datasets, in groups (greenhouse gases, fluorinated gases, air pollutants, particulate matter, heavy metals, persistent organic pollutants).</li>
-                <li><b>Dataset</b>: pick one of the cards. Each card shows the years it has for the chosen gas; a dataset without it is greyed out and cannot be selected.</li>
-                <li><b>Boundary</b>: the small map icons under the selected dataset are the areas it covers: <b>All-island</b>, <b>ROI</b> (Republic of Ireland, the default) and <b>NI</b> (Northern Ireland). The map, totals, time series, comparison and downloads follow the one you pick. At present the inverse model (CH&#8324; and N&#8322;O) and EMEP (NH&#8323;) have all three; EDGAR and MapEIre have ROI.</li>
+                <li><b>Gas or air pollutant, and dataset</b>: open the list and pick what you want to follow, a greenhouse gas or an air pollutant. The list joins the datasets, in groups (greenhouse gases, fluorinated gases, air pollutants, particulate matter, heavy metals, persistent organic pollutants). Beside each gas are the datasets that have it: press one, for example <b>EDGAR</b>, to choose the <b>gas and the dataset together</b>. The line under the list then describes the dataset and gives its years for that gas.</li>
+                                <li><b>Boundary</b>: pick one of the areas the dataset covers: <b>All-island</b>, <b>ROI</b> (Republic of Ireland, the default) and <b>NI</b> (Northern Ireland). The map, totals, time series, comparison and downloads follow the one you pick. At present the inverse model (CH&#8324; and N&#8322;O) and EMEP (NH&#8323;) have all three; EDGAR and MapEIre have ROI.</li>
               </ol>
-              <p><b>Which datasets have which gas</b> (the cards show it as soon as you pick a gas):</p>
+              <p><b>Which datasets have which gas</b> (the list shows it beside each gas):</p>
               <ul class="ug-list">
                 <li><b>CH&#8324;</b> and <b>N&#8322;O</b>: MapEIre, EDGAR and the inverse model.</li>
                 <li><b>NH&#8323;</b>: also in EMEP, for the whole island (2024 only: a map and its download, no time series or comparison).</li>
@@ -6044,7 +6080,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <p>Once a layer is in the plot, the graph panel gives you full control of the analysis:</p>
               <ul class="ug-list">
                 <li><b>Area</b>: the panel repeats the Pixel / Region / Whole image choice, with details of the current selection (the cell location, the region shape or the county). Change it at any time: every series in the graph is recalculated for the new area.</li>
-                <li><b>Overlay layers</b>: go back to Step 2 and choose another layer (for example another sector, or another inverse model), or pick another dataset card in Step 1 (the gas is kept, so you can set EDGAR against MapEIre or the Inverse model), and press <b>Add to plot</b> again. Each layer gets its own line, listed under <b>Layers in the plot</b>, where it can be shown, hidden or removed (<b>Remove all</b> clears the plot). Its <b>Show on map</b> button puts it on the base map (step 8).</li>
+                <li><b>Overlay layers</b>: go back to Step 2 and choose another layer (for example another sector, or another inverse model), or pick another dataset beside the same gas in Step 1 (so you can set EDGAR against MapEIre or the Inverse model), and press <b>Add to plot</b> again. Each layer gets its own line, listed under <b>Layers in the plot</b>, where it can be shown, hidden or removed (<b>Remove all</b> clears the plot). Its <b>Show on map</b> button puts it on the base map (step 8).</li>
                 <li><b>Scale to first layer</b>: when the series differ greatly in size, this switch maps every other layer&rsquo;s minimum&ndash;maximum onto the first layer&rsquo;s range, so the shapes of the curves can be compared directly.</li>
                 <li><b>Uncertainty</b> (Inverse model, a pixel, or the whole image with Sum): shows or hides the 1&sigma;-equivalent band (15.9th&ndash;84.1st percentiles) around the line. A region or a mean has no band: cell ranges cannot be added up, because neighbouring cells&rsquo; errors are correlated.</li>
               </ul>
@@ -6279,8 +6315,8 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <div class="ug-step-body" id="ugC1">
               <p>Open <b>Spatial Mapping</b> and, under <b>Choose an analysis</b> at the top of the left panel, select <b>Compare</b>. The <b>Comparison results</b> panel opens on the right of the map. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>:</p>
               <ol class="ug-list">
-                <li><b>Emission gas or air pollutant</b>: the gas of both layers, A and B.</li>
-                <li><b>Dataset</b>: the source of both layers. Each card shows the years it has for the gas; a dataset without it is greyed out.</li>
+                <li><b>Gas or air pollutant, and dataset</b>: the gas and the source of both layers, A and B. Open the list and press a dataset beside the gas to choose both together.</li>
+                <li><b>Boundary</b>: pick one of the areas the dataset covers.</li>
               </ol>
               <div class="ug-note"><i class="bi bi-lightbulb"></i><span>Choosing another gas clears both layers: a difference between two gases would mean nothing. To compare the <b>same gas in two datasets</b>, use the Time series instead, which plots their curves together.</span></div>
               <p>Tap a dataset to see what can be compared:</p>
@@ -7410,7 +7446,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
   }));
 })();
 </script>
-<script src="/static/explorer/tour/tour.js?v=20261228p" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261228s" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261224a" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261213b" defer></script>
@@ -8982,7 +9018,7 @@ const MAP_GAS = (() => {
  * only those are offered, and a dataset without the chosen area goes back to the Republic. */
 const MAP_AREA = (() => {
   const sel = document.getElementById("mapArea"), dsSel = document.getElementById("mapDataset");
-  const btns = [...document.querySelectorAll(".ms-area-btn")], help = document.getElementById("msAreaHelp"), box = document.getElementById("msArea");
+  const btns = [...document.querySelectorAll(".ms-area-btn")], help = document.getElementById("msAreaHelp");
   const NAMES = { island: "All Ireland", roi: "Republic of Ireland", ni: "Northern Ireland" };
   const DEF = "roi";
   const linked = new URLSearchParams(location.search).get("area") || "";   // a shared link; read now, the address is rewritten as the map moves
@@ -9009,8 +9045,7 @@ const MAP_AREA = (() => {
       b.hidden = !ok;
     });
     sel.title = reason();
-    document.querySelector(`.ms-ds-card[data-ds="${dsSel.value}"]`)?.after(box);   // under the selected dataset
-    say("");
+    say(cat && btns.filter(b => !b.hidden).length < 2 && reason() ? reason() + "." : "");       // why there is only one
     if (line) { line.remove(); line = null; }
     if (sel.value !== DEF && cat)                                 // the outline; the border as well for All Ireland
       line = L.layerGroup((sel.value === "island" ? ["island", "ni"] : ["ni"]).map(k => L.polygon(
@@ -11680,6 +11715,9 @@ if (MAP_STANDALONE) (function mapWindow(){
   // gas field (hidden here) with it. Kept per viewer; a link's ?gas= picks it too.
   gasUI = (() => {
     const sel = document.getElementById("msGas"), help = document.getElementById("msGasHelp");
+    const btn = document.getElementById("msGasBtn"), btnTxt = document.getElementById("msGasBtnTxt"), menu = document.getElementById("msGasMenu");
+    const find = document.getElementById("msGasFind"), list = document.getElementById("msGasList");
+    let wanted = "";              // dataset picked in the menu together with the gas
     const KEY = "inpact.mapGas", DS = { mapeire: "MapEIre", edgar: "EDGAR", emep: "EMEP", inverse: "Inverse model" };
     const GROUPS = ["Greenhouse gases", "Fluorinated gases", "Air pollutants · Gases", "Air pollutants · Particulate matter",
                     "Heavy metals", "Persistent organic pollutants", "Other"];
@@ -11727,8 +11765,94 @@ if (MAP_STANDALONE) (function mapWindow(){
         sel.appendChild(og);
       });
       sel.value = MAP_GAS.key && GAS[MAP_GAS.key] ? MAP_GAS.key : "";
-      sel.disabled = false;
+      sel.disabled = btn.disabled = false;
+      // the menu: the same groups, each gas with a button per dataset that has it
+      const { esc } = GRID_UI;
+      list.innerHTML = [...sel.querySelectorAll("optgroup")].map(og => `<div class="ms-gm-grp"><p class="ms-gm-g">${esc(og.label)}</p>${[...og.children].map(o => {
+        const g = GAS[o.value];
+        return `<div class="ms-gm-row" data-gas="${esc(g.key)}" data-find="${esc(plain(`${g.key} ${g.formula} ${g.name}`))}">
+          <button type="button" class="ms-gm-gas" title="Choose this gas; the dataset stays if it has the gas"><b>${esc(g.formula)}</b> · ${esc(g.name)}</button>
+          <span class="ms-gm-ds" role="group" aria-label="Datasets with ${esc(g.formula)}">${Object.keys(DS).filter(d => g.years[d]).map(d =>
+            `<button type="button" data-ds="${d}" aria-pressed="false" aria-label="${esc(`${g.formula} from ${DS[d]}, ${span(g.years[d])}`)}" title="${esc(`${DS[d]}: ${span(g.years[d])}`)}">${DS[d]}</button>`).join("")}</span></div>`;
+      }).join("")}</div>`).join("") + '<p class="ms-gm-none" hidden>No gas or pollutant matches.</p>';
+      syncMenu();
     }
+    // ---- the gas menu ----
+    const plain = s => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "");       // "CH₄" is found by "ch4"
+    function syncMenu(){
+      const g = GAS[MAP_GAS.key];
+      if (g) btnTxt.innerHTML = `${GRID_UI.esc(`${g.formula} · ${g.name}`)}<span class="d">${DS[datasetSel.value] || ""}</span>`;
+      else btnTxt.textContent = ready ? "Select a gas and dataset…" : "Loading…";
+      document.getElementById("msArea").hidden = ready && !g;
+      // the dataset in use, in a line: what it is and its years for the gas
+      const card = cards.find(c => c.dataset.ds === datasetSel.value), ys = g?.years[datasetSel.value];
+      if (g && ys && card) help.innerHTML = `${card.querySelector(".s").innerHTML} <b>${GRID_UI.esc(g.formula)}: ${GRID_UI.esc(span(ys))}</b>`;
+      list.querySelectorAll(".ms-gm-row").forEach(r => {
+        const on = r.dataset.gas === MAP_GAS.key;
+        r.classList.toggle("on", on);
+        r.querySelector(".ms-gm-gas").setAttribute("aria-current", String(on));
+        r.querySelectorAll("[data-ds]").forEach(b => b.setAttribute("aria-pressed", String(on && b.dataset.ds === datasetSel.value)));
+      });
+    }
+    function filterMenu(){
+      const words = plain(find.value).split(/\s+/).filter(Boolean);
+      let n = 0;
+      list.querySelectorAll(".ms-gm-grp").forEach(grp => {
+        let any = false;
+        grp.querySelectorAll(".ms-gm-row").forEach(r => { const ok = words.every(w => r.dataset.find.includes(w)); r.hidden = !ok; r.style.display = ok ? "" : "none"; any ||= ok; n += ok; });
+        grp.hidden = !any;
+      });
+      const none = list.querySelector(".ms-gm-none"); if (none) none.hidden = n > 0;
+    }
+    function placeMenu(){
+      const b = btn.getBoundingClientRect(), W = root.clientWidth, H = window.innerHeight, pad = 8;
+      const w = Math.min(Math.max(b.width, 25 * parseFloat(getComputedStyle(root).fontSize)), W - 2 * pad);
+      const below = H - b.bottom - pad - 4, above = b.top - pad - 4, down = below >= 300 || below >= above;
+      menu.style.width = w + "px";
+      menu.style.left = Math.max(pad, Math.min(b.left, W - pad - w)) + "px";
+      menu.style.maxHeight = Math.max(160, Math.min(down ? below : above, 520)) + "px";
+      menu.style.top = down ? b.bottom + 4 + "px" : "auto";
+      menu.style.bottom = down ? "auto" : H - b.top + 4 + "px";
+    }
+    menu.addEventListener("beforetoggle", e => { if (e.newState === "open") { find.value = ""; filterMenu(); syncMenu(); placeMenu(); } });
+    menu.addEventListener("toggle", e => {
+      const open = e.newState === "open";
+      btn.setAttribute("aria-expanded", String(open));
+      if (!open) return;
+      const on = list.querySelector(".ms-gm-row.on");
+      if (on) list.scrollTop = on.offsetTop - list.offsetTop - list.clientHeight / 2; else list.scrollTop = 0;
+      if (window.matchMedia("(pointer: fine)").matches) find.focus({ preventScroll: true });     // no on-screen keyboard on touch
+    });
+    window.addEventListener("resize", () => { if (menu.matches(":popover-open")) placeMenu(); });
+    window.addEventListener("blur", () => { if (menu.matches(":popover-open")) menu.hidePopover(); });   // a press outside this frame
+    find.addEventListener("input", filterMenu);
+    datasetSel.addEventListener("change", syncMenu);
+    // Arrow keys: up and down between the gases, left and right between a gas and its datasets
+    menu.addEventListener("keydown", e => {
+      const rows = [...list.querySelectorAll(".ms-gm-row")].filter(r => !r.hidden), at = document.activeElement, row = at.closest(".ms-gm-row");
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const i = rows.indexOf(row) + (e.key === "ArrowDown" ? 1 : -1);
+        if (i < 0) { find.focus(); return; }
+        const col = row ? [...row.querySelectorAll("button")].indexOf(at) : 0, bs = rows[Math.min(i, rows.length - 1)]?.querySelectorAll("button");
+        bs?.[Math.min(col, bs.length - 1)].focus();
+      } else if (row && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {
+        e.preventDefault();
+        const bs = [...row.querySelectorAll("button")];
+        bs[Math.max(0, Math.min(bs.length - 1, bs.indexOf(at) + (e.key === "ArrowRight" ? 1 : -1)))].focus();
+      }
+    });
+    list.addEventListener("click", e => {
+      const b = e.target.closest("button"), row = b?.closest(".ms-gm-row");
+      if (!row) return;
+      const ds = b.dataset.ds || "";
+      wanted = ds;                                       // onGas goes straight to this dataset
+      MAP_GAS.set(row.dataset.gas);
+      wanted = "";
+      if (ds) pickDataset(ds);
+      menu.hidePopover();
+      btn.focus({ preventScroll: true });
+    });
     const has = ds => !ready || !MAP_GAS.key || !!GAS[MAP_GAS.key]?.years[ds];
     function syncCardsGas(){
       const g = GAS[MAP_GAS.key];
@@ -11742,9 +11866,8 @@ if (MAP_STANDALONE) (function mapWindow(){
           ? `${GRID_UI.esc(g.formula)}: ${GRID_UI.esc(span(ys))}`
           : `<i class="bi bi-slash-circle" aria-hidden="true"></i>No ${GRID_UI.esc(g.formula)} in this dataset`;
       });
-      const n = g ? cards.filter(c => g.years[c.dataset.ds]).length : 0;
-      help.textContent = !ready ? "" : !g ? "Choose a gas first: the datasets that have it can then be selected."
-        : `${n === 1 ? "One dataset has" : n + " datasets have"} ${g.formula}.`;
+      help.textContent = ready && !g ? "Open the list and pick a dataset beside a gas." : "";
+      syncMenu();
       syncSteps();
     }
     function onGas(){
@@ -11753,6 +11876,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       syncCardsGas();
       if (!MAP_GAS.key) return;
       // the dataset in use lacks the gas: the first one that has it; else step 2 starts again with the gas
+      if (wanted && wanted !== datasetSel.value) { pickDataset(wanted); return; }
       if (!has(datasetSel.value)) { const c = cards.find(x => has(x.dataset.ds)); if (c) { pickDataset(c.dataset.ds); return; } }
       document.dispatchEvent(new Event("maplayers:clear"));
     }
@@ -11760,7 +11884,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     sel.addEventListener("change", () => MAP_GAS.set(sel.value));
     function canPick(ds){
       if (!ready) return true;
-      if (!MAP_GAS.key) { help.textContent = "Choose a gas first."; sel.focus(); flash(); return false; }
+      if (!MAP_GAS.key) { help.textContent = "Choose a gas first."; btn.focus(); flash(); return false; }
       if (!has(ds)) { help.textContent = `${DS[ds]} has no ${GAS[MAP_GAS.key].formula}: choose another dataset or gas.`; flash(); return false; }
       return true;
     }

@@ -317,31 +317,35 @@
       },
       {
         id: "gas", phase: "Select the data", where: "map",
-        title: "Step 1a · Choose the gas",
-        summary: "The analysis starts with what you want to follow: a greenhouse gas or an air pollutant. This example uses Methane (CH₄).",
-        text: `<p>Step 1 starts with the <b>gas</b>. The list joins the datasets and groups the substances: <b>greenhouse gases</b> (CO&#8322;, CH&#8324;, N&#8322;O), <b>fluorinated gases</b>, <b>air pollutants</b> (NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC), <b>particulate matter</b> (PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon, TSP), <b>heavy metals</b> and <b>persistent organic pollutants</b>.</p>
-               <p>Choose <b>CH&#8324; &middot; Methane</b>, which MapEIre, EDGAR and the inverse model provide.</p>`,
-        tip: `The gas stays chosen while you change dataset, so you can plot the same gas from MapEIre, EDGAR and the Inverse model in one graph. Choosing another gas clears step 2.`,
-        target: ".ms-gas", place: "right",
+        title: "Step 1a · Choose the gas and its dataset",
+        summary: "The analysis starts with what you want to follow and where the numbers come from. This example uses Methane (CH₄) from MapEIre, the EPA national inventory on a 1 km grid.",
+        text: `<p>One list holds every <b>greenhouse gas</b> and <b>air pollutant</b>, in groups. Beside each one are the <b>datasets that have it</b>: press a dataset to choose both together.</p>
+               <ul><li><b>MapEIre</b>: the EPA national inventory mapped on a 1&nbsp;km grid (2015, 2016, 2019), with the widest list of substances.</li>
+                   <li><b>EDGAR</b>: the European Commission&rsquo;s bottom-up inventory: greenhouse gases 2000&ndash;2024, and air pollutants 1970&ndash;2022.</li>
+                   <li><b>EMEP</b>: reported ammonia for the whole island (2024).</li>
+                   <li><b>Inverse model</b>: top-down estimates of CH&#8324; and N&#8322;O derived from atmospheric measurements.</li></ul>
+               <p>Open the list and, beside <b>CH&#8324; &middot; Methane</b>, press <b>MapEIre</b>.</p>`,
+        tip: `Later you can press another dataset beside the same gas, to plot CH&#8324; from MapEIre, EDGAR and the Inverse model in one graph. Choosing another gas or dataset clears step 2.`,
+        target: [".ms-gas", "#msGasMenu"], place: "right",
         prepare: c => c.openStep("msStep1Btn"),
-        task: "Set the gas to CH₄ · Methane.",
-        done: c => { const g = c.q("#msGas"); return !!g && g.value === "CH4"; },
-        auto: c => c.select("#msGas", "CH4")
+        task: "Beside CH₄ · Methane, press MapEIre.",
+        done: c => { const g = c.q("#msGas"), s = c.q("#mapDataset"); return !!g && g.value === "CH4" && !!s && s.value === "mapeire"; },
+        auto: async c => {
+          if (!c.q("#msGasMenu")?.matches(":popover-open")) await c.click("#msGasBtn");
+          await c.click('.ms-gm-row[data-gas="CH4"] [data-ds="mapeire"]');
+        }
       },
       {
         id: "dataset", phase: "Select the data", where: "map",
-        title: "Step 1b · Choose a dataset that has it",
-        summary: "Each dataset card now shows the years it has for CH₄; a dataset without the gas is greyed out. This example uses MapEIre, the EPA national inventory on a 1 km grid.",
-        text: `<p>Three independent datasets describe Ireland&rsquo;s emissions. Each card now shows the <b>years it has for CH&#8324;</b>; a dataset without the chosen gas is greyed out and cannot be selected.</p>
-               <ul><li><b>MapEIre</b>: the EPA national inventory mapped on a 1&nbsp;km grid (2015, 2016, 2019), with the widest list of substances.</li>
-                   <li><b>EDGAR</b>: the European Commission&rsquo;s bottom-up inventory: greenhouse gases 2000&ndash;2024, and air pollutants (NO&#8339;, NH&#8323;, PM&#8322;.&#8325; and others) 1970&ndash;2022.</li>
-                   <li><b>Inverse model</b>: top-down estimates of CH&#8324; and N&#8322;O derived from atmospheric measurements.</li></ul>
-               <p>Select <b>MapEIre</b>, the dataset with the finest spatial detail.</p>`,
-        target: ".ms-ds", place: "right",
+        title: "Step 1b · Choose the boundary",
+        summary: "The boundary is the area the map, the totals and the graph cover. MapEIre covers the Republic of Ireland (ROI).",
+        text: `<p>Pick <b>one</b> of the areas the dataset covers: <b>All-island</b>, <b>ROI</b> (Republic of Ireland) or <b>NI</b> (Northern Ireland). Only the areas the dataset has are shown.</p>
+               <p>MapEIre and EDGAR have <b>ROI</b>; the Inverse model and EMEP have all three.</p>`,
+        target: "#msArea", place: "right",
         prepare: c => c.openStep("msStep1Btn"),
-        task: "Select the MapEIre card.",
-        done: c => { const g = c.q("#msGas"), s = c.q("#mapDataset"); return !!g && g.value === "CH4" && !!s && s.value === "mapeire"; },
-        auto: async c => { if (c.q("#msGas")?.value !== "CH4") await c.select("#msGas", "CH4"); await c.click('.ms-ds-card[data-ds="mapeire"]'); }
+        task: "Keep ROI (Republic of Ireland) selected.",
+        done: c => c.q("#mapArea")?.value === "roi",
+        auto: c => c.click('.ms-area-btn[data-area="roi"]')
       },
       {
         id: "year", phase: "Select the data", where: "map",
@@ -399,7 +403,7 @@
         title: "Read the time series graph",
         text: `<p>Each layer you add becomes a line in the graph and an entry under <b>Layers in the plot</b>, where it can be shown, hidden or removed.</p>
                <p>MapEIre provides three years, so this series has <b>three data points</b>. The dashed line between 2016 and 2019 only connects them: no values exist for the years in between.</p>`,
-        tip: `To compare sectors, go back to Step 2, choose another sector and press <b>Add to plot</b> again. To compare datasets, pick another card in Step 1: the gas (CH&#8324;) is kept.`,
+        tip: `To compare sectors, go back to Step 2, choose another sector and press <b>Add to plot</b> again. To compare datasets, open the list in Step 1 and press another dataset beside CH&#8324;.`,
         target: ["#tsResults .ts-chart", "#tsList"], place: "left",
         prepare: async c => { await c.wait(() => +c.q("#tsCount").textContent > 0, 4000); }
       },
@@ -630,7 +634,7 @@
         text: `<p>You have built a complete Spatial Mapping analysis: you selected a layer, plotted its time series, styled and downloaded the map, focused on a county, exported a grid of maps with the graph, animated the maps over time and mapped the change from 2015.</p>
                <p><b>Next, try this:</b></p>
                <ul><li>Repeat the analysis with <b>EDGAR</b>, which has every year from 2000 to 2024 and monthly values.</li>
-                   <li>Add a second sector, or the same gas from EDGAR or the Inverse model (another card in step 1), to compare the lines.</li>
+                   <li>Add a second sector, or the same gas from EDGAR or the Inverse model (another dataset beside the gas in step 1), to compare the lines.</li>
                    <li>Switch the area to <b>Pixel</b> and click a cell to follow one square kilometre.</li>
                    <li>Animate <b>EDGAR</b> to watch 25 years of maps, with a shorter time per frame.</li></ul>`,
         finish: [
@@ -733,28 +737,31 @@
       },
       {
         id: "gas", phase: "Choose the layers", where: "map",
-        title: "Step 1a · Choose the gas",
-        summary: "Both layers are always of one gas, chosen first. Choose Methane (CH₄).",
-        text: `<p>A comparison starts with the <b>gas</b>: both layers A and B are of this gas, so the difference is meaningful. The list holds every greenhouse gas and air pollutant of the datasets.</p>
-               <p>Choose <b>CH&#8324; &middot; Methane</b>.</p>`,
-        tip: `Choosing another gas later clears both layers, as a difference between two gases would mean nothing.`,
-        target: ".ms-gas", place: "right",
+        title: "Step 1a · Choose the gas and its dataset",
+        summary: "Both layers are always of one gas from one dataset, so like is compared with like. Choose Methane (CH₄) from the Inverse model.",
+        text: `<p>Both layers, A and B, are of the <b>same gas</b> and come from the <b>same dataset</b>, so the difference is meaningful. The list shows, beside each gas, the datasets that have it. What you can vary then depends on the dataset: the year, month or sector, or, for the inverse model, the inversion system, the transport model and the estimate.</p>
+               <p>Open the list and, beside <b>CH&#8324; &middot; Methane</b>, press <b>Inverse model</b>: top-down estimates from the PARIS project, derived from atmospheric measurements. Comparing two inversion systems shows how far independent estimates of the same emissions agree.</p>`,
+        tip: `Choosing another gas or dataset later clears both layers.`,
+        target: [".ms-gas", "#msGasMenu"], place: "right",
         prepare: c => c.openStep("msStep1Btn"),
-        task: "Set the gas to CH₄ · Methane.",
-        done: c => { const g = c.q("#msGas"); return !!g && g.value === "CH4"; },
-        auto: c => c.select("#msGas", "CH4")
+        task: "Beside CH₄ · Methane, press Inverse model.",
+        done: c => { const g = c.q("#msGas"), s = c.q("#mapDataset"); return !!g && g.value === "CH4" && !!s && s.value === "inverse"; },
+        auto: async c => {
+          if (!c.q("#msGasMenu")?.matches(":popover-open")) await c.click("#msGasBtn");
+          await c.click('.ms-gm-row[data-gas="CH4"] [data-ds="inverse"]');
+        }
       },
       {
         id: "dataset", phase: "Choose the layers", where: "map",
-        title: "Step 1b · Choose the dataset",
-        summary: "Both layers always come from one dataset, so like is compared with like. Choose the Inverse model.",
-        text: `<p>Both layers come from the <b>same dataset</b> and the <b>same gas</b>, so the difference is meaningful. What you can vary depends on the dataset: the year, month or sector, or, for the inverse model, the inversion system, the transport model and the estimate.</p>
-               <p>The cards show the years each dataset has for CH&#8324;. Select <b>Inverse model</b>: top-down estimates from the PARIS project, derived from atmospheric measurements. Comparing two inversion systems shows how far independent estimates of the same emissions agree.</p>`,
-        target: ".ms-ds", place: "right",
+        title: "Step 1b · Choose the boundary",
+        summary: "The boundary is the area both layers and their statistics cover. This example keeps ROI, the Republic of Ireland.",
+        text: `<p>Pick <b>one</b> of the areas the dataset covers. The Inverse model has all three: <b>All-island</b>, <b>ROI</b> (Republic of Ireland) and <b>NI</b> (Northern Ireland).</p>
+               <p>Keep <b>ROI</b>.</p>`,
+        target: "#msArea", place: "right",
         prepare: c => c.openStep("msStep1Btn"),
-        task: "Select the Inverse model card.",
-        done: c => { const g = c.q("#msGas"), s = c.q("#mapDataset"); return !!g && g.value === "CH4" && !!s && s.value === "inverse"; },
-        auto: async c => { if (c.q("#msGas")?.value !== "CH4") await c.select("#msGas", "CH4"); await c.click('.ms-ds-card[data-ds="inverse"]'); }
+        task: "Keep ROI (Republic of Ireland) selected.",
+        done: c => c.q("#mapArea")?.value === "roi",
+        auto: c => c.click('.ms-area-btn[data-area="roi"]')
       },
       {
         id: "layerA", phase: "Choose the layers", where: "map",
@@ -2603,7 +2610,9 @@
     const d = mapDoc();
     if (!d || d === document || d === keyDoc) return;
     keyDoc = d;
-    d.addEventListener("keydown", e => { if (st.tour && e.key === "Escape") { stop(false); } });
+    d.addEventListener("keydown", e => { if (st.tour && e.key === "Escape" && !st.menuOpen) stop(false); });
+    // Escape in an open menu closes the menu only, not the tour
+    d.addEventListener("keydown", e => { st.menuOpen = e.key === "Escape" && !!d.querySelector(":popover-open"); }, true);
   }
 
   /* Rectangle of a step's target, in this page's coordinates (frame offset added) */
