@@ -2252,6 +2252,7 @@ html.map-standalone .ms-modes{display:block}
 /* Step 1b: boundary, one choice among the areas the dataset has */
 .ms-area{display:grid;gap:.3rem;padding:0 0 2px}
 .ms-area[hidden]{display:none}
+.ms-area.is-one .ms-gas-lbl,.ms-area.is-one .ms-area-opts{display:none}      /* one area only: nothing to choose */
 .ms-area-opts{display:flex;flex-wrap:wrap;gap:.35rem}
 .ms-area-btn{display:inline-flex;align-items:center;gap:.3rem;min-height:32px;border:1px solid var(--grey-border);border-radius:999px;background:#fff;color:var(--navy);font-family:inherit;font-size:.66rem;font-weight:700;line-height:1;padding:.15rem .5rem .15rem .35rem;cursor:pointer;transition:border-color .15s,background .15s}
 .ms-area-btn[hidden]{display:none}
@@ -5913,7 +5914,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <p>Open <b>Spatial Mapping</b> from the Main Menu. <b>Time series</b> opens by default: under <b>Choose an analysis</b>, at the top of the left panel, its tab shows <b>ON</b>, the panel lists the steps for the area and the plot, and the graph panel is open on the right. If it does not show ON, select it. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>:</p>
               <ol class="ug-list">
                 <li><b>Gas or air pollutant, and dataset</b>: open the list and pick what you want to follow, a greenhouse gas or an air pollutant. The list joins the datasets, in groups (greenhouse gases, fluorinated gases, air pollutants, particulate matter, heavy metals, persistent organic pollutants). Beside each gas are the datasets that have it: press one, for example <b>EDGAR</b>, to choose the <b>gas and the dataset together</b>. Point at a dataset to see its years for that gas.</li>
-                                <li><b>Boundary</b>: pick one of the areas the dataset covers: <b>All-island</b>, <b>ROI</b> (Republic of Ireland, the default) and <b>NI</b> (Northern Ireland). The map, totals, time series, comparison and downloads follow the one you pick. At present the inverse model (CH&#8324; and N&#8322;O) and EMEP (NH&#8323;) have all three; EDGAR and MapEIre have ROI.</li>
+                                <li><b>Boundary</b> (shown when the dataset has more than one): pick <b>All-island</b>, <b>ROI</b> (Republic of Ireland, the default) and <b>NI</b> (Northern Ireland). The map, totals, time series, comparison and downloads follow the one you pick. At present the inverse model (CH&#8324; and N&#8322;O) and EMEP (NH&#8323;) have all three; EDGAR and MapEIre cover ROI only, so no choice is shown.</li>
               </ol>
               <p><b>Which datasets have which gas</b> (the list shows it beside each gas):</p>
               <ul class="ug-list">
@@ -6316,7 +6317,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <p>Open <b>Spatial Mapping</b> and, under <b>Choose an analysis</b> at the top of the left panel, select <b>Compare</b>. The <b>Comparison results</b> panel opens on the right of the map. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>:</p>
               <ol class="ug-list">
                 <li><b>Gas or air pollutant, and dataset</b>: the gas and the source of both layers, A and B. Open the list and press a dataset beside the gas to choose both together.</li>
-                <li><b>Boundary</b>: pick one of the areas the dataset covers.</li>
+                <li><b>Boundary</b> (shown when the dataset has more than one): pick one of the areas.</li>
               </ol>
               <div class="ug-note"><i class="bi bi-lightbulb"></i><span>Choosing another gas clears both layers: a difference between two gases would mean nothing. To compare the <b>same gas in two datasets</b>, use the Time series instead, which plots their curves together.</span></div>
               <p>Tap a dataset to see what can be compared:</p>
@@ -7446,7 +7447,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
   }));
 })();
 </script>
-<script src="/static/explorer/tour/tour.js?v=20261228s" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261228t" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261224a" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261213b" defer></script>
@@ -9045,7 +9046,8 @@ const MAP_AREA = (() => {
       b.hidden = !ok;
     });
     sel.title = reason();
-    say(cat && btns.filter(b => !b.hidden).length < 2 && reason() ? reason() + "." : "");       // why there is only one
+    document.getElementById("msArea")?.classList.toggle("is-one", btns.filter(b => !b.hidden).length < 2);
+    say("");
     if (line) { line.remove(); line = null; }
     if (sel.value !== DEF && cat)                                 // the outline; the border as well for All Ireland
       line = L.layerGroup((sel.value === "island" ? ["island", "ni"] : ["ni"]).map(k => L.polygon(
@@ -9063,9 +9065,7 @@ const MAP_AREA = (() => {
   });
   dsSel.addEventListener("change", () => {
     if (can(sel.value)) return sync();
-    const was = NAMES[sel.value];
     sel.value = DEF; sel.dispatchEvent(new Event("change", { bubbles: true }));
-    say(`${reason()}. Boundary changed from ${was} to ROI.`, true);
   });
   btns.forEach((b, i) => {
     b.addEventListener("click", () => set(b.dataset.area));

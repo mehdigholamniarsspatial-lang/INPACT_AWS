@@ -317,14 +317,15 @@
       },
       {
         id: "gas", phase: "Select the data", where: "map",
-        title: "Step 1a · Choose the gas and its dataset",
+        title: "Step 1 · Choose the gas and its dataset",
         summary: "The analysis starts with what you want to follow and where the numbers come from. This example uses Methane (CH₄) from MapEIre, the EPA national inventory on a 1 km grid.",
         text: `<p>One list holds every <b>greenhouse gas</b> and <b>air pollutant</b>, in groups. Beside each one are the <b>datasets that have it</b>: press a dataset to choose both together.</p>
                <ul><li><b>MapEIre</b>: the EPA national inventory mapped on a 1&nbsp;km grid (2015, 2016, 2019), with the widest list of substances.</li>
                    <li><b>EDGAR</b>: the European Commission&rsquo;s bottom-up inventory: greenhouse gases 2000&ndash;2024, and air pollutants 1970&ndash;2022.</li>
                    <li><b>EMEP</b>: reported ammonia for the whole island (2024).</li>
                    <li><b>Inverse model</b>: top-down estimates of CH&#8324; and N&#8322;O derived from atmospheric measurements.</li></ul>
-               <p>Open the list and, beside <b>CH&#8324; &middot; Methane</b>, press <b>MapEIre</b>.</p>`,
+               <p>Open the list and, beside <b>CH&#8324; &middot; Methane</b>, press <b>MapEIre</b>.</p>
+               <p>MapEIre and EDGAR cover the Republic of Ireland. For the Inverse model and EMEP, a <b>Boundary</b> choice appears below the list: All-island, ROI (Republic of Ireland) or NI (Northern Ireland).</p>`,
         tip: `Later you can press another dataset beside the same gas, to plot CH&#8324; from MapEIre, EDGAR and the Inverse model in one graph. Choosing another gas or dataset clears step 2.`,
         target: [".ms-gas", "#msGasMenu"], place: "right",
         prepare: c => c.openStep("msStep1Btn"),
@@ -334,18 +335,6 @@
           if (!c.q("#msGasMenu")?.matches(":popover-open")) await c.click("#msGasBtn");
           await c.click('.ms-gm-row[data-gas="CH4"] [data-ds="mapeire"]');
         }
-      },
-      {
-        id: "dataset", phase: "Select the data", where: "map",
-        title: "Step 1b · Choose the boundary",
-        summary: "The boundary is the area the map, the totals and the graph cover. MapEIre covers the Republic of Ireland (ROI).",
-        text: `<p>Pick <b>one</b> of the areas the dataset covers: <b>All-island</b>, <b>ROI</b> (Republic of Ireland) or <b>NI</b> (Northern Ireland). Only the areas the dataset has are shown.</p>
-               <p>MapEIre and EDGAR have <b>ROI</b>; the Inverse model and EMEP have all three.</p>`,
-        target: "#msArea", place: "right",
-        prepare: c => c.openStep("msStep1Btn"),
-        task: "Keep ROI (Republic of Ireland) selected.",
-        done: c => c.q("#mapArea")?.value === "roi",
-        auto: c => c.click('.ms-area-btn[data-area="roi"]')
       },
       {
         id: "year", phase: "Select the data", where: "map",
