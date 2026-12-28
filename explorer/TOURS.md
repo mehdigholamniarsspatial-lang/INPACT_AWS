@@ -30,7 +30,7 @@ window through `data-tour-picker`. Its moving red halo is pure CSS in `header/he
 20 steps. Example: methane in 2024 from two inverse models, layer A = ELRIS and layer B = InTEM (both FLEXPART,
 Posterior). The example values are constants just above the tour: `CMP_A` and `CMP_B` (drop-down id → value),
 `CMP_HIDE` (the % of cells hidden by the reverse filter) and `CMP_OPACITY`. The step texts quote this pair's results
-(about 666 against 531 Gg, Pearson r about 0.90): check them if you change the example.
+(about 858 against 652 Gg, Pearson r about 0.96): check them if you change the example.
 
 `requireMode: "compare"` keeps the Compare analysis on during the map steps, as `requireTs` does for the time
 series tour; the step that switches it on has `noKeep: true`. On medium and small screens the results panel sits

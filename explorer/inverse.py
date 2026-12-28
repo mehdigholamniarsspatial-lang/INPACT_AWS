@@ -11,6 +11,9 @@ for a year, so the page can switch between the estimates in ``ESTIMATES`` (the
 fluxes, their difference and the uncertainty layers derived from the percentile
 range) without another round trip.
 
+Methane is the PARIS release of November 2026, written by ``scripts/build_inverse_ch4.py`` after the two
+other scripts; nitrous oxide is still the previous release. ``source()`` gives the credit of each gas.
+
 ``national()`` serves Ireland's national totals with their uncertainty, built by
 ``scripts/build_inverse_national.py`` from the modellers' own country totals.
 
@@ -89,6 +92,17 @@ def load_metadata() -> dict:
     return _META_CACHE["data"]  # type: ignore[return-value]
 
 
+def source(gas: str) -> dict:
+    """Credit of one gas: methane comes from a newer PARIS release than nitrous oxide."""
+    meta = load_metadata()
+    return meta["gases"].get(gas, {}).get("source") or meta["source"]
+
+
+def fraction(meta: dict, model: str, gas: str) -> list:
+    """The modellers' Ireland part of every cell for one system and gas (it can differ between releases)."""
+    return meta.get("country_fraction_gas", {}).get(f"{model}|{gas}") or meta["country_fraction"][model]
+
+
 def _members(runs: dict, transport: str, gas: str) -> list:
     """The member runs (``model|transport|gas``) of one ensemble, in a fixed order."""
     return [k for k in sorted(runs) if not k.startswith(ENSEMBLE + "|")
@@ -121,16 +135,17 @@ def _ensemble_grid(meta: dict, transport: str, gas: str) -> dict:
 def _with_ensemble(meta: dict) -> dict:
     """The metadata plus the ensemble runs (``Ensemble|All|CH4`` …) and their grids."""
     meta = {**meta, "runs": dict(meta["runs"]), "models": dict(meta["models"]),
-            "transports": dict(meta["transports"]), "country_fraction": dict(meta["country_fraction"])}
+            "transports": dict(meta["transports"]), "country_fraction": dict(meta["country_fraction"]),
+            "country_fraction_gas": dict(meta.get("country_fraction_gas", {}))}
     models = [m for m in meta["models"]]
     meta["models"][ENSEMBLE] = ("Mean of the inversion systems (" + ", ".join(models) + "), with the envelope of "
                                 "their 15.9th–84.1st percentile ranges, as fluxie combines models")
     meta["transports"]["All"] = "Both transport models: FLEXPART and NAME (ensemble only)"
     # The Ireland area of the ensemble: a cell is in it if it is in any member's area
-    meta["country_fraction"][ENSEMBLE] = np.max(
-        [np.asarray(meta["country_fraction"][m], dtype="float64") for m in models], axis=0).round(4).tolist()
-    frac = np.asarray(meta["country_fraction"][ENSEMBLE], dtype="float64")
     for gas in meta["gases"]:
+        meta["country_fraction_gas"][f"{ENSEMBLE}|{gas}"] = np.max(
+            [np.asarray(fraction(meta, m, gas), dtype="float64") for m in models], axis=0).round(4).tolist()
+        frac = np.asarray(fraction(meta, ENSEMBLE, gas), dtype="float64")
         for transport in ENSEMBLE_TRANSPORTS:
             keys = _members(meta["runs"], transport, gas)
             if len(keys) < 2:
@@ -223,7 +238,7 @@ def sigma_scale(gas: str) -> dict:
         if g != gas or model == ENSEMBLE:
             continue
         grid = _load_grid(model, transport, gas)
-        irl = np.asarray(meta["country_fraction"][model], dtype="float64") > 0
+        irl = np.asarray(fraction(meta, model, gas), dtype="float64") > 0
         for est in ("posterior", "prior"):
             vals.append(((grid[f"{est}_hi"] - grid[f"{est}_lo"]) / 2)[:, irl].ravel())
     v = np.concatenate(vals) if vals else np.array([1.0])
@@ -343,7 +358,7 @@ def layer(model: str, transport: str, gas: str, year: str, area: str = "") -> Op
     grid = _load_grid(model, transport, gas)
     out = {
         **{name: _round(grid[name][idx]) for name in _LAYERS},
-        "country_fraction": meta["country_fraction"][model],
+        "country_fraction": fraction(meta, model, gas),
         "unit": meta["unit"].format(gas=meta["gases"][gas]["formula"]),
         "scale": {**meta["scales"][gas], "sigma": sigma_scale(gas)},
         "total_prior": run["total_prior"][idx],

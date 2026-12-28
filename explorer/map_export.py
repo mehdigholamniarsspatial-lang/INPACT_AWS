@@ -534,7 +534,7 @@ def _inverse_layer(q: dict) -> Layer:
                  + (" · standard deviation of the runs' posteriors" if est == "model_spread"
                     else " · 1σ = half the 15.9th–84.1st percentile range" if kind == "sigma" else "") + _filter_note(),
         )
-    src = meta["source"]
+    src = inverse.source(q["gas"])
     # The modellers' own Ireland totals (as the title card and the ranges); the sum of the cells otherwise
     nat = data.get("national") or {}
     tot_post = nat.get("posterior", data["total_posterior"])
@@ -791,7 +791,7 @@ def _compare_layer(q: dict) -> Layer:
         else:                              # uncertainty layers: no Ireland total, the mean of the compared cells
             tot_a, tot_b, tot_unit = float(np.mean(a[include])), float(np.mean(b[include])), f"{unit} (cell mean)"
         label_a, label_b = _inverse_label(sel_a), _inverse_label(sel_b)
-        src = meta["source"]
+        src = inverse.source(sel_a["gas"])
         source = f"{src['dataset']} · {src['credit']}" + _access(src)
         about = _about("inverse", src)
         stem_a = f"{sel_a['model']}-{sel_a['transport']}-{sel_a['estimate']}-{sel_a['year']}" + (f"-{sel_a['area']}" if _area_suffix(sel_a, "") else "")

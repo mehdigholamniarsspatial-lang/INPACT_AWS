@@ -821,7 +821,7 @@
         title: "Comparison results",
         summary: "National totals of A and B and their difference, the cell statistics of B − A, a histogram of the cell differences and the share of cells higher or lower in B.",
         text: `<p>The <b>Comparison results</b> panel summarises the whole map:</p>
-               <ul><li><b>Total A</b>, <b>Total B</b> and <b>B &minus; A</b>: here InTEM estimates about 531 Gg of methane against 666 Gg for ELRIS, roughly <b>20% lower</b>.</li>
+               <ul><li><b>Total A</b>, <b>Total B</b> and <b>B &minus; A</b>: here InTEM estimates about 652 Gg of methane against 858 Gg for ELRIS, roughly <b>24% lower</b>.</li>
                    <li><b>Cell difference</b>: the mean, median, spread, minimum and maximum of B &minus; A.</li>
                    <li><b>Distribution</b>: a histogram of the cell differences, with zero, the mean and the median marked. Hover over a bar for its count.</li>
                    <li><b>Cells that changed</b>: the share of cells lower in B, unchanged and higher in B.</li></ul>`,
@@ -921,7 +921,7 @@
         summary: "The full distribution, how well A and B agree (Pearson r, Spearman ρ, RMSD, bias), a scatter plot of A against B, and the cells that changed most.",
         text: `<p>Press <b>More statistics</b>, below the summary in the results panel. It adds:</p>
                <ul><li><b>Full distribution</b>: quartiles, 5th and 95th percentiles and skewness of B &minus; A.</li>
-                   <li><b>Agreement between A and B</b>: <b>Pearson r</b> (the same spatial pattern; about 0.90 here), <b>Spearman &rho;</b> (the same ranking of cells), the root-mean-square and mean absolute differences, and the <b>normalised mean bias</b>.</li>
+                   <li><b>Agreement between A and B</b>: <b>Pearson r</b> (the same spatial pattern; about 0.96 here), <b>Spearman &rho;</b> (the same ranking of cells), the root-mean-square and mean absolute differences, and the <b>normalised mean bias</b>.</li>
                    <li>A <b>scatter plot</b> of A against B, one point per cell, with the 1:1 line.</li>
                    <li>The <b>Largest increases</b> and <b>Largest decreases</b>.</li></ul>`,
         target: "#cmpResults", place: "left",

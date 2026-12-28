@@ -254,7 +254,7 @@ def _inverse(q: dict) -> Optional[dict]:
         return None
     if area == "ni" and q.get("county"):
         raise SelectionError("The counties are in the Republic of Ireland: draw a region over Northern Ireland instead.")
-    frac = weights if weights is not None else np.asarray(meta["country_fraction"][model], dtype="float64")
+    frac = weights if weights is not None else np.asarray(inverse.fraction(meta, model, gas), dtype="float64")
     ireland = np.flatnonzero(frac > 0)                     # the modellers' Ireland attribution area, or the chosen one
     rows, cols = ireland // g["cols"], ireland % g["cols"]
     lat = g["north"] - (rows + 0.5) * g["dlat"]
