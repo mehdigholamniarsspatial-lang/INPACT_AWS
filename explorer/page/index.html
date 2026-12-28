@@ -2221,6 +2221,15 @@ html.map-standalone .ms-modes{display:block}
 .ms-ds-card.is-na:hover{border-color:var(--grey-border);background:#F4F6F8}
 .ms-ds-card.is-na .t,.ms-ds-card.is-na .s,.ms-ds-card.is-na .ms-ds-top i{opacity:.5}
 .ms-ds-card.is-na .ms-ds-na{display:flex;align-items:center;gap:.3rem;margin-top:.25rem;font-size:.66rem;font-weight:700;color:#8A5A00}
+/* Step 1b: boundary of the raster maps; areas the dataset does not cover are greyed out */
+.ms-area-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem;padding:2px}
+.ms-area-btn{border:2px solid var(--grey-border);border-radius:9px;background:#fff;color:var(--navy);font-family:inherit;font-size:.72rem;font-weight:700;line-height:1.2;padding:.4rem .25rem;cursor:pointer;transition:border-color .15s,background .15s}
+.ms-area-btn:hover{border-color:#9FCFCE;background:#FBFEFE}
+.ms-area-btn:focus-visible{outline:3px solid rgba(14,140,138,.35);outline-offset:1px}
+.ms-area-btn[aria-checked="true"]{border-color:var(--teal);background:#D6EEEE}
+.ms-area-btn.is-na,.ms-area-btn.is-na:hover{border-color:var(--grey-border);border-style:dashed;background:#F4F6F8;color:#6B7783;cursor:not-allowed}
+#msAreaHelp.warn{color:#8A5A00;font-weight:700}
+html.ms-aq .leaflet-mapArea-pane{display:none}
 /* step 2: the dataset's own gas field is set from step 1 (hidden) */
 html.map-standalone .raster-field.ms-gas-field{display:none!important}
 
@@ -2235,6 +2244,7 @@ html.map-standalone .raster-opacity{flex:none;min-width:0;width:100%}
 html.map-standalone .raster-field{gap:.15rem}
 html.map-standalone .raster-field label{font-size:.64rem;color:var(--navy)}
 html.map-standalone .raster-dataset,
+html.map-standalone .raster-area,
 html.map-standalone .raster-clear{display:none}  /* chosen with the cards / Reset selection instead */
 html.map-standalone .raster-field select{height:31px;padding-top:.2rem;padding-bottom:.2rem;font-size:.8rem}
 html.map-standalone .raster-field select:disabled{
@@ -3699,7 +3709,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <h3 class="ms-step-h">
                 <button type="button" class="ms-step-btn" id="msStep1Btn" aria-expanded="true" aria-controls="msStep1Body">
                   <span class="ms-badge"><span class="n">1</span><i class="bi bi-check-lg"></i></span>
-                  <span class="ms-step-txt"><span class="ms-step-title">Choose the gas and dataset</span><span class="ms-step-sum" id="msSum1"></span></span>
+                  <span class="ms-step-txt"><span class="ms-step-title">Choose the gas, boundary and dataset</span><span class="ms-step-sum" id="msSum1"></span></span>
                   <i class="bi bi-chevron-down ms-chev" aria-hidden="true"></i>
                 </button>
               </h3>
@@ -3711,7 +3721,17 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                   <select class="form-select form-select-sm" id="msGas" aria-describedby="msGasHelp" disabled><option value="">Loading…</option></select>
                   <span class="ms-gas-help" id="msGasHelp"></span>
                 </div>
-                <p class="ms-gas-lbl ms-ds-lbl" id="msDsLbl"><span class="ms-gas-n">b</span>Dataset</p>
+                <!-- Boundary of the raster maps: drives the select #mapArea (script "MAP_AREA"); areas from /api/map/areas/ -->
+                <div class="ms-gas ms-area">
+                  <p class="ms-gas-lbl" id="msAreaLbl"><span class="ms-gas-n">b</span>Boundary</p>
+                  <div class="ms-area-seg" role="radiogroup" aria-labelledby="msAreaLbl" aria-describedby="msAreaHelp">
+                    <button type="button" class="ms-area-btn" role="radio" data-area="island" aria-checked="false">All Ireland</button>
+                    <button type="button" class="ms-area-btn" role="radio" data-area="roi" aria-checked="true">Republic of Ireland</button>
+                    <button type="button" class="ms-area-btn" role="radio" data-area="ni" aria-checked="false">Northern Ireland</button>
+                  </div>
+                  <span class="ms-gas-help" id="msAreaHelp" role="status"></span>
+                </div>
+                <p class="ms-gas-lbl ms-ds-lbl" id="msDsLbl"><span class="ms-gas-n">c</span>Dataset</p>
                 <div class="ms-ds" role="radiogroup" aria-labelledby="msDsLbl">
                   <button type="button" class="ms-ds-card" role="radio" data-ds="mapeire">
                     <span class="ms-ds-top"><i class="bi bi-grid-3x3" aria-hidden="true"></i><span class="t">MapEIre</span></span>
@@ -3904,6 +3924,14 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                 <option value="inverse" selected>Inverse Model</option>
               </select>
             </div>
+            <div class="raster-field raster-area">
+              <label for="mapArea">Boundary</label>
+              <select class="form-select form-select-sm" id="mapArea" aria-label="Select the area of the raster map">
+                <option value="island" disabled>All Ireland</option>
+                <option value="roi" selected>Republic of Ireland</option>
+                <option value="ni" disabled>Northern Ireland</option>
+              </select>
+            </div>
             <div class="raster-group" id="mapeireFields" data-dataset="mapeire">
               <div class="raster-field">
                 <label for="rasterYear">Year</label>
@@ -4073,7 +4101,8 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                       <dt>Dataset</dt><dd>PARIS harmonised inverse modelling results for European non-CO&#8322; GHG emissions</dd>
                       <dt>Provider</dt><dd>Horizon Europe PARIS project, via ICOS Carbon Portal (CC&nbsp;BY&nbsp;4.0)</dd>
                       <dt>Resolution</dt><dd>0.352&deg; &times; 0.234&deg; (&asymp; 23 &times; 26&nbsp;km, &asymp; 600&nbsp;km&sup2; per cell)</dd>
-                      <dt>Coverage</dt><dd>Ireland plus a 20&nbsp;km buffer</dd>
+                      <dt>Coverage</dt><dd>The whole island of Ireland plus a 20&nbsp;km buffer</dd>
+                      <dt>Boundary</dt><dd>Republic: the modellers&rsquo; own Ireland area and totals. Northern Ireland and All Ireland: sums of the map cells. Whole coastal cells are counted, and cells on the border are split by land area, so these totals are approximate and the parts do not add up exactly to the modellers&rsquo; Republic total</dd>
                       <dt>Aggregation</dt><dd>Day-weighted calendar-year mean of monthly fluxes</dd>
                       <dt>Uncertainty</dt><dd>15.9th&ndash;84.1st percentiles (1&sigma;-equivalent range)</dd>
                       <dt>Uncertainty layers</dt><dd>Posterior and prior 1&sigma; (half the 15.9th&ndash;84.1st range), relative posterior uncertainty, uncertainty reduction (1 &minus; &sigma;<sub>post</sub>/&sigma;<sub>prior</sub>) and significant difference (prior outside the posterior range)</dd>
@@ -4323,7 +4352,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                   <div class="ts-empty" id="tsEmpty">
                     <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
                     <b>No layers in the plot yet</b>
-                    <ol><li>Choose the gas and dataset (left panel).</li>
+                    <ol><li>Choose the gas, boundary and dataset (left panel).</li>
                         <li>Select the layer (left panel).</li>
                         <li>Choose the area: pixel, region or whole image (left panel or above).</li>
                         <li>Click <b>Add to plot</b> on the left.</li></ol>
@@ -5788,9 +5817,10 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugM1">
-              <p>Open <b>Spatial Mapping</b> from the Main Menu. <b>Time series</b> opens by default: under <b>Choose an analysis</b>, at the top of the left panel, its tab shows <b>ON</b>, the panel lists the steps for the area and the plot, and the graph panel is open on the right. If it does not show ON, select it. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>:</p>
+              <p>Open <b>Spatial Mapping</b> from the Main Menu. <b>Time series</b> opens by default: under <b>Choose an analysis</b>, at the top of the left panel, its tab shows <b>ON</b>, the panel lists the steps for the area and the plot, and the graph panel is open on the right. If it does not show ON, select it. Then, in <b>Step 1 &middot; Choose the gas, boundary and dataset</b>:</p>
               <ol class="ug-list">
                 <li><b>Emission gas or air pollutant</b>: pick what you want to follow, a greenhouse gas or an air pollutant. The list joins the three datasets, in groups (greenhouse gases, fluorinated gases, air pollutants, particulate matter, heavy metals, persistent organic pollutants).</li>
+                <li><b>Boundary</b>: All Ireland, the Republic of Ireland (the default) or Northern Ireland. The map, totals, time series, comparison and downloads follow it. Areas the dataset does not cover are greyed out: at present only the inverse model (CH&#8324; and N&#8322;O) covers Northern Ireland.</li>
                 <li><b>Dataset</b>: pick one of the cards. Each card shows the years it has for the chosen gas; a dataset without it is greyed out and cannot be selected.</li>
               </ol>
               <p><b>Which datasets have which gas</b> (the cards show it as soon as you pick a gas):</p>
@@ -6190,7 +6220,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
             </button>
             <div class="ug-step-body" id="ugC1">
-              <p>Open <b>Spatial Mapping</b> and, under <b>Choose an analysis</b> at the top of the left panel, select <b>Compare</b>. The <b>Comparison results</b> panel opens on the right of the map. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>:</p>
+              <p>Open <b>Spatial Mapping</b> and, under <b>Choose an analysis</b> at the top of the left panel, select <b>Compare</b>. The <b>Comparison results</b> panel opens on the right of the map. Then, in <b>Step 1 &middot; Choose the gas, boundary and dataset</b>:</p>
               <ol class="ug-list">
                 <li><b>Emission gas or air pollutant</b>: the gas of both layers, A and B.</li>
                 <li><b>Dataset</b>: the source of both layers. Each card shows the years it has for the gas; a dataset without it is greyed out.</li>
@@ -8889,6 +8919,79 @@ const MAP_GAS = (() => {
   if (isOn()) loadCatalog();
 })();
 
+/* ------------- 4a''. Boundary of the raster maps: Republic (default), Northern Ireland, All Ireland -------------
+ * The select #mapArea holds the value (raster bar of the dashboard); the buttons of step 1b drive it in the
+ * map window. /api/map/areas/ gives the outlines and the areas each dataset covers: the others are greyed
+ * out, and a dataset without the chosen area goes back to the Republic. */
+const MAP_AREA = (() => {
+  const sel = document.getElementById("mapArea"), dsSel = document.getElementById("mapDataset");
+  const btns = [...document.querySelectorAll(".ms-area-btn")], help = document.getElementById("msAreaHelp");
+  const NAMES = { island: "All Ireland", roi: "Republic of Ireland", ni: "Northern Ireland" };
+  const DEF = "roi";
+  const linked = new URLSearchParams(location.search).get("area") || "";   // a shared link; read now, the address is rewritten as the map moves
+  let cat = null, line = null;
+  map.createPane("mapAreaPane").style.zIndex = 425;               // above the cells, under the markers
+  const can = (a, ds = dsSel.value) => a === DEF || !!cat?.datasets?.[ds]?.areas.includes(a);
+  function say(text, warn){ help.textContent = text || ""; help.classList.toggle("warn", !!warn); }
+  const reason = () => cat?.datasets?.[dsSel.value]?.reason || "";
+  function sync(){
+    [...sel.options].forEach(o => { o.disabled = !can(o.value); o.title = o.disabled ? reason() : ""; });
+    btns.forEach(b => {
+      const a = b.dataset.area, on = a === sel.value, ok = can(a);
+      b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1;
+      b.classList.toggle("is-na", !ok); b.setAttribute("aria-disabled", String(!ok));
+      b.title = ok ? "" : reason();
+    });
+    sel.title = reason();
+    say(reason());
+    if (line) { line.remove(); line = null; }
+    if (sel.value !== DEF && cat)                                 // the outline; the border as well for All Ireland
+      line = L.layerGroup((sel.value === "island" ? ["island", "ni"] : ["ni"]).map(k => L.polygon(
+        cat.shapes[k].map(r => [r.map(([x, y]) => [y, x])]),
+        { pane: "mapAreaPane", interactive: false, fill: false, color: "#16324F", weight: 1.6 }))).addTo(map);
+  }
+  const bounds = () => cat?.shapes?.[sel.value] ? L.latLngBounds(cat.shapes[sel.value].flat().map(([x, y]) => [y, x])) : IRELAND_BOX;
+  function set(a){
+    if (!NAMES[a] || a === sel.value || !can(a)) return;
+    sel.value = a; sel.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  sel.addEventListener("change", () => {
+    sync();
+    if (map.getSize().x && map.getSize().y) map.flyToBounds(bounds(), { duration: .8, padding: [20, 20] });   // not a hidden map
+  });
+  dsSel.addEventListener("change", () => {
+    if (can(sel.value)) return sync();
+    const was = NAMES[sel.value];
+    sel.value = DEF; sel.dispatchEvent(new Event("change", { bubbles: true }));
+    say(`${reason()}. The boundary was set back from ${was} to the Republic.`, true);
+  });
+  btns.forEach((b, i) => {
+    b.addEventListener("click", () => can(b.dataset.area) ? set(b.dataset.area) : say(reason(), true));
+    b.addEventListener("keydown", e => {
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      for (let k = 1; k < btns.length; k++) {                     // the next area the dataset covers
+        const n = btns[(i + d * k + btns.length * k) % btns.length];
+        if (can(n.dataset.area)) { n.focus(); set(n.dataset.area); break; }
+      }
+    });
+  });
+  sync();
+  fetch("/api/map/areas/").then(r => r.json()).then(d => {
+    if (!d.ok) return;
+    cat = d; sync();
+    set(linked);
+  }).catch(() => say("The other boundaries could not be loaded.", true));
+  return {
+    get value(){ return sel.value; }, DEF, bounds, set,
+    name: a => NAMES[a || DEF] || a,
+    // " · Northern Ireland" for a chosen boundary, nothing for the Republic (the default)
+    suffix: (a, sep = " · ") => a && a !== DEF ? sep + NAMES[a] : "",
+    niShare: i => cat?.ni_share?.[i] ?? NaN,
+  };
+})();
+
 /* ------------- Dataset switch: MapEIre / EDGAR / Inverse Model ------------- */
 document.getElementById("mapDataset")?.addEventListener("change", e => {
   document.querySelectorAll(".raster-group[data-dataset]")
@@ -9368,7 +9471,7 @@ const EDGAR_UI = (() => {
   // Prior / Posterior / Difference come from the same response: restyle only.
   estimateSel.addEventListener("change", () => {
     const sel = selection();
-    if (current && ["model", "transport", "gas", "year"].every(k => current.sel[k] === sel[k])){
+    if (current && ["model", "transport", "gas", "year", "area"].every(k => current.sel[k] === sel[k])){
       current.sel.estimate = sel.estimate; draw();
     } else maybeLoad();
   });
@@ -9385,8 +9488,9 @@ const EDGAR_UI = (() => {
 
   function selection(){
     return { model: modelSel.value, transport: transportSel.value, gas: gasSel.value,
-             year: yearSel.value, estimate: estimateSel.value };
+             year: yearSel.value, estimate: estimateSel.value, area: MAP_AREA.value };
   }
+  document.getElementById("mapArea").addEventListener("change", () => { if (datasetSel.value === "inverse" && META) maybeLoad(); });
   function maybeLoad(){
     const sel = selection();
     if (sel.model && sel.transport && sel.gas && sel.year && sel.estimate) loadLayer(sel);
@@ -9479,7 +9583,8 @@ const EDGAR_UI = (() => {
     const unit = esc(layer.unit);
     const prior = num(layer.prior[i]), post = num(layer.posterior[i]), diff = post - prior;
     const pct = prior > 0 ? ` (${signed(diff / prior * 100)}%)` : "";
-    const frac = layer.country_fraction[i];
+    const frac = layer.country_fraction[i], ni = MAP_AREA.niShare(i);
+    if (layer.area && !(frac > 0)) return `Outside ${esc(layer.area_name)}`;
     const v = valueOf(layer, est, i);
     const sPost = valueOf(layer, "posterior_sigma", i), sPrior = valueOf(layer, "prior_sigma", i);
     const red = valueOf(layer, "uncertainty_reduction", i), rel = valueOf(layer, "relative_uncertainty", i);
@@ -9502,7 +9607,8 @@ const EDGAR_UI = (() => {
       <div>Prior <b>${fmtVal(prior)}</b> <span class="k">(1σ ${fmtVal(num(layer.prior_lo[i]))}–${fmtVal(num(layer.prior_hi[i]))})</span></div>
       ${est !== "difference" && est !== "significant_difference" ? `<div>Difference <b>${signed(diff)}</b>${pct}</div>` : ""}
       ${ensLine}${uncLines}
-      <div class="k">${frac > 0 ? `${Math.round(frac * 100)}% in ${isEns(sel) ? "the systems'" : `${esc(sel.model)}'s`} Ireland area` : "Outside the Ireland attribution area"}
+      <div class="k">${layer.area ? (ni > 0 && ni < 1 ? `Border cell: ${Math.round(ni * 100)}% of its land in Northern Ireland` : ni === 1 ? "Northern Ireland" : "Republic of Ireland")
+          : frac > 0 ? `${Math.round(frac * 100)}% in ${isEns(sel) ? "the systems'" : `${esc(sel.model)}'s`} Ireland area` : "Outside the Ireland attribution area"}
         · ${esc(META.cell_area_km2[i].toFixed(0))} km² · ${lat.toFixed(2)}°N, ${Math.abs(lng).toFixed(2)}°W</div>`;
   }
 
@@ -9571,8 +9677,8 @@ const EDGAR_UI = (() => {
     const rel = layer.country_fraction.map((f, i) => f > 0 ? valueOf(layer, "relative_uncertainty", i) : NaN)
       .filter(Number.isFinite).sort((x, y) => x - y);
     const med = rel.length ? rel[Math.floor(rel.length / 2)] : NaN;
-    if (layer.urr > 1) return `Cell ranges of this run are wider than its prior ranges (σ<sub>post</sub>/σ<sub>prior</sub> ${layer.urr.toFixed(2)} averaged over Irish cells), although its national total is constrained. Read cell uncertainty with care; use the Ireland total.`;
-    if (med > 150) return `Cell ranges of this run are very wide (median ${pctTxt(med)} of the flux): this system constrains large regions, not single cells. Read cell uncertainty with care; use the Ireland total.`;
+    if (layer.urr > 1) return `Cell ranges of this run are wider than its prior ranges (σ<sub>post</sub>/σ<sub>prior</sub> ${layer.urr.toFixed(2)} averaged over ${layer.area ? "the area's cells)" : "Irish cells), although its national total is constrained"}. Read cell uncertainty with care; use the ${layer.area ? "area" : "Ireland"} total.`;
+    if (med > 150) return `Cell ranges of this run are very wide (median ${pctTxt(med)} of the flux): this system constrains large regions, not single cells. Read cell uncertainty with care; use the ${layer.area ? "area" : "Ireland"} total.`;
     return "";
   }
 
@@ -9587,21 +9693,25 @@ const EDGAR_UI = (() => {
       const natUrr = nat && nat.urr != null ? nat.urr : null;
       const [constraintText, warn] = constraint(natUrr ?? layer.urr);
       const caveat = UNC_EST.has(sel.estimate) ? cellCaveat(layer) : "";
+      const place = esc(layer.area_name || "Ireland"), runs = layer.area_runs, split = layer.area_split?.[sel.estimate === "prior" ? "prior" : "posterior"];
+      const runRange = e => runs ? ` <span class="k">(runs ${gg(runs[e][0]).replace(" Gg", "")}–${gg(runs[e][1])})</span>` : "";
       const range = (lo, hi) => nat ? ` <span class="k">(1σ ${gg(lo).replace(" Gg", "")}–${gg(hi)})</span>` : "";
       div.innerHTML = `
         <div class="rt-kicker">Inverse model · ${esc(sel.year)}</div>
         <div class="rt-name">${esc(title(sel))}</div>
         <div class="rt-sector"><span class="code">${esc(runLabel(sel, layer))} · </span>${esc(gas.name)}</div>
         <span class="unit-badge" title="${isPctEst(sel.estimate) ? "Per cent" : "Annual mean flux density"}">${isPctEst(sel.estimate) ? "%" : esc(layer.unit)}</span>
-        <div class="rt-total" title="${nat ? "The modellers' own national total and its 15.9th–84.1st percentiles (day-weighted annual mean of the monthly values)" : "Sum of the map cells"}">Ireland posterior: <b>${gg(post)}</b> ${f} yr⁻¹${range(nat?.posterior_lo, nat?.posterior_hi)}</div>
-        <div class="rt-total">Prior: <b>${gg(prior)}</b>${range(nat?.prior_lo, nat?.prior_hi)} · difference <b>${signed(diff)} Gg</b>
+        <div class="rt-total" title="${nat ? "The modellers' own national total and its 15.9th–84.1st percentiles (day-weighted annual mean of the monthly values)" : layer.area ? "Approximate: sum of the map cells; whole coastal cells, border cells split by land area" : "Sum of the map cells"}">${place} posterior: <b>${gg(post)}</b> ${f} yr⁻¹${range(nat?.posterior_lo, nat?.posterior_hi)}${runRange("posterior")}</div>
+        <div class="rt-total">Prior: <b>${gg(prior)}</b>${range(nat?.prior_lo, nat?.prior_hi)}${runRange("prior")} · difference <b>${signed(diff)} Gg</b>
           (${signed(diff / prior * 100)}%)</div>
-        <div class="rt-total" title="Posterior 15.9th–84.1st range / prior range of ${natUrr != null ? "the national total" : "the Irish cells (average)"}">Constraint (σ<sub>post</sub>/σ<sub>prior</sub>): <b>${(natUrr ?? layer.urr).toFixed(2)}</b>${natUrr != null ? ` <span class="k">national · cells ${layer.urr.toFixed(2)}</span>` : ""}</div>
+        ${split ? `<div class="rt-total">Of the ${sel.estimate === "prior" ? "prior" : "posterior"}: Republic <b>${gg(split.roi)}</b> · Northern Ireland <b>${gg(split.ni)}</b></div>` : ""}
+        ${layer.area ? '<div class="rt-total k">Approximate totals: border cells are split by land area.</div>' : ""}
+        <div class="rt-total" title="Posterior 15.9th–84.1st range / prior range of ${natUrr != null ? "the national total" : layer.area ? `the cells of ${place} (average)` : "the Irish cells (average)"}">Constraint (σ<sub>post</sub>/σ<sub>prior</sub>): <b>${(natUrr ?? layer.urr).toFixed(2)}</b>${natUrr != null ? ` <span class="k">national · cells ${layer.urr.toFixed(2)}</span>` : ""}</div>
         <div class="rt-flag"${warn ? "" : ' style="color:var(--emerald-dark)"'}>${esc(constraintText)}</div>
-        ${nat && nat.months < 12 ? `<div class="rt-flag">${esc(sel.year)} has ${nat.months} months of data in this run</div>` : ""}
+        ${((nat || layer).months ?? 12) < 12 ? `<div class="rt-flag">${esc(sel.year)} has ${(nat || layer).months} months of data in this run</div>` : ""}
         ${caveat ? `<div class="rt-flag">${caveat}</div>` : ""}
-        ${isEns(sel) ? `<div class="rt-total k" title="${esc((layer.members || []).map(k => k.split("|").slice(0, 2).join(" ")).join(", "))}">Mean of the runs; ranges are the envelope of their 15.9th–84.1st percentiles (fluxie).</div>` : ""}
-        <button type="button" class="rt-nat" title="All inversions, every year, with their uncertainty and the EPA inventory"><i class="bi bi-graph-up" aria-hidden="true"></i> Ireland total over time</button>`;
+        ${isEns(sel) ? `<div class="rt-total k" title="${esc((layer.members || []).map(k => k.split("|").slice(0, 2).join(" ")).join(", "))}">Mean of the runs; ${layer.area ? "in brackets, the lowest and the highest run" : "ranges are the envelope of their 15.9th–84.1st percentiles (fluxie)"}.</div>` : ""}
+        <button type="button" class="rt-nat" title="All inversions, every year, with their uncertainty and the EPA inventory"><i class="bi bi-graph-up" aria-hidden="true"></i> ${layer.area ? "Republic" : "Ireland"} total over time</button>`;
       div.title = gas.represents;
       div.querySelector(".rt-nat").addEventListener("click", () => window.INV_NATIONAL?.open(sel.gas, runKey(sel)));
       L.DomEvent.disableClickPropagation(div);
@@ -9636,7 +9746,7 @@ const EDGAR_UI = (() => {
           <div class="cb-ticks">${ticks.map(t => `<span>${t}</span>`).join("")}</div>
         </div>
         ${sel.estimate === "significant_difference" ? `<div class="cb-zero"><i style="background:${NOT_SIG}"></i>Not significant: prior inside the posterior 1σ range</div>` : ""}
-        <div class="cb-zero"><i style="opacity:.45;background:${isDiv ? ramp[3] : ramp[5]}"></i>Outside the Ireland attribution area</div>
+        ${layer.area ? "" : `<div class="cb-zero"><i style="opacity:.45;background:${isDiv ? ramp[3] : ramp[5]}"></i>Outside the Ireland attribution area</div>`}
         <div class="cb-note">${scaleTxt}, fixed for all models and years ·
           ${UNC_EST.has(sel.estimate) ? "1σ = half the 15.9th–84.1st percentile range · " : ENS_EST.has(sel.estimate) ? "standard deviation of the runs' posteriors · " : ""}${esc(src.aggregation.toLowerCase())}${shown ? `<br>${esc(shown)}` : ""}</div>
         <div class="cb-source">Source: <a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.dataset)}</a>,
@@ -9654,7 +9764,7 @@ const EDGAR_UI = (() => {
     if (colorbar) map.removeControl(colorbar);
     titleCard = buildTitleCard(sel, layer); titleCard.addTo(map);
     colorbar = buildColorbar(sel, layer); colorbar.addTo(map);
-    setStatus(`Showing ${title(sel)}, ${runLabel(sel, layer)}, ${sel.year} · hover a cell for prior, posterior and uncertainty`
+    setStatus(`Showing ${title(sel)}, ${runLabel(sel, layer)}, ${sel.year}${MAP_AREA.suffix(sel.area, ", ")} · hover a cell for prior, posterior and uncertainty`
       + (UNC_EST.has(sel.estimate) ? " · uncertainty = half the 15.9th–84.1st percentile range" : ""));
   }
 
@@ -9663,6 +9773,7 @@ const EDGAR_UI = (() => {
     const token = ++reqToken;
     setStatus(`Loading ${title(sel)}, ${runLabel(sel)}, ${sel.year}…`);
     const { estimate, ...query } = sel;
+    if (query.area === MAP_AREA.DEF) delete query.area;
     fetch(`/api/inverse/layer/?${new URLSearchParams(query)}`)
       .then(r => r.json())
       .then(layer => {
@@ -9675,7 +9786,7 @@ const EDGAR_UI = (() => {
         if (!cellLayer) buildCells();
         cellLayer.addTo(map);
         draw();
-        if (first) map.fitBounds(cellLayer.getBounds(), { padding: [10, 10] });
+        if (first) map.fitBounds(layer.area ? MAP_AREA.bounds() : cellLayer.getBounds(), { padding: [10, 10] });
       })
       .catch(() => { if (token === reqToken) setStatus("The inverse model layer could not be loaded.", true); });
   }
@@ -10652,6 +10763,7 @@ function mapStateQuery(){
     ds: document.getElementById("mapDataset").value
   });
   if (MAP_GAS.key) q.set("gas", MAP_GAS.key);                                           // gas chosen in step 1
+  if (MAP_AREA.value !== MAP_AREA.DEF) q.set("area", MAP_AREA.value);                    // boundary of step 1
   if (document.documentElement.classList.contains("ms-aq")) q.set("mode", "AirQuality");   // map window in Air Quality
   return q.toString();
 }
@@ -11125,7 +11237,7 @@ if (MAP_STANDALONE) (function mapWindow(){
   function syncSteps(){
     const dsName = cards.find(c => c.dataset.ds === datasetSel.value)?.querySelector(".t").textContent || "";
     const gasName = gasUI ? gasUI.name() : "";
-    sum1.textContent = gasName ? `${gasName} · ${dsName}` : "Choose a gas first";
+    sum1.textContent = gasName ? `${gasName} · ${dsName}${MAP_AREA.suffix(MAP_AREA.value)}` : "Choose a gas first";
     sum1.classList.toggle("empty", !gasName);
     steps[1].classList.toggle("is-done", !!gasName);
     const group = rasterBar.querySelector(`.raster-group[data-dataset="${datasetSel.value}"]`);
@@ -11177,7 +11289,7 @@ if (MAP_STANDALONE) (function mapWindow(){
   const EXPORT_FIELDS = {
     mapeire: { year: "rasterYear", sector: "rasterSector", parameter: "rasterParam" },
     edgar:   { gas: "edgarGas", sector: "edgarSector", year: "edgarYear", month: "edgarMonth" },
-    inverse: { model: "invModel", transport: "invTransport", gas: "invGas", year: "invYear", estimate: "invEstimate" },
+    inverse: { model: "invModel", transport: "invTransport", gas: "invGas", year: "invYear", estimate: "invEstimate", area: "mapArea" },
   };
   function setDlStatus(msg, kind){
     dlStatus.textContent = msg;
@@ -11554,7 +11666,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     const lockedKey = name => name === "mapeire" ? "parameter" : "gas";
     function selB(){
       const a = selA(), out = {}, lk = lockedKey(ds());
-      Object.keys(EXPORT_FIELDS[ds()]).forEach(k => { out[k] = k === lk ? a[k] : (B[k]?.value || ""); });
+      Object.keys(EXPORT_FIELDS[ds()]).forEach(k => { out[k] = k === lk || k === "area" ? a[k] : (B[k]?.value || ""); });
       return out;
     }
     function label(sel){
@@ -11564,7 +11676,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         const period = sel.month === "annual" ? sel.year : `${M.months[sel.month - 1]} ${sel.year}`;
         return `${M.sectors[sel.sector].name}, ${period}`;
       }
-      return `${sel.model} ${sel.transport} ${estName(sel.estimate)} ${sel.year}`;
+      return `${sel.model} ${sel.transport} ${estName(sel.estimate)} ${sel.year}${MAP_AREA.suffix(sel.area, ", ")}`;
     }
     const estName = e => ESTIMATE_NAMES[e] || st.meta.inverse?.estimates?.[e]?.name || e;
     const FLUX_EST = e => e === "prior" || e === "posterior";
@@ -11737,7 +11849,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     function schedule(){ clearTimeout(st.timer); st.timer = setTimeout(run, 60); }
 
     function layerUrl(name, sel){
-      const keys = name === "edgar" ? ["gas", "sector", "year", "month"] : ["model", "transport", "gas", "year"];
+      const keys = name === "edgar" ? ["gas", "sector", "year", "month"] : ["model", "transport", "gas", "year", ...(MAP_AREA.suffix(sel.area) ? ["area"] : [])];
       return `/api/${name}/layer/?${new URLSearchParams(keys.map(k => [k, sel[k]]))}`;
     }
     function getLayer(name, sel){
@@ -11833,7 +11945,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       const sumA = A.reduce((s, x) => s + x, 0);
       const byV = used.slice().sort((x, y) => y.v - x.v);
       return {
-        dataset: name, mode, selA: a, selB: b, labelA: label(a), labelB: label(b), formula,
+        dataset: name, mode, selA: a, selB: b, area: name === "inverse" && MAP_AREA.suffix(a.area) ? MAP_AREA.name(a.area) : "", labelA: label(a), labelB: label(b), formula,
         unit, valueUnit: mode === "pct" ? "%" : unit, cells, used, stats, lim,
         totals: { a: totA, b: totB, unit: totUnit, range: natRange?.a && natRange?.b ? natRange : null, mean: meanTotals },
         share: { up, down, same: cells.length - up - down, n: cells.length },
@@ -12144,7 +12256,7 @@ if (MAP_STANDALONE) (function mapWindow(){
             : "The two ranges do not overlap: the difference between the totals is larger than the uncertainty."}</p>
           ${natBtns}
         </section>` : natBtns ? `<section class="cmp-sec">
-          <h4 class="cmp-sec-h">Ireland totals with uncertainty</h4>${natBtns}
+          <h4 class="cmp-sec-h">${R.area ? "Republic of Ireland" : "Ireland"} totals with uncertainty</h4>${natBtns}
         </section>` : ""}
         <section class="cmp-sec">
           <h4 class="cmp-sec-h">Cell ${pct ? "% change" : "difference"} B − A <span style="text-transform:none;font-weight:600;color:var(--text-muted)">(${esc(vu)})</span></h4>
@@ -12199,7 +12311,7 @@ if (MAP_STANDALONE) (function mapWindow(){
             <div><h4 class="cmp-sec-h">Largest decreases</h4>${topList(R.top.down, "down")}</div>
           </section>
           <button type="button" class="cmp-csv" id="cmpCsv"><i class="bi bi-filetype-csv"></i>Download statistics (CSV)</button>
-          <p class="cmp-note">Differences are B − A per grid cell${R.dataset === "inverse" ? ", inside both models' Ireland attribution areas" : ""}.${R.totals.mean ? " Uncertainty layers have no Ireland total: the cards show the mean of the compared cells." : " Totals for the inverse model are the modellers' own Ireland totals, with their 15.9th–84.1st percentile ranges."}</p>
+          <p class="cmp-note">Differences are B − A per grid cell${R.area ? `, inside ${esc(R.area)}` : R.dataset === "inverse" ? ", inside both models' Ireland attribution areas" : ""}.${R.totals.mean ? " Uncertainty layers have no Ireland total: the cards show the mean of the compared cells." : R.area ? ` Totals are approximate sums of the cells of ${esc(R.area)}: whole coastal cells, border cells split by land area.` : " Totals for the inverse model are the modellers' own Ireland totals, with their 15.9th–84.1st percentile ranges."}</p>
         </div></div>`;
       histogram();
       syncFig();
@@ -12601,7 +12713,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         const up = "#B2182B", dn = "#2166AC", sgnCol = v => v > 0 ? up : v < 0 ? dn : null;
         const fmtSigned = (v, u) => Number.isFinite(v) ? `${signed(v)}${u ? " " + u : ""}` : "–";
         const fmtPlain = (v, u) => Number.isFinite(v) ? `${fmtVal(v)}${u ? " " + u : ""}` : "–";
-        figBox(ctx, bx(0), Y_STAT, bw, STAT_H, t.mean ? "Mean of the compared cells" : "Ireland totals", [
+        figBox(ctx, bx(0), Y_STAT, bw, STAT_H, t.mean ? "Mean of the compared cells" : `${R.area || "Ireland"} totals`, [
           [t.mean ? "Mean A" : "Total A", fmtPlain(t.a, t.unit)],
           [t.mean ? "Mean B" : "Total B", fmtPlain(t.b, t.unit)],
           ["Change B − A", fmtSigned(dt, t.unit), sgnCol(dt)],
@@ -12665,11 +12777,12 @@ if (MAP_STANDALONE) (function mapWindow(){
         ctx.beginPath(); ctx.roundRect(M, Y_NOTE, IW, NOTE_H, 8);
         ctx.fillStyle = "#F4F7FA"; ctx.fill(); ctx.strokeStyle = "#C3CDD7"; ctx.stroke();
         const notes = [
-          ["Method", `B − A is computed cell by cell on the dataset's native ${RES[R.dataset]}${R.dataset === "inverse" ? ", inside both models' Ireland attribution areas" : ""}`
+          ["Method", `B − A is computed cell by cell on the dataset's native ${RES[R.dataset]}${R.area ? `, inside ${R.area}` : R.dataset === "inverse" ? ", inside both models' Ireland attribution areas" : ""}`
             + (pct ? "; % change = (B − A) / A × 100, leaving out cells where A is below 1% of its mean" : "")
             + ". Maps A and B share one log colour scale (1st–99.5th percentile of both); the B − A map uses a symmetric linear scale clipped at the 98th percentile of |B − A|."
             + " RMSD = √mean((B − A)²); normalised mean bias = Σ(B − A) / ΣA; the fit is ordinary least squares of B on A; Spearman ρ uses average ranks for ties."
             + (R.dataset === "inverse" ? (t.mean ? " Uncertainty layers have no Ireland total: the first box gives the mean of the compared cells."
+                                                 : R.area ? ` Totals are approximate sums of the cells of ${R.area} (border cells split by land area).`
                                                  : " Totals are the modellers' own Ireland totals with their 15.9th–84.1st percentile (1σ-equivalent) ranges.") : "")],
           ["Source", `${figSource(R)}. Coastline: Natural Earth.`],
           ["Produced", `INPACT Ireland Greenhouse Gas Policy Impact Explorer (inpact-epa.ie) · ${new Date().toLocaleDateString("en-IE", { day: "numeric", month: "short", year: "numeric" })} · ${dpi} dpi`],
@@ -12852,7 +12965,8 @@ if (MAP_STANDALONE) (function mapWindow(){
       if (ds() === "inverse") {
         const model = val("invModel"), transport = val("invTransport"), gas = val("invGas"), e = val("invEstimate");
         if (!model || !transport || !gas) return { missing: "Choose an inverse model, a transport model and a gas above." };
-        return { dataset: "inverse", model, transport, gas, estimate: ESTIMATES[e] ? e : "posterior" };
+        return { dataset: "inverse", model, transport, gas, estimate: ESTIMATES[e] ? e : "posterior",
+                 ...(MAP_AREA.value !== MAP_AREA.DEF ? { area: MAP_AREA.value } : {}) };
       }
       if (ds() === "mapeire") {
         const sector = val("rasterSector"), gas = val("rasterParam");
@@ -12865,14 +12979,14 @@ if (MAP_STANDALONE) (function mapWindow(){
     function shortName(def){
       if (def.dataset === "edgar") return `EDGAR ${optText("edgarSector")}${def.step === "monthly" ? " (monthly)" : ""}`;
       if (def.dataset === "mapeire") return `MapEIre ${optText("rasterSector")}`;
-      return `${def.model} ${def.transport} ${ESTIMATES[def.estimate]}`;
+      return `${def.model} ${def.transport} ${ESTIMATES[def.estimate]}${MAP_AREA.suffix(def.area, ", ")}`;
     }
     function defHtml(def){
       if (def.dataset === "mapeire")
         return `<b>MapEIre · ${esc(F(def.gas))} · ${esc(optText("rasterSector"))}</b><small>Annual values of the three MapEIre years (${esc(mapeireYears())}), plotted as three samples</small>`;
       if (def.dataset === "edgar")
         return `<b>EDGAR · ${esc(F(def.gas))} · ${esc(optText("edgarSector"))}</b><small>${def.step === "monthly" ? "Monthly values" : "Annual totals"}, every year of the dataset</small>`;
-      return `<b>Inverse model · ${esc(F(def.gas))} · ${esc(def.model)} ${esc(def.transport)}</b><small>${esc(ESTIMATES[def.estimate])} flux, every year of the run</small>`;
+      return `<b>Inverse model · ${esc(F(def.gas))} · ${esc(def.model)} ${esc(def.transport)}${MAP_AREA.suffix(def.area)}</b><small>${esc(ESTIMATES[def.estimate])} flux, every year of the run</small>`;
     }
     const keyOf = def => JSON.stringify(def);
     const plotGas = () => st.layers[0]?.def.gas || null;
@@ -12881,7 +12995,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     const aggText = l => st.where === "pixel" ? "Single pixel"
       : l.data?.fallback ? `${countyName() || "Region"} smaller than one cell: the cell at its centre`
       : l.data?.national ? "Ireland total (modellers' national figure, 1σ band)"
-      : `${st.where === "region" ? countyName() || "Region" : "Whole image"} ${st.agg} of ${l.data ? l.data.n_cells : "…"} cells`;
+      : `${st.where === "region" ? countyName() || "Region" : (l.def?.area ? MAP_AREA.name(l.def.area) : "Whole image")} ${st.agg} of ${l.data ? l.data.n_cells : "…"} cells`;
 
     // ---- data ----
     const locReady = () => st.where === "whole" || !!st.loc;
@@ -13217,11 +13331,13 @@ if (MAP_STANDALONE) (function mapWindow(){
         render(); syncAdd();
       }));
       renderStats(vis);
-      const units = new Set(vis.map(l => l.unit));
+      const units = new Set(vis.map(l => (l.data.unit || l.unit).replace(/ \((?:Ireland total|total of the cells)\)$/, "")));   // t yr⁻¹ either way
       noteEl.textContent = !vis.length ? "" : [
         st.where === "pixel" ? "Values of the grid cell under the point; EDGAR (0.1°) and inverse-model (≈ 25 km) cells differ in size." : "",
         scaling() ? `Dashed lines are scaled so their minimum–maximum matches the reference layer; the legend shows each scale, the tooltip, statistics and CSV give ${chgGraph() ? "unscaled" : "original"} values.` : "",
         !scaling() && units.size > 1 ? "The ticked layers have different units: switch on “Scale to first layer” to compare their shape." : "",
+        vis.some(l => l.def.area) && st.agg === "sum" ? "Northern Ireland and All Ireland are approximate sums of the map cells (border cells split by land area)"
+          + (vis.some(l => l.data.national) ? "; the Republic is the modellers' own total, so the parts do not add up exactly." : ".") : "",
         vis.some(l => l.data.lo) && bandEl.checked ? `Shaded band: the inverse model's 1σ-equivalent range ${st.where === "whole" ? "of the Ireland total" : "for the pixel"}.` : "",
         mapTime() ? `Red dot: ${mapTime().label}, the time of the map shown.` : "",
         chgGraph() ? `Change map: each line is its ${chg.mode === "pct" ? "% change" : "difference (value − base)"} from its own value at ${chgBaseName()}; the tooltip also gives the value.` : "",
@@ -13347,7 +13463,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       return out.sort((a, b) => Math.abs(a[0] - a[1]) - Math.abs(b[0] - b[1]) || a[0] - b[0]);
     }
     // ---- Map series of the grid: one of the layers in the plot (several can be overlaid on the graph) ----
-    const SRC_KEYS = { edgar: ["gas", "sector"], inverse: ["model", "transport", "gas", "estimate"], mapeire: ["sector", "parameter"] };
+    const SRC_KEYS = { edgar: ["gas", "sector"], inverse: ["model", "transport", "gas", "estimate", "area"], mapeire: ["sector", "parameter"] };
     const lastYear = l => { const t = (l.data?.t || []).filter(Number.isFinite); return t.length ? String(Math.floor(Math.max(...t))) : ""; };
     // The map query of a plot layer (the grid replaces the year or month with each time step)
     function layerQuery(l){
@@ -13356,7 +13472,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         const yr = ds() === "edgar" && val("edgarYear") ? val("edgarYear") : lastYear(l);
         q.set("gas", d.gas); q.set("sector", d.sector); q.set("year", yr); q.set("month", d.step === "monthly" ? "1" : "annual");
       } else if (d.dataset === "inverse") {
-        ["model", "transport", "gas", "estimate"].forEach(k => q.set(k, d[k])); q.set("year", lastYear(l));
+        ["model", "transport", "gas", "estimate"].forEach(k => q.set(k, d[k])); q.set("area", d.area || MAP_AREA.DEF); q.set("year", lastYear(l));
       } else {
         q.set("sector", d.sector); q.set("parameter", d.gas); q.set("year", lastYear(l));
       }
@@ -13391,6 +13507,7 @@ if (MAP_STANDALONE) (function mapWindow(){
           await choose("edgarMonth", d.step === "monthly" ? (m && m !== "annual" ? m : "1") : "annual");
         } else if (d.dataset === "inverse") {
           const yr = keepYear("invYear");
+          MAP_AREA.set(d.area || MAP_AREA.DEF);
           await choose("invModel", d.model); await choose("invTransport", d.transport); await choose("invGas", d.gas);
           await choose("invYear", yr); await choose("invEstimate", d.estimate);
         } else {
@@ -13681,7 +13798,7 @@ if (MAP_STANDALONE) (function mapWindow(){
       renderLayouts();
     });
     // The map layer's own selections (dataset, gas, year, month…) change its time steps
-    document.querySelectorAll("#mapDataset, #edgarGas, #edgarSector, #edgarYear, #edgarMonth, #invModel, #invTransport, #invGas, #invYear, #invEstimate")
+    document.querySelectorAll("#mapDataset, #edgarGas, #edgarSector, #edgarYear, #edgarMonth, #invModel, #invTransport, #invGas, #invYear, #invEstimate, #mapArea")
       .forEach(el => el.addEventListener("change", () => { if (withMap()) syncMapOpts(); }));
     setMapMode(mapMode.value);
     try { mapCb.checked = localStorage.getItem("inpact.tsIncludeMap") === "1"; } catch (e) {}
@@ -14282,8 +14399,8 @@ if (MAP_STANDALONE) (function mapWindow(){
       let html, cls = "";
       if (st.areaWarn) { html = esc(st.areaWarn); cls = "warn"; }
       else if (st.where === "whole") {
-        html = "Every Ireland cell of each dataset." + (st.agg === "sum"
-          ? " Inverse model: the modellers&rsquo; <b>Ireland total</b> with its 1&sigma; band." : ""); cls = "set"; }
+        html = "Every cell of each dataset inside its boundary (Republic, Northern Ireland or All Ireland)." + (st.agg === "sum"
+          ? " Inverse model, Republic: the modellers&rsquo; <b>Ireland total</b> with its 1&sigma; band." : ""); cls = "set"; }
       else if (st.where === "pixel") {
         html = L0 ? `Pixel at <b>${L0.lat.toFixed(3)}°N, ${lngTxt(L0.lng, 3)}</b>. Click elsewhere on the map to move it.` : "Click a cell on the map to choose the pixel.";
         cls = L0 ? "set" : "";
@@ -14405,7 +14522,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     pngBtn.addEventListener("click", exportPng);
     csvBtn.addEventListener("click", csv);
     // The left panel's layer is the next one to add: keep the box in step with it
-    ["edgarGas", "edgarSector", "invModel", "invTransport", "invGas", "invEstimate", "rasterSector", "rasterParam"].forEach(id => {
+    ["edgarGas", "edgarSector", "invModel", "invTransport", "invGas", "invEstimate", "mapArea", "rasterSector", "rasterParam"].forEach(id => {
       const el = $(id);
       el.addEventListener("change", () => { if (st.active) { setMsg(""); syncAdd(); } });
       new MutationObserver(() => st.active && syncAdd()).observe(el, { childList: true, attributes: true, attributeFilter: ["disabled"] });

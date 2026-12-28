@@ -31,6 +31,8 @@ from typing import Dict, Optional
 
 import numpy as np
 
+from . import areas
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 INVERSE_DIR = BASE_DIR / "data" / "InverseModel"
 METADATA_PATH = INVERSE_DIR / "inverse_metadata.json"
@@ -286,12 +288,49 @@ def _round(values: np.ndarray) -> list:
     return [None if not np.isfinite(v) else float(f"{v:.5g}") for v in values.tolist()]
 
 
-def layer(model: str, transport: str, gas: str, year: str) -> Optional[dict]:
+def _area_layer(out: dict, model: str, transport: str, gas: str, idx: int, area: str) -> dict:
+    """``out`` (a ``layer``) for Northern Ireland or All Ireland: only the cells of the area keep their
+    values, ``country_fraction`` is the part of each cell that counts, and the totals are the sums of
+    the cells (flux × cell area × part). The modellers have no total for these areas, so ``national``
+    is ``None``; the ensemble gives the range of its runs' totals instead (``area_runs``)."""
+    meta = load_metadata()
+    w = areas.inverse_weights(area)
+    km2 = np.asarray(meta["cell_area_km2"], dtype="float64")
+    run = meta["runs"][f"{model}|{transport}|{gas}"]
+    year = run["years"][idx]
+    grid = _load_grid(model, transport, gas)
+    cell = lambda name: np.nan_to_num(np.asarray(grid[name][idx], dtype="float64"))
+    total = lambda values, part: round(float((np.nan_to_num(values.astype("float64")) * km2 * part).sum()) / 1e6, 3)
+    for name in (*_LAYERS, "spread"):
+        if name in out:
+            out[name] = [v if part > 0 else None for v, part in zip(out[name], w)]
+    width = lambda e: float(((cell(f"{e}_hi") - cell(f"{e}_lo")) * w).sum())
+    prior_width = width("prior")
+    ni = areas.inverse_weights("ni")
+    out.update(area=area, area_name=areas.NAMES[area], country_fraction=w.tolist(), national=None,
+               months=(out["national"] or {}).get("months"),        # months of data behind the year
+               total_prior=total(grid["prior"][idx], w), total_posterior=total(grid["posterior"][idx], w),
+               urr=round(width("posterior") / prior_width, 3) if prior_width > 0 else 0.0)
+    if area == "island":
+        out["area_split"] = {e: {"ni": total(grid[e][idx], ni), "roi": total(grid[e][idx], w - ni)}
+                             for e in ("prior", "posterior")}
+    if model == ENSEMBLE:
+        runs = {}
+        for e in ("prior", "posterior"):
+            t = [total(_load_grid(*k.split("|"))[e][meta["runs"][k]["years"].index(year)], w) for k in run["members"]]
+            runs[e] = [min(t), max(t)]
+        out["area_runs"] = runs
+    return out
+
+
+def layer(model: str, transport: str, gas: str, year: str, area: str = "") -> Optional[dict]:
     """
     Cell values and Ireland totals for one run and year, or ``None`` if the
     selection is not valid. Inputs are checked against the metadata, never
-    used to build a path directly.
+    used to build a path directly. ``area``: "" or "roi" (the modellers' Ireland), "ni" or "island".
     """
+    if not areas.has("inverse", area):
+        return None
     meta = load_metadata()
     run = meta.get("runs", {}).get(f"{model}|{transport}|{gas}")
     if run is None:
@@ -302,7 +341,7 @@ def layer(model: str, transport: str, gas: str, year: str) -> Optional[dict]:
         return None
 
     grid = _load_grid(model, transport, gas)
-    return {
+    out = {
         **{name: _round(grid[name][idx]) for name in _LAYERS},
         "country_fraction": meta["country_fraction"][model],
         "unit": meta["unit"].format(gas=meta["gases"][gas]["formula"]),
@@ -314,6 +353,7 @@ def layer(model: str, transport: str, gas: str, year: str) -> Optional[dict]:
         "national": national_year(model, transport, gas, int(year)),
         **({"spread": _round(grid["spread"][idx]), "members": run["members"]} if model == ENSEMBLE else {}),
     }
+    return out if areas.key(area) == areas.DEFAULT else _area_layer(out, model, transport, gas, idx, area)
 
 
 def catalog() -> dict:

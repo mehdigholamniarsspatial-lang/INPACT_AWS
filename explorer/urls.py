@@ -23,6 +23,8 @@ urlpatterns = [
     path("api/map/export/<str:fmt>/", views.map_export, name="map_export"),
     # Time series of a pixel, region or the whole grid (map window's Time series panel)
     path("api/map/timeseries/", views.map_timeseries, name="map_timeseries"),
+    # Boundaries of the raster maps (Republic, Northern Ireland, All Ireland) and which dataset covers them
+    path("api/map/areas/", views.map_areas, name="map_areas"),
     path("api/map/counties/", views.map_counties, name="map_counties"),
     path("api/overlays/", views.overlay_catalog, name="overlay_catalog"),
     path("api/overlays/<str:layer_id>/", views.overlay_layer, name="overlay_layer"),

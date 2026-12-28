@@ -26,7 +26,7 @@ from typing import Optional
 
 import numpy as np
 
-from . import edgar, inverse, mapeire
+from . import areas, edgar, inverse, mapeire
 
 AGGREGATES = {"mean": np.nanmean, "median": np.nanmedian, "sum": np.nansum}
 WHERE = ("pixel", "region", "whole")
@@ -248,8 +248,14 @@ def _inverse(q: dict) -> Optional[dict]:
     if run is None or estimate not in ("prior", "posterior"):
         return None
     g = meta["grid"]
-    frac = np.asarray(meta["country_fraction"][model], dtype="float64")
-    ireland = np.flatnonzero(frac > 0)                     # the modellers' Ireland attribution area
+    area = areas.key(q.get("area"))
+    weights = areas.inverse_weights(area) if areas.has("inverse", area) else None
+    if area != areas.DEFAULT and weights is None:
+        return None
+    if area == "ni" and q.get("county"):
+        raise SelectionError("The counties are in the Republic of Ireland: draw a region over Northern Ireland instead.")
+    frac = weights if weights is not None else np.asarray(meta["country_fraction"][model], dtype="float64")
+    ireland = np.flatnonzero(frac > 0)                     # the modellers' Ireland attribution area, or the chosen one
     rows, cols = ireland // g["cols"], ireland % g["cols"]
     lat = g["north"] - (rows + 0.5) * g["dlat"]
     lng = g["west"] + (cols + 0.5) * g["dlon"]
@@ -261,7 +267,14 @@ def _inverse(q: dict) -> Optional[dict]:
             return None
         return lookup.get(r * g["cols"] + c)
 
-    sel, fallback = _pick(q, lat, lng, pixel_index, g["dlat"] / 2, g["dlon"] / 2)
+    try:
+        sel, fallback = _pick(q, lat, lng, pixel_index, g["dlat"] / 2, g["dlon"] / 2)
+    except SelectionError as err:
+        if weights is None:
+            raise
+        raise SelectionError(str(err).replace("draw it over Ireland", f"draw it over {areas.NAMES[area]}")
+                             .replace("the dataset's Ireland cells; click on Ireland",
+                                      f"the cells of {areas.NAMES[area]}; click inside it"))
     cells = ireland[sel]
     grid = inverse._load_grid(model, transport, gas)
     n_years = len(run["years"])
@@ -282,7 +295,8 @@ def _inverse(q: dict) -> Optional[dict]:
         "values": _combine(block, agg),
         "unit": unit, "formula": formula, "n_cells": int(sel.size), "fallback": fallback,
         "cell": None,
-        "title": f"Inverse {formula} · {model} {transport} · {estimate.capitalize()}",
+        "title": f"Inverse {formula} · {model} {transport} · {estimate.capitalize()}"
+                 + (f" · {areas.NAMES[area]}" if weights is not None else ""),
     }
     if q.get("where") == "pixel":
         idx = int(cells[0])
@@ -292,7 +306,7 @@ def _inverse(q: dict) -> Optional[dict]:
         if estimate != "difference":                        # 1σ-equivalent range of the single cell
             out["lo"] = _combine(grid[f"{estimate}_lo"][:n_years, cells].astype("float64"), "mean")
             out["hi"] = _combine(grid[f"{estimate}_hi"][:n_years, cells].astype("float64"), "mean")
-    elif q.get("where") == "whole" and agg == "sum":
+    elif q.get("where") == "whole" and agg == "sum" and weights is None:
         _national_total(out, model, transport, gas, estimate, run["years"], formula)
     return out
 

@@ -33,7 +33,7 @@ from xml.sax.saxutils import escape
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
-from . import edgar, inverse, mapeire, timeseries
+from . import areas, edgar, inverse, mapeire, timeseries
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 OUTLINE_PATH = BASE_DIR / "data" / "boundaries" / "ireland_outline.json"
@@ -273,6 +273,8 @@ class Layer:
     # Clipped to a time series region (box, polygon or county): its rings as (lon, lat) and the credit
     clip_rings: List[List[Tuple[float, float]]] = field(default_factory=list)
     clip_credit: str = ""
+    # Boundary of the map (explorer/areas.py); "" = the Republic, the default
+    area: str = ""
     # Set by ``jpeg``: the map frame in output pixels and its corners in degrees (Web Mercator inside),
     # sent as the X-Map-Frame header so the page can draw its own vector layers on the map
     frame: Optional[dict] = None
@@ -382,8 +384,15 @@ _EST_RANGE = {k: v.get("range") for k, v in inverse.ESTIMATES.items()}
 NOT_SIG = (207, 213, 219)       # significant difference: Ireland cell within the posterior 1σ range (page: #cfd5db)
 
 
+def _area_suffix(sel: dict, sep: str) -> str:
+    """The chosen boundary in titles and file names; nothing for the Republic, the default."""
+    a = areas.key(sel.get("area"))
+    return "" if a == areas.DEFAULT else sep + areas.NAMES.get(a, a)
+
+
 def _inverse_layer(q: dict) -> Layer:
-    data = inverse.layer(q.get("model", ""), q.get("transport", ""), q.get("gas", ""), q.get("year", ""))
+    data = inverse.layer(q.get("model", ""), q.get("transport", ""), q.get("gas", ""), q.get("year", ""),
+                         q.get("area", ""))
     est = q.get("estimate", "")
     if data is None or est not in _ESTIMATES:
         raise SelectionError("Unknown inverse model selection.")
@@ -402,6 +411,7 @@ def _inverse_layer(q: dict) -> Layer:
     unit = "%" if kind in ("pct", "pctdiv") else data["unit"]
     p_lo, p_hi = _EST_RANGE[est] or (0, 100)
     frac = data["country_fraction"]
+    area_name = data.get("area_name", "")           # Northern Ireland or All Ireland: only its cells have values
     s = data["scale"]
     log_rg = s["sigma"] if kind == "sigma" else s["flux"]
     lim = s["difference"]["limit"]
@@ -435,7 +445,7 @@ def _inverse_layer(q: dict) -> Layer:
     arr = np.where(np.isfinite(values), values, NODATA).astype(np.float32).reshape(rows, cols)
     title = f"{gas['formula']} — {q['year']} — {_ESTIMATES[est]}"
     if kind == "div":
-        swatches = [(_fade(diverging(0.5), 0.45), "Outside the Ireland attribution area")]
+        swatches = [] if area_name else [(_fade(diverging(0.5), 0.45), "Outside the Ireland attribution area")]
         if est == "significant_difference":
             swatches.append((NOT_SIG, "Not significant: prior within the posterior 1σ range"))
         legend = Legend(
@@ -450,7 +460,7 @@ def _inverse_layer(q: dict) -> Layer:
         legend = Legend(
             title=title, unit="%", kind="stops", lo=p_lo, hi=p_hi, stops=[rainbow(i / 10) for i in range(11)],
             ticks=[(0, f"≤ {p_lo:g}%"), (0.25, mid(0.25)), (0.5, mid(0.5)), (0.75, mid(0.75)), (1, f"≥ {p_hi:g}%")],
-            swatches=[(_fade(rainbow(0.6), 0.45), "Outside the Ireland attribution area")],
+            swatches=[] if area_name else [(_fade(rainbow(0.6), 0.45), "Outside the Ireland attribution area")],
             note=f"Linear, {p_lo:g}–{p_hi:g} % · "
                  + ("SD of the runs / ensemble mean" if est == "model_agreement" else "posterior 1σ / posterior")
                  + " · fixed for all models and years"
@@ -461,14 +471,14 @@ def _inverse_layer(q: dict) -> Layer:
             title=title, unit="%", kind="diverging", lo=-p_hi, hi=p_hi,
             ticks=[(0, f"≤ −{p_hi:g}% (range widened)"), (0.25, f"−{p_hi / 2:g}%"), (0.5, "0"),
                    (0.75, f"+{p_hi / 2:g}%"), (1, f"+{p_hi:g}% (range narrowed)")],
-            swatches=[(_fade(diverging(0.5), 0.45), "Outside the Ireland attribution area")],
+            swatches=[] if area_name else [(_fade(diverging(0.5), 0.45), "Outside the Ireland attribution area")],
             note="1 − posterior 1σ / prior 1σ · linear, symmetric" + _filter_note(signed=True),
         )
     else:
         legend = Legend(
             title=title, unit=data["unit"], kind="log",
             lo=log_rg["lo"], hi=log_rg["hi"], ticks=_log_ticks(log_rg["lo"], log_rg["hi"]),
-            swatches=[(_fade(rainbow(0.6), 0.45), "Outside the Ireland attribution area")],
+            swatches=[] if area_name else [(_fade(rainbow(0.6), 0.45), "Outside the Ireland attribution area")],
             note="Log scale · fixed for all models and years"
                  + (" · standard deviation of the runs' posteriors" if est == "model_spread"
                     else " · 1σ = half the 15.9th–84.1st percentile range" if kind == "sigma" else "") + _filter_note(),
@@ -483,23 +493,33 @@ def _inverse_layer(q: dict) -> Layer:
             if est in inverse.UNCERTAINTY_ESTIMATES or inverse.ESTIMATES[est].get("ensemble")
             else f"total flux — {_ESTIMATES[est]}")
     members = data.get("members") or []
+    area_facts = []
+    if data.get("area_runs"):
+        area_facts.append(("Range of the runs", "{:,.1f} – {:,.1f} Gg (posterior totals)".format(*data["area_runs"]["posterior"])))
+    if data.get("area_split"):
+        sp = data["area_split"]["posterior"]
+        area_facts.append(("Of which", f"Republic {sp['roi']:,.1f} Gg, Northern Ireland {sp['ni']:,.1f} Gg"))
+    if area_name:
+        area_facts.append(("Totals", "approximate: whole coastal cells; cells on the border split by land area"))
     who = (f"Ensemble of {len(members)} runs ({'FLEXPART + NAME' if q['transport'] == 'All' else q['transport']})"
            if members else f"{q['model']} {q['transport']}")
     return Layer(
-        stem=_slug("PARIS", q["model"], q["transport"], q["gas"], q["year"], est),
-        title=f"{who} · Ireland · PARIS inverse model",
+        stem=_slug("PARIS", q["model"], q["transport"], q["gas"], q["year"], est, *([data["area"]] if area_name else [])),
+        area=data.get("area", ""),
+        title=f"{who} · {area_name or 'Ireland'} · PARIS inverse model",
         subtitle=f"{gas['formula']} {what} — {q['year']}   [{unit}]",
         legend=legend,
         source=f"{src['dataset']} · {src['credit']}" + _access(src),
         about=_about("inverse", src),
         facts=[
-            ("Ireland posterior", f"{tot_post:,.2f} Gg {gas['formula']} yr⁻¹"),
-            ("Ireland prior", f"{tot_prior:,.2f} Gg ({gas['prior']})"),
+            (f"{area_name or 'Ireland'} posterior", f"{tot_post:,.2f} Gg {gas['formula']} yr⁻¹"),
+            (f"{area_name or 'Ireland'} prior", f"{tot_prior:,.2f} Gg ({gas['prior']})"),
             ("Difference", f"{diff:+,.2f} Gg ({diff / tot_prior * 100:+.1f}%)"),
             *([("Ireland total 1σ range", f"{nat['posterior_lo']:,.1f} – {nat['posterior_hi']:,.1f} Gg"),
                ("National constraint", f"{nat['urr']:.2f} (posterior / prior range, modellers' totals)")]
               if nat.get("urr") is not None else []),
-            ("Cell constraint", f"{data['urr']:.2f} (σ posterior / σ prior, Ireland cell average)"),
+            ("Cell constraint", f"{data['urr']:.2f} (σ posterior / σ prior, {area_name or 'Ireland'} cell average)"),
+            *area_facts,
             *([("Runs (mean)", ", ".join(m.split("|")[0] + " " + m.split("|")[1] for m in members))] if members else []),
             ("Resolution", src["resolution"]),
         ],
@@ -509,6 +529,7 @@ def _inverse_layer(q: dict) -> Layer:
         tif_values=arr, tif_geo=(west, north, dlon, dlat),
         tif_meta={"DATASET": src["dataset"], "MODEL": q["model"], "TRANSPORT": q["transport"],
                   "GAS": gas["formula"], "YEAR": q["year"], "ESTIMATE": _ESTIMATES[est],
+                  **({"BOUNDARY": area_name} if area_name else {}),
                   "UNITS": unit, "SOURCE": src["url"]},
     )
 
@@ -602,7 +623,7 @@ def _mapeire_layer(q: dict) -> Layer:
 # Comparison: layer B − layer A of the same dataset (EDGAR or inverse model)
 # ---------------------------------------------------------------------------
 _EDGAR_KEYS = ("gas", "sector", "year", "month")
-_INVERSE_KEYS = ("model", "transport", "gas", "year", "estimate")
+_INVERSE_KEYS = ("model", "transport", "gas", "year", "estimate", "area")
 _MAPEIRE_KEYS = ("year", "sector", "parameter")
 _COMPARE_NAMES = {"edgar": "EDGAR", "inverse": "PARIS inverse model", "mapeire": "MapEIre"}
 
@@ -614,7 +635,7 @@ def _edgar_label(meta: dict, sel: dict) -> str:
 
 def _inverse_label(sel: dict) -> str:
     est = _ESTIMATES.get(sel["estimate"], sel["estimate"])
-    return f"{sel['model']} {sel['transport']} {est} {sel['year']}"
+    return f"{sel['model']} {sel['transport']} {est} {sel['year']}" + _area_suffix(sel, ", ")
 
 
 def _quantile(sorted_vals: np.ndarray, p: float) -> float:
@@ -695,8 +716,8 @@ def _compare_layer(q: dict) -> Layer:
             raise SelectionError("Unknown inverse model estimate.")
         if (_EST_KIND[ea] in ("pct", "pctdiv")) != (_EST_KIND[eb] in ("pct", "pctdiv")):
             raise SelectionError("Compare estimates in the same unit: two fluxes or 1σ layers, or two % layers.")
-        la = inverse.layer(*(sel_a[k] for k in _INVERSE_KEYS[:4]))
-        lb = inverse.layer(*(sel_b[k] for k in _INVERSE_KEYS[:4]))
+        la = inverse.layer(*(sel_a[k] for k in _INVERSE_KEYS[:4]), sel_a["area"])
+        lb = inverse.layer(*(sel_b[k] for k in _INVERSE_KEYS[:4]), sel_b["area"])
         if la is None or lb is None:
             raise SelectionError("Unknown inverse model selection.")
         for e, L in ((ea, la), (eb, lb)):
@@ -722,8 +743,8 @@ def _compare_layer(q: dict) -> Layer:
         src = meta["source"]
         source = f"{src['dataset']} · {src['credit']}" + _access(src)
         about = _about("inverse", src)
-        stem_a = f"{sel_a['model']}-{sel_a['transport']}-{sel_a['estimate']}-{sel_a['year']}"
-        stem_b = f"{sel_b['model']}-{sel_b['transport']}-{sel_b['estimate']}-{sel_b['year']}"
+        stem_a = f"{sel_a['model']}-{sel_a['transport']}-{sel_a['estimate']}-{sel_a['year']}" + (f"-{sel_a['area']}" if _area_suffix(sel_a, "") else "")
+        stem_b = f"{sel_b['model']}-{sel_b['transport']}-{sel_b['estimate']}-{sel_b['year']}" + (f"-{sel_b['area']}" if _area_suffix(sel_b, "") else "")
         tif_rows, tif_cols, tif_geo = grid["rows"], grid["cols"], (grid["west"], grid["north"], grid["dlon"], grid["dlat"])
         flat_index = np.arange(a.size)
 
@@ -783,6 +804,7 @@ def _compare_layer(q: dict) -> Layer:
     return Layer(
         stem=_slug({"edgar": "EDGAR", "inverse": "PARIS", "mapeire": "MapEIre"}[ds], sel_a["gas"], "diff",
                    stem_b, "minus", stem_a, mode),
+        area=sel_a.get("area", ""),
         tif_epsg=tif_epsg, tif_centres=tif_centres,
         title=f"{name} · {formula} {what}: B − A",
         subtitle=f"B: {label_b}  −  A: {label_a}   [{value_unit}]",
@@ -795,6 +817,8 @@ def _compare_layer(q: dict) -> Layer:
 
 def build_layer(q: dict) -> Layer:
     dataset = q.get("dataset", "")
+    if q.get("area") and dataset in areas.AVAILABLE and not areas.has(dataset, q["area"]):
+        raise SelectionError(areas.AVAILABLE[dataset]["reason"] or "Unknown boundary.")
     if q.get("compare") == "1":
         return _compare_layer(q)
     if change_on(q):
@@ -1104,12 +1128,15 @@ def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(FONT_DIR / name), size * SS)
 
 
-def _outline() -> List[List[Tuple[float, float]]]:
+def _outline(area: str = "") -> List[List[Tuple[float, float]]]:
+    """Ireland's coastline; with the boundary set to Northern Ireland or All Ireland, also the border."""
+    border = [] if areas.key(area) == areas.DEFAULT else \
+        [[tuple(p) for p in r] for r in areas.catalog()["shapes"].get("ni", [])]
     try:
         data = json.loads(OUTLINE_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return []
-    return [[tuple(p) for p in r["ring"]] for r in data.get("rings", [])]
+        return border
+    return [[tuple(p) for p in r["ring"]] for r in data.get("rings", [])] + border
 
 
 def _wrap(draw: ImageDraw.ImageDraw, text: str, font, width: int) -> List[str]:
@@ -1257,7 +1284,7 @@ def jpeg(layer: Layer) -> Tuple[bytes, str]:
         d.line([frame[0] - 10 * s, y, frame[0], y], fill=TEXT, width=2 * s)
         d.text((frame[0] - 18 * s, y), _deg(lat, "N", "S"), font=tick_f, fill=TEXT, anchor="rm")
     # Ireland's coastline only for the whole country: with a region, only its own boundary is drawn
-    for ring in ([] if layer.clip_rings else _outline()):
+    for ring in ([] if layer.clip_rings else _outline(layer.area)):
         pts = [xy(lon, lat) for lon, lat in ring]
         d.line(pts + [pts[0]], fill=(34, 40, 49), width=2 * s, joint="curve")
     # The time series region: a bold black line on a white casing
@@ -1334,7 +1361,7 @@ def jpeg(layer: Layer) -> Tuple[bytes, str]:
 
     # Footer: source and provenance
     foot = [" ".join(([layer.about] if layer.about else []) + [f"Source: {layer.source}"]),
-            " · ".join(([] if layer.clip_rings else ["Coastline: Natural Earth"])
+            " · ".join(([] if layer.clip_rings else ["Coastline: Natural Earth"] + (["Border: OpenStreetMap"] if layer.area else []))
                        + ([layer.clip_credit] if layer.clip_credit else [])
                        + (["Black line: the time series region"] if layer.clip_rings else []))
             + f" · INPACT Ireland Greenhouse Gas Policy Impact Explorer (inpact-epa.ie) · generated {date.today():%d %b %Y}"]
@@ -1380,7 +1407,7 @@ def grid_steps(q: dict) -> Tuple[List[Tuple[dict, str]], dict]:
         if not run or gas is None or q.get("estimate") not in _ESTIMATES:
             raise SelectionError("Unknown inverse model selection.")
         steps = [({**q, "year": str(y)}, str(y)) for y in run["years"]]
-        return steps, {"what": "annual maps", "legend": f"{gas['formula']} · {_ESTIMATES[q['estimate']]}"}
+        return steps, {"what": "annual maps", "legend": f"{gas['formula']} · {_ESTIMATES[q['estimate']]}" + _area_suffix(q, " · ")}
     if ds == "mapeire":
         meta = mapeire.load_metadata()
         code, sector = q.get("parameter", ""), q.get("sector", "")
@@ -1806,7 +1833,7 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
     ox = gx0 + (gw - (cols * cell_w + (cols - 1) * gap)) / 2
     oy = gy0 + (gh - (rows * (label_h + cell_h) + (rows - 1) * gap)) / 2
     lab_f = font(min(26, max(15, label_h * 0.62)), True)
-    coast = [] if region else _outline()   # with a region, only its own boundary is drawn
+    coast = [] if region else _outline(layers[0].area)   # with a region, only its own boundary is drawn
     coast_col = (34, 40, 49)
     for i, (L, label) in enumerate(zip(panels, panel_labels)):
         r, c = divmod(i, cols)
@@ -1916,7 +1943,7 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
 
     # Footer
     foot = [" ".join(([first.about] if first.about else []) + [f"Source: {first.source}"]),
-            " · ".join(([] if region else ["Coastline: Natural Earth"])
+            " · ".join(([] if region else ["Coastline: Natural Earth"] + (["Border: OpenStreetMap"] if first.area else []))
                        + ([first.clip_credit] if first.clip_credit else [])
                        + (["Black line: the time series region"] if region else []))
             + f" · {rows} × {cols} grid, one colour scale for all maps"
@@ -1929,7 +1956,7 @@ def grid_jpeg(q: dict, rows: int, cols: int, region: bool, stats: bool = False) 
     out = io.BytesIO()
     img.resize((GRID_W, GRID_H), Image.LANCZOS).save(out, format="JPEG", quality=92, dpi=(300, 300), optimize=True)
     part = _region(q)[1] if region else ""
-    stem = _slug(first.stem.split("_")[0], q.get("gas", ""), q.get("sector", "") or f"{q.get('model', '')}-{q.get('transport', '')}",
+    stem = _slug(first.stem.split("_")[0], q.get("gas", ""), q.get("sector", "") or f"{q.get('model', '')}-{q.get('transport', '')}" + (f"-{first.area}" if first.area else ""),
                  q.get("estimate", ""), f"{labels[0]}-{labels[-1]}".replace(" ", ""),
                  f"{q['chg_mode']}-from-{info['base']}".replace(" ", "") if change_on(q) else "", part, f"grid{rows}x{cols}")
     return out.getvalue(), f"{stem}.jpg"
@@ -2056,7 +2083,7 @@ def compare_maps_jpeg(q: dict) -> Tuple[bytes, str]:
     col_w = (DW - 2 * 20 - 2 * gap) / 3
     k = min(col_w / (mx1 - mx0), map_h / (my1 - my0))
     fw, fh = (mx1 - mx0) * k, (my1 - my0) * k
-    coast = _outline()
+    coast = _outline(q.get("area", "") if q.get("dataset") == "inverse" else "")
     pct = q.get("mode") == "pct"
     panels = [("A", la, ld.tif_meta.get("LAYER_A", "")), ("B", lb, ld.tif_meta.get("LAYER_B", "")),
               ("B − A", ld, "% change (B − A) / A" if pct else "Difference")]

@@ -26,7 +26,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from . import feedback_store, feedback_survey
-from . import edgar, inverse, mapeire
+from . import areas, edgar, inverse, mapeire
 from . import timeseries
 from . import overlays
 from . import map_export as map_export_mod
@@ -311,8 +311,15 @@ def overlay_layer(request, layer_id):
     return resp
 
 
-_TS_KEYS = ("dataset", "where", "agg", "gas", "sector", "step", "model", "transport", "estimate", "poly",
+_TS_KEYS = ("dataset", "where", "agg", "gas", "sector", "step", "model", "transport", "estimate", "area", "poly",
             "county", "lat", "lng", "s", "w", "n", "e")
+
+
+def map_areas(request):
+    """Boundaries of the raster maps (Republic, Northern Ireland, All Ireland) and the datasets that cover them."""
+    resp = JsonResponse({"ok": True, **areas.catalog()}, json_dumps_params={"ensure_ascii": False})
+    resp["Cache-Control"] = "no-cache"
+    return resp
 
 
 def map_counties(request):
@@ -352,7 +359,7 @@ def inverse_catalog(request):
 
 def inverse_layer(request):
     """Prior / posterior cell values, uncertainty range and Ireland totals for one run and year."""
-    q = {k: (request.GET.get(k) or "").strip() for k in ("model", "transport", "gas", "year")}
+    q = {k: (request.GET.get(k) or "").strip() for k in ("model", "transport", "gas", "year", "area")}
     try:
         data = inverse.layer(**q)
     except Exception:
@@ -375,7 +382,7 @@ def inverse_national(request):
     return resp
 
 
-_LAYER_KEYS = ("year", "sector", "parameter", "gas", "month", "model", "transport", "estimate")
+_LAYER_KEYS = ("year", "sector", "parameter", "gas", "month", "model", "transport", "estimate", "area")
 # Plus a second layer (b_*) and the difference mode when comparing two layers
 _EXPORT_KEYS = ("dataset", "compare", "mode", *_LAYER_KEYS, *(f"b_{k}" for k in _LAYER_KEYS),
                 # the colours, colour range slider and background value of the map's "Map style" step
