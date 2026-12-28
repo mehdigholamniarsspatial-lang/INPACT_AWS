@@ -26,7 +26,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from . import feedback_store, feedback_survey
-from . import areas, edgar, inverse, mapeire
+from . import areas, edgar, emep, inverse, mapeire
 from . import timeseries
 from . import overlays
 from . import map_export as map_export_mod
@@ -272,6 +272,29 @@ def edgar_layer(request):
     return resp
 
 
+def emep_catalog(request):
+    """Grid geometry, years, sectors and credits for the EMEP ammonia layers."""
+    data = emep.catalog()
+    if not data:
+        return JsonResponse({"ok": False, "detail": "EMEP layers are not available."}, status=503)
+    return JsonResponse({"ok": True, **data}, json_dumps_params={"ensure_ascii": False})
+
+
+def emep_layer(request):
+    """Cell values, unit and colour scale for one EMEP ammonia sector, year and boundary."""
+    q = {k: (request.GET.get(k) or "").strip() for k in ("gas", "sector", "year", "area")}
+    try:
+        data = emep.layer(**q)
+    except Exception:
+        logger.exception("Failed to load EMEP layer %s", q)
+        return JsonResponse({"ok": False, "detail": "The EMEP layer could not be loaded."}, status=500)
+    if data is None:
+        return JsonResponse({"ok": False, "detail": "Unknown EMEP selection."}, status=404)
+    resp = JsonResponse({"ok": True, **data}, json_dumps_params={"ensure_ascii": False})
+    resp["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
 def edgar_totals(request):
     """All years of one gas summed over sectors, as log levels (landing banner map, hero.js)."""
     gas = (request.GET.get("gas") or "CO2").strip().upper()
@@ -406,7 +429,7 @@ def map_export(request, fmt):
     """
     Download the layer selected on the map as a GeoTIFF (``fmt="geotiff"``),
     a JPEG map with legend (``fmt="jpeg"``) or both in one ZIP (``fmt="zip"``).
-    Same query as the layer endpoints plus ``dataset`` (mapeire | edgar | inverse).
+    Same query as the layer endpoints plus ``dataset`` (mapeire | edgar | emep | inverse).
     ``fmt="grid"``: a JPEG with one map per time step (``rows`` × ``cols`` panels, one legend);
     ``fmt="steps"``: those time steps as JSON, for the page's panel layout choices and its animation;
     ``fmt="frame"``: the JPEG map of time step ``step`` (0-based), one colour scale for every step;

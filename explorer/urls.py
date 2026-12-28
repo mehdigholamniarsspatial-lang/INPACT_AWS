@@ -15,6 +15,8 @@ urlpatterns = [
     path("api/edgar/", views.edgar_catalog, name="edgar_catalog"),
     path("api/edgar/layer/", views.edgar_layer, name="edgar_layer"),
     path("api/edgar/totals/", views.edgar_totals, name="edgar_totals"),
+    path("api/emep/", views.emep_catalog, name="emep_catalog"),
+    path("api/emep/layer/", views.emep_layer, name="emep_layer"),
     path("api/inverse/", views.inverse_catalog, name="inverse_catalog"),
     path("api/inverse/layer/", views.inverse_layer, name="inverse_layer"),
     # Ireland national totals with their 15.9th–84.1st range, per run, and the EPA inventory

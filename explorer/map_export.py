@@ -33,7 +33,7 @@ from xml.sax.saxutils import escape
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
-from . import areas, edgar, inverse, mapeire, timeseries
+from . import areas, edgar, emep, inverse, mapeire, timeseries
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 OUTLINE_PATH = BASE_DIR / "data" / "boundaries" / "ireland_outline.json"
@@ -224,6 +224,8 @@ _ABOUT = {
     "edgar_ap": "EDGAR v8.1 is the European Commission JRC independent bottom-up inventory of air-pollutant "
                 "emissions, calculated from activity statistics and emission factors and mapped with spatial "
                 "proxies.",
+    "emep": "EMEP/CEIP grids map the ammonia emissions that each country reports under the UNECE Air Convention: "
+            "Ireland for the Republic and the United Kingdom for Northern Ireland.",
     "inverse": "PARIS inverse-model estimates are top-down emissions in which atmospheric measurements and "
                "transport models correct a prior emission map.",
     "mapeire": "MapEIre maps Ireland's national emission inventory (EPA) in fine spatial detail, distributing "
@@ -375,6 +377,55 @@ def _edgar_layer(q: dict) -> Layer:
         tif_values=arr.reshape(rows, cols), tif_geo=(west, north, res, res),
         tif_meta={"DATASET": src["dataset"], "GAS": gas["formula"], "SECTOR": sector["name"],
                   "PERIOD": period, "UNITS": data["unit"], "SOURCE": src["url"]},
+    )
+
+
+def _emep_layer(q: dict) -> Layer:
+    data = emep.layer(q.get("gas", ""), q.get("sector", ""), q.get("year", ""), q.get("area", ""))
+    if data is None:
+        raise SelectionError("Unknown EMEP selection.")
+    meta = emep.load()
+    gas, sector, grid, src = meta["gases"][q["gas"]], meta["sectors"][q["sector"]], meta["grid"], meta["source"]
+    west, north, res, rows, cols = grid["west"], grid["north"], grid["res"], grid["rows"], grid["cols"]
+    lo, hi = data["scale"]["lo"], data["scale"]["hi"]
+    arr = np.full(rows * cols, NODATA, dtype=np.float32)
+    cells, cell_vals = [], []
+    for idx, v in zip(grid["cells"], data["values"]):
+        if v is None:
+            continue                        # outside the boundary
+        arr[idx] = v
+        if hidden(v):
+            continue
+        r, c = divmod(idx, cols)
+        w, n = west + c * res, north - r * res
+        cells.append((w, n - res, w + res, n, rainbow(_seq_t(v, lo, hi)) if v > 0 else ZERO_RGB))
+        cell_vals.append((float(v), False))
+    name = areas.NAMES[areas.key(q.get("area"))]
+    split = data.get("area_split")
+    lin = _PALETTE.get().linear
+    return Layer(
+        stem=_slug("EMEP", q["gas"], q["sector"], q["year"], *([data["area"]] if data["area"] else [])),
+        area=data["area"],
+        title=f"EMEP · {gas['formula']} emissions · {sector['name']} · {name}",
+        subtitle=f"{q['year']} annual total   [{data['unit']}]",
+        legend=Legend(
+            title=f"{gas['formula']} · {q['year']} annual total", unit=data["unit"], kind="log", lo=lo, hi=hi,
+            ticks=_lin_ticks(hi) if lin else _log_ticks(lo, hi),
+            swatches=[] if hidden(0.0) else [(ZERO_RGB, "0 (no emission assigned)")],
+            note=f"{'Linear' if lin else 'Log'} scale, the same for every boundary · tonnes of pollutant" + _filter_note()),
+        source=f"{src['dataset']} · {src['credit']} · accessed {src['accessed']}, clipped to the island" + _access(src),
+        about=_about("emep", src),
+        facts=[
+            (f"{name} total", f"{fmt(data['total'])} t {gas['formula']}"),
+            *([("Of which", f"Republic {fmt(split['roi'])} t, Northern Ireland {fmt(split['ni'])} t")] if split else []),
+            ("Sector", f"{sector['name']} ({sector['code']})"),
+            ("Cells with emission", f"{data['nonzero_cells']} of {data['cells']}"),
+            ("Resolution", src["resolution"]),
+        ],
+        cells=cells, cell_vals=cell_vals, cell_kind="log",
+        tif_values=arr.reshape(rows, cols), tif_geo=(west, north, res, res),
+        tif_meta={"DATASET": src["dataset"], "GAS": gas["formula"], "SECTOR": sector["name"], "YEAR": q["year"],
+                  "BOUNDARY": name, "UNITS": data["unit"], "SOURCE": src["url"], "LICENCE": "CC BY 4.0"},
     )
 
 
@@ -825,6 +876,8 @@ def build_layer(q: dict) -> Layer:
         return _change_map(q)
     if dataset == "edgar":
         return _edgar_layer(q)
+    if dataset == "emep":
+        return _emep_layer(q)
     if dataset == "inverse":
         return _inverse_layer(q)
     if dataset == "mapeire":

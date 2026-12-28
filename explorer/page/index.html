@@ -3741,6 +3741,12 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                     <span class="ms-ds-na"></span>
                     <span class="ms-ds-check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
                   </button>
+                  <button type="button" class="ms-ds-card" role="radio" data-ds="emep">
+                    <span class="ms-ds-top"><i class="bi bi-moisture" aria-hidden="true"></i><span class="t">EMEP</span></span>
+                    <span class="s">Reported ammonia for the whole island, by sector, 0.1&deg; grid (2024).</span>
+                    <span class="ms-ds-na"></span>
+                    <span class="ms-ds-check" aria-hidden="true"><i class="bi bi-check-lg"></i></span>
+                  </button>
                   <button type="button" class="ms-ds-card" role="radio" data-ds="inverse">
                     <span class="ms-ds-top"><i class="bi bi-broadcast" aria-hidden="true"></i><span class="t">Inverse model</span></span>
                     <span class="s">PARIS top-down CH&#8324;, N&#8322;O from atmospheric observations.</span>
@@ -3926,6 +3932,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <select class="form-select form-select-sm" id="mapDataset" aria-label="Select emission dataset">
                 <option value="mapeire">MapEIre</option>
                 <option value="edgar">EDGAR</option>
+                <option value="emep">EMEP (ammonia)</option>
                 <option value="inverse" selected>Inverse Model</option>
               </select>
             </div>
@@ -3994,6 +4001,20 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
               <div class="raster-field">
                 <label for="edgarMonth">Period</label>
                 <select class="form-select form-select-sm" id="edgarMonth" aria-label="Select annual total or month" disabled></select>
+              </div>
+            </div>
+            <div class="raster-group" id="emepFields" data-dataset="emep" hidden>
+              <div class="raster-field">
+                <label for="emepGas">Pollutant</label>
+                <select class="form-select form-select-sm" id="emepGas" aria-label="Select air pollutant" disabled></select>
+              </div>
+              <div class="raster-field">
+                <label for="emepSector">Sector</label>
+                <select class="form-select form-select-sm" id="emepSector" aria-label="Select EMEP sector" disabled></select>
+              </div>
+              <div class="raster-field">
+                <label for="emepYear">Year</label>
+                <select class="form-select form-select-sm" id="emepYear" aria-label="Select year" disabled></select>
               </div>
             </div>
             <div class="raster-field raster-opacity">
@@ -4096,6 +4117,28 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
                   <div class="ms-info-links">
                     <a href="https://edgar.jrc.ec.europa.eu/dataset_ghg2025" target="_blank" rel="noopener"><i class="bi bi-database"></i>EDGAR GHG 2025 dataset<i class="bi bi-box-arrow-up-right ext"></i></a>
                     <a href="https://edgar.jrc.ec.europa.eu/dataset_ap81" target="_blank" rel="noopener"><i class="bi bi-database"></i>EDGAR v8.1 air pollutants<i class="bi bi-box-arrow-up-right ext"></i></a>
+                  </div>
+                </div>
+
+                <div class="ms-info" data-ds="emep" hidden>
+                  <p class="ms-info-lead"><b>EMEP</b> maps the ammonia (NH&#8323;) emissions that countries report under the UNECE Air Convention. The map covers the whole island: Ireland&rsquo;s own figures for the Republic and the United Kingdom&rsquo;s for Northern Ireland. Nearly all of it comes from farming.</p>
+                  <div class="ms-info-more" id="msInfoMoreEmep"><div>
+                    <dl class="ms-facts">
+                      <dt>Dataset</dt><dd>EMEP/CEIP 2026 gridded emissions, accessed 28 December 2026</dd>
+                      <dt>Provider</dt><dd>EMEP Centre on Emission Inventories and Projections (CC&nbsp;BY&nbsp;4.0); clipped to the island here</dd>
+                      <dt>Resolution</dt><dd>0.1&deg; &times; 0.1&deg; (&asymp; 7 &times; 11&nbsp;km)</dd>
+                      <dt>Year here</dt><dd>2024</dd>
+                      <dt>Sectors</dt><dd>All sectors, Agriculture &ndash; Livestock (GNFR K), Agriculture &ndash; Other (GNFR L) and every other sector together</dd>
+                      <dt>Boundary</dt><dd>Every cell that touches the land is kept. A cell on the border holds Ireland&rsquo;s part and the UK&rsquo;s part: each boundary shows its own, and All Ireland their sum</dd>
+                    </dl>
+                    <ul class="ms-notes">
+                      <li>Only 2024 is shown, so there is no time series or comparison. In the source, Northern Ireland&rsquo;s share of the UK total jumps in 2015, 2019 and 2023, which looks like a change of mapping and not of emissions, so its earlier years do not make a trend.</li>
+                      <li>The two countries map their emissions with their own methods, so patterns can differ at the border.</li>
+                      <li>Ammonia here differs from MapEIre and EDGAR, which use other years, grids and methods.</li>
+                    </ul>
+                  </div></div>
+                  <div class="ms-info-links">
+                    <a href="https://www.ceip.at/the-emep-grid/gridded-emissions" target="_blank" rel="noopener"><i class="bi bi-database"></i>EMEP/CEIP gridded emissions<i class="bi bi-box-arrow-up-right ext"></i></a>
                   </div>
                 </div>
 
@@ -4970,6 +5013,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
         <span class="data-chip"><i class="bi bi-grid-3x3"></i>EPA MapEIre gridded emissions (1&nbsp;km)</span>
         <span class="data-chip"><i class="bi bi-layers"></i>EDGAR gridded GHG emissions (European Commission JRC)</span>
         <span class="data-chip"><i class="bi bi-cloud-haze2"></i>EDGAR v8.1 gridded air pollutant emissions, 1970&ndash;2022 (European Commission JRC)</span>
+        <span class="data-chip"><i class="bi bi-moisture"></i>EMEP/CEIP 2026 gridded ammonia emissions, island of Ireland, 2024 (CC BY 4.0)</span>
         <span class="data-chip"><i class="bi bi-broadcast"></i>PARIS inverse-model (top-down) estimates, via the ICOS Carbon Portal</span>
         <span class="data-chip"><i class="bi bi-geo-alt"></i>ICOS Ireland atmospheric monitoring stations</span>
         <span class="data-chip"><i class="bi bi-wind"></i>Google Project Air View, Dublin (air quality)</span>
@@ -5789,13 +5833,14 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
           </div>
         </div>
 
-        <!-- The three datasets -->
+        <!-- The datasets -->
         <div class="ug-card">
-          <h3 class="ug-card-title"><i class="bi bi-stack"></i>Three datasets, three views of Ireland&rsquo;s emissions</h3>
+          <h3 class="ug-card-title"><i class="bi bi-stack"></i>Four datasets, four views of Ireland&rsquo;s emissions</h3>
           <div class="ug-ideas">
             <div class="ug-idea"><b><i class="bi bi-grid-3x3"></i> MapEIre</b><span>The EPA&rsquo;s national inventory mapped on a 1&nbsp;km grid (Aarhus University). <em>Years: 2015, 2016 and 2019.</em> Layers: <b>Year &rarr; Sector &rarr; Pollutant</b>, with 33 pollutants (greenhouse gases, air pollutants, heavy metals and persistent organic pollutants) for 15 GNFR source sectors.</span></div>
             <div class="ug-idea"><b><i class="bi bi-layers"></i> EDGAR</b><span>The European Commission JRC&rsquo;s bottom-up inventory on a 0.1&deg; grid. Layers: <b>Pollutant &rarr; Sector &rarr; Year &rarr; Period</b>. <b>Greenhouse gases</b> (EDGAR 2025 GHG): CO&#8322; (fossil), CH&#8324; and N&#8322;O across eight sectors, <em>2000&ndash;2024, annual or monthly</em>. <b>Air pollutants</b> (EDGAR v8.1): NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon by detailed IPCC sector, <em>1970&ndash;2022, annual; monthly 2000&ndash;2022 for sector totals</em>.</span></div>
             <div class="ug-idea"><b><i class="bi bi-broadcast"></i> Inverse model</b><span>Top-down CH&#8324; and N&#8322;O fluxes from the Horizon Europe PARIS project, estimated from atmospheric measurements. <em>Years: 2013&ndash;2024 (NAME runs) or 2016&ndash;2024 (FLEXPART runs; the source describes 2017&ndash;2024).</em> Layers: <b>Inverse model &rarr; Transport model &rarr; Gas &rarr; Year &rarr; Estimate</b>.</span></div>
+            <div class="ug-idea"><b><i class="bi bi-moisture"></i> EMEP</b><span>Reported ammonia (NH&#8323;) for the whole island, Republic and Northern Ireland, on a 0.1&deg; grid. <em>Year: 2024.</em> Layer: <b>Sector</b>. A map and its download; no time series or comparison.</span></div>
           </div>
           <div class="ug-note"><i class="bi bi-info-circle"></i><span>MapEIre has three years (2015, 2016 and 2019), so its time series shows <b>three samples</b>: the points are the data, and the dashed line between 2016 and 2019 only links them (no values exist in between).</span></div>
         </div>
@@ -5824,13 +5869,14 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <div class="ug-step-body" id="ugM1">
               <p>Open <b>Spatial Mapping</b> from the Main Menu. <b>Time series</b> opens by default: under <b>Choose an analysis</b>, at the top of the left panel, its tab shows <b>ON</b>, the panel lists the steps for the area and the plot, and the graph panel is open on the right. If it does not show ON, select it. Then, in <b>Step 1 &middot; Choose the gas and dataset</b>:</p>
               <ol class="ug-list">
-                <li><b>Emission gas or air pollutant</b>: pick what you want to follow, a greenhouse gas or an air pollutant. The list joins the three datasets, in groups (greenhouse gases, fluorinated gases, air pollutants, particulate matter, heavy metals, persistent organic pollutants).</li>
+                <li><b>Emission gas or air pollutant</b>: pick what you want to follow, a greenhouse gas or an air pollutant. The list joins the datasets, in groups (greenhouse gases, fluorinated gases, air pollutants, particulate matter, heavy metals, persistent organic pollutants).</li>
                 <li><b>Dataset</b>: pick one of the cards. Each card shows the years it has for the chosen gas; a dataset without it is greyed out and cannot be selected.</li>
-                <li><b>Boundary</b>: the small map icons under the selected dataset are the areas it covers: <b>All-island</b>, <b>ROI</b> (Republic of Ireland, the default) and <b>NI</b> (Northern Ireland). The map, totals, time series, comparison and downloads follow the one you pick. At present only the inverse model (CH&#8324; and N&#8322;O) has all three; EDGAR and MapEIre have ROI.</li>
+                <li><b>Boundary</b>: the small map icons under the selected dataset are the areas it covers: <b>All-island</b>, <b>ROI</b> (Republic of Ireland, the default) and <b>NI</b> (Northern Ireland). The map, totals, time series, comparison and downloads follow the one you pick. At present the inverse model (CH&#8324; and N&#8322;O) and EMEP (NH&#8323;) have all three; EDGAR and MapEIre have ROI.</li>
               </ol>
               <p><b>Which datasets have which gas</b> (the cards show it as soon as you pick a gas):</p>
               <ul class="ug-list">
-                <li><b>CH&#8324;</b> and <b>N&#8322;O</b>: all three datasets.</li>
+                <li><b>CH&#8324;</b> and <b>N&#8322;O</b>: MapEIre, EDGAR and the inverse model.</li>
+                <li><b>NH&#8323;</b>: also in EMEP, for the whole island (2024 only: a map and its download, no time series or comparison).</li>
                 <li><b>CO&#8322;</b>: MapEIre and EDGAR (EDGAR: fossil CO&#8322; only).</li>
                 <li><b>NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC, PM&#8322;.&#8325;, PM&#8321;&#8320;, black carbon</b>: MapEIre and EDGAR (MapEIre reports sulphur oxides, SO&#8339;, as SO&#8322;).</li>
                 <li><b>Organic carbon</b>: EDGAR only. <b>Fluorinated gases, TSP, heavy metals and persistent organic pollutants</b>: MapEIre only.</li>
@@ -9363,6 +9409,176 @@ const EDGAR_UI = (() => {
   }
 })();
 
+/* ------------- 4c'. EMEP gridded ammonia (Sector/Year), 0.1°, whole island ------------- */
+(function emepOverlay(){
+  const $ = id => document.getElementById(id);
+  const datasetSel = $("mapDataset"), gasSel = $("emepGas"), sectorSel = $("emepSector"), yearSel = $("emepYear");
+  const areaSel = $("mapArea"), clearBtn = $("rasterClear"), statusEl = $("rasterStatus"), opacityEl = $("rasterOpacity");
+  if (!datasetSel || !gasSel) return;
+  const { esc, fmtVal, rainbow, fill } = GRID_UI;
+  const renderer = L.canvas({ padding: 0.3 });
+  let META = null, cellLayer = null, rects = [], current = null, colorbar = null, titleCard = null, reqToken = 0;
+  let opacity = +opacityEl.value / 100;
+  const isOn = () => datasetSel.value === "emep";
+  const setStatus = (msg, warn) => { statusEl.textContent = msg || ""; statusEl.classList.toggle("warn", !!warn); };
+  const areaName = sel => MAP_AREA.name(sel.area);
+
+  document.addEventListener("maplayers:clear", () => { clearSelection(); if (isOn() && !META) loadCatalog(); });
+  clearBtn.addEventListener("click", () => { if (isOn()) clearSelection(); });
+  [gasSel, sectorSel, yearSel].forEach(s => s.addEventListener("change", () => { yearSel.disabled = !sectorSel.value; maybeLoad(); }));
+  areaSel.addEventListener("change", () => { if (isOn() && META) maybeLoad(); });
+  opacityEl.addEventListener("input", () => { opacity = +opacityEl.value / 100; if (current) restyle(); });
+  document.addEventListener("mappalette:change", () => {
+    if (!current || !colorbar) return;
+    restyle();
+    map.removeControl(colorbar); colorbar = buildColorbar(current.layer); colorbar.addTo(map);
+  });
+
+  function clearSelection(){
+    reqToken++;
+    removeLayer();
+    if (META) resetSelectors();
+    if (isOn()) setStatus("");
+  }
+  function removeLayer(){
+    if (cellLayer && map.hasLayer(cellLayer)) map.removeLayer(cellLayer);
+    if (colorbar) { map.removeControl(colorbar); colorbar = null; }
+    if (titleCard) { map.removeControl(titleCard); titleCard = null; }
+    current = null;
+    if (isOn()) clearBtn.disabled = true;
+  }
+  function resetSelectors(){
+    fill(gasSel, Object.entries(META.gases).map(([k, g]) => [k, `${g.formula} · ${g.name}`]), "Select pollutant");
+    // ammonia is the only pollutant here; in the map window it waits for the gas of step 1
+    if (MAP_GAS.key || !document.documentElement.classList.contains("map-standalone")) gasSel.value = Object.keys(META.gases)[0];
+    fill(sectorSel, Object.entries(META.sectors).map(([k, s]) => [k, `${s.name} · ${s.code}`]), "Select sector");
+    fill(yearSel, META.years.slice().reverse().map(y => [String(y), String(y)]), "Select year");
+    yearSel.value = String(META.years.at(-1));
+    gasSel.disabled = sectorSel.disabled = false; yearSel.disabled = true;
+  }
+  function maybeLoad(){
+    const sel = { gas: gasSel.value, sector: sectorSel.value, year: yearSel.value, area: MAP_AREA.value };
+    if (sel.gas && sel.sector && sel.year) loadLayer(sel);
+  }
+
+  // One rectangle per 0.1° cell of the island, built once; the cells of the chosen boundary are on the map
+  function buildCells(){
+    const g = META.grid;
+    cellLayer = L.featureGroup();
+    rects = g.cells.map((idx, i) => {
+      const north = g.north - Math.floor(idx / g.cols) * g.res, west = g.west + (idx % g.cols) * g.res;
+      const r = L.rectangle([[north - g.res, west], [north, west + g.res]], { renderer, stroke: false, fillOpacity: 0 });
+      r.centre = [north - g.res / 2, west + g.res / 2];
+      return r.bindTooltip(() => cellTooltip(i), { sticky: true, direction: "top", className: "edgar-tip" });
+    });
+  }
+  function cellTooltip(i){
+    if (!current) return "";
+    const { sel, layer } = current, v = layer.values[i], [lat, lng] = rects[i].centre;
+    if (v == null) return "";
+    const share = layer.total > 0 ? v / layer.total * 100 : 0;
+    return `<div class="popup-title">${fmtVal(v)} t ${esc(META.gases[sel.gas].formula)}</div>
+      <div class="k">${esc(META.sectors[sel.sector].name)} · ${esc(sel.year)}, annual total</div>
+      ${v > 0 ? `<div>${share < 0.01 ? "&lt; 0.01" : share.toFixed(2)}% of the ${esc(areaName(sel))} total</div>` : '<div class="k">No emission assigned to this cell</div>'}
+      <div class="k">Cell centre ${lat.toFixed(2)}°N, ${Math.abs(lng).toFixed(2)}°W</div>`;
+  }
+  function colourOf(v, s){
+    const lo = Math.log10(s.lo), hi = Math.log10(s.hi);
+    return rainbow((Math.log10(Math.min(Math.max(v, s.lo), s.hi)) - lo) / (hi - lo));
+  }
+  function rangeInfo(){
+    if (!current) return null;
+    const { sel, layer } = current;
+    if (!layer._ext) { const pos = layer.values.filter(v => v > 0); layer._ext = [Math.min(...pos), Math.max(...pos)]; }
+    const [mn, mx] = layer._ext;
+    return { key: "emep|" + JSON.stringify(sel), kind: "log", min: mn, max: mx, lo: mn, hi: mx };
+  }
+  GRID_UI.range.register({ priority: 1, info: rangeInfo });
+  function restyle(){
+    const { layer } = current, R = GRID_UI.range, info = rangeInfo();
+    rects.forEach((r, i) => {
+      const v = layer.values[i];
+      if (v == null) return;
+      r.setStyle(R.isBg(v) || R.outside(info, v) ? { fillOpacity: 0 }
+        : v > 0 ? { fillColor: colourOf(v, layer.scale), fillOpacity: opacity }
+        : { fillColor: "#ffffff", fillOpacity: opacity * 0.3 });
+    });
+  }
+
+  function control(position, cls, html, title){
+    const ctrl = L.control({ position });
+    ctrl.onAdd = () => {
+      const div = L.DomUtil.create("div", cls);
+      div.innerHTML = html;
+      if (title) div.title = title;
+      L.DomEvent.disableClickPropagation(div);
+      return div;
+    };
+    return ctrl;
+  }
+  function buildTitleCard(sel, layer){
+    const gas = META.gases[sel.gas], sec = META.sectors[sel.sector], sp = layer.area_split;
+    return control("topright", "raster-title", `
+      <div class="rt-kicker">EMEP${esc(MAP_AREA.suffix(sel.area))} · ${esc(sel.year)}, annual total</div>
+      <div class="rt-name">${esc(gas.formula)} emissions: ${esc(sec.name)}</div>
+      <div class="rt-sector"><span class="code">${esc(sec.code)} · </span>${esc(gas.name)}</div>
+      <span class="unit-badge" title="Tonnes of pollutant per 0.1° × 0.1° grid cell">${esc(layer.unit)}</span>
+      <div class="rt-total">${esc(areaName(sel))} total: <b>${fmtVal(layer.total)}</b> t ${esc(gas.formula)}</div>
+      ${sp ? `<div class="rt-total">Republic <b>${fmtVal(sp.roi)}</b> t · Northern Ireland <b>${fmtVal(sp.ni)}</b> t</div>` : ""}`, sec.contents);
+  }
+  function buildColorbar(layer){
+    const src = META.source, s = layer.scale, R = GRID_UI.range, info = rangeInfo(), shown = R.note(info);
+    const zeroOn = !R.isBg(0) && R.filter(info).lo === null;
+    return control("bottomleft", "raster-colorbar", `
+      <div class="cb-title">Emission per 0.1° grid cell</div>
+      <div class="cb-unit">${esc(layer.unit)}</div>
+      <div class="cb-row">
+        <div class="cb-gradient" style="background:linear-gradient(to top, ${GRID_UI.palette.stops().join(",")})"></div>
+        <div class="cb-ticks"><span>${fmtVal(s.hi)}</span><span>${fmtVal(Math.sqrt(s.lo * s.hi))}</span><span>≤ ${fmtVal(s.lo)}</span></div>
+      </div>
+      ${zeroOn ? '<div class="cb-zero"><i></i>0 (no emission assigned)</div>' : ""}
+      <div class="cb-note">Log scale, the same for every boundary · tonnes of pollutant${shown ? `<br>${esc(shown)}` : ""}</div>
+      <div class="cb-source">Source: <a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.dataset)}</a>,
+        ${esc(src.credit)} · accessed ${esc(src.accessed)} · ${esc(src.resolution)}, clipped to the island</div>`);
+  }
+
+  function loadLayer(sel){
+    const token = ++reqToken, label = `${META.gases[sel.gas].formula}, ${META.sectors[sel.sector].name}, ${sel.year}${MAP_AREA.suffix(sel.area, ", ")}`;
+    setStatus(`Loading ${label}…`);
+    fetch(`/api/emep/layer/?${new URLSearchParams(sel)}`)
+      .then(r => r.json())
+      .then(layer => {
+        if (token !== reqToken) return;
+        if (!layer.ok) { setStatus(layer.detail || "The EMEP layer could not be loaded.", true); return; }
+        const first = !current;
+        removeLayer();
+        current = { sel, layer };
+        clearBtn.disabled = false;
+        if (!cellLayer) buildCells();
+        cellLayer.clearLayers();
+        rects.forEach((r, i) => { if (layer.values[i] != null) cellLayer.addLayer(r); });
+        restyle();
+        cellLayer.addTo(map);
+        titleCard = buildTitleCard(sel, layer).addTo(map);
+        colorbar = buildColorbar(layer).addTo(map);
+        if (first) map.fitBounds(MAP_AREA.bounds(), { padding: [20, 20] });
+        setStatus(`Showing ${label} · ${layer.nonzero_cells} of ${layer.cells} cells non-zero · hover a cell for its value`);
+      })
+      .catch(() => { if (token === reqToken) setStatus("The EMEP layer could not be loaded.", true); });
+  }
+  function loadCatalog(){
+    setStatus("Loading EMEP layers…");
+    fetch("/api/emep/")
+      .then(r => r.json())
+      .then(d => {
+        if (!d.ok) { setStatus(d.detail || "EMEP layers are not available.", true); return; }
+        META = d; resetSelectors();
+        if (isOn()) setStatus("EMEP: choose a sector to map ammonia.");
+      })
+      .catch(() => setStatus("The list of EMEP layers could not be loaded.", true));
+  }
+})();
+
 /* ------------- 4d. Inverse model (PARIS top-down): Model/Transport/Gas/Year/Estimate ------------- */
 (function inverseOverlay(){
   const datasetSel   = document.getElementById("mapDataset");
@@ -11201,7 +11417,7 @@ if (MAP_STANDALONE) (function mapWindow(){
   const opacityEl = document.getElementById("rasterOpacity");
   document.getElementById("msStep2Inner").prepend(rasterBar);   // before the compare column B
   // The dataset's gas fields are set from step 1 (gas, then dataset): hidden in step 2
-  ["rasterParam", "edgarGas", "invGas"].forEach(id => document.getElementById(id)?.closest(".raster-field")?.classList.add("ms-gas-field"));
+  ["rasterParam", "edgarGas", "emepGas", "invGas"].forEach(id => document.getElementById(id)?.closest(".raster-field")?.classList.add("ms-gas-field"));
   document.getElementById("msStep3Inner").appendChild(opacityEl.closest(".raster-opacity"));
   const steps = Object.fromEntries([...document.querySelectorAll("#mapSide .ms-step")].map(s => [s.dataset.step, s]));
   const [sum1, sum2, sum3, sum4] = ["msSum1", "msSum2", "msSum3", "msSum4"].map(id => document.getElementById(id));
@@ -11304,6 +11520,7 @@ if (MAP_STANDALONE) (function mapWindow(){
   const EXPORT_FIELDS = {
     mapeire: { year: "rasterYear", sector: "rasterSector", parameter: "rasterParam" },
     edgar:   { gas: "edgarGas", sector: "edgarSector", year: "edgarYear", month: "edgarMonth" },
+    emep:    { gas: "emepGas", sector: "emepSector", year: "emepYear", area: "mapArea" },
     inverse: { model: "invModel", transport: "invTransport", gas: "invGas", year: "invYear", estimate: "invEstimate", area: "mapArea" },
   };
   function setDlStatus(msg, kind){
@@ -11455,7 +11672,7 @@ if (MAP_STANDALONE) (function mapWindow(){
   // gas field (hidden here) with it. Kept per viewer; a link's ?gas= picks it too.
   gasUI = (() => {
     const sel = document.getElementById("msGas"), help = document.getElementById("msGasHelp");
-    const KEY = "inpact.mapGas", DS = { mapeire: "MapEIre", edgar: "EDGAR", inverse: "Inverse model" };
+    const KEY = "inpact.mapGas", DS = { mapeire: "MapEIre", edgar: "EDGAR", emep: "EMEP", inverse: "Inverse model" };
     const GROUPS = ["Greenhouse gases", "Fluorinated gases", "Air pollutants · Gases", "Air pollutants · Particulate matter",
                     "Heavy metals", "Persistent organic pollutants", "Other"];
     const AP_GROUP = { "Acidifying gases": "Air pollutants · Gases", "Ozone precursors": "Air pollutants · Gases",
@@ -11465,7 +11682,7 @@ if (MAP_STANDALONE) (function mapWindow(){
 
     const span = ys => { const s = [...new Set(ys)].sort((a, b) => a - b);
       return !s.length ? "" : s.length > 4 ? `${s[0]}–${s.at(-1)}` : s.length > 1 ? `${s.slice(0, -1).join(", ")} and ${s.at(-1)}` : String(s[0]); };
-    function build(M, E, I){
+    function build(M, E, I, C){
       GAS = {};
       const add = (key, formula, name, group) => (GAS[key] ||= { key, formula, name, group, years: {} });
       if (E) Object.entries(E.gases).forEach(([k, g]) => {
@@ -11480,6 +11697,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         g.years.mapeire = ys;
         if (k === "CO2") g.name = name;                    // "Carbon dioxide" (EDGAR: fossil CO₂ only)
       });
+      if (C) Object.entries(C.gases).forEach(([k, g]) => { add(k, g.formula, g.name, "Air pollutants · Gases").years.emep = C.years; });
       if (I) Object.entries(I.gases).forEach(([k, g]) => {
         const ys = Object.entries(I.runs).filter(([rk]) => rk.endsWith(`|${k}`)).flatMap(([, r]) => r.years || []);
         add(k, g.formula, g.name, "Greenhouse gases").years.inverse = ys;
@@ -11540,10 +11758,10 @@ if (MAP_STANDALONE) (function mapWindow(){
     }
     const flash = () => { help.classList.remove("ms-flash-txt"); void help.offsetWidth; help.classList.add("ms-flash-txt"); };
 
-    Promise.allSettled([MAPEIRE.catalog(), fetch("/api/edgar/").then(r => r.json()), fetch("/api/inverse/").then(r => r.json())])
-      .then(([m, e, i]) => {
+    Promise.allSettled([MAPEIRE.catalog(), fetch("/api/edgar/").then(r => r.json()), fetch("/api/inverse/").then(r => r.json()), fetch("/api/emep/").then(r => r.json())])
+      .then(([m, e, i, c]) => {
         const ok = r => r.status === "fulfilled" && r.value && r.value.ok !== false ? r.value : null;
-        build(ok(m), ok(e), ok(i));
+        build(ok(m), ok(e), ok(i), ok(c));
         ready = true;
         // the gas of a shared link (?gas=), else the viewer's last one
         let k = q.get("gas") || "";
@@ -11619,7 +11837,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     const { esc, fmtVal, fill } = GRID_UI;
     const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmtVal(Math.abs(v));
     const ESTIMATE_NAMES = { prior: "Prior", posterior: "Posterior" };
-    const DS_NAMES = { edgar: "EDGAR", inverse: "Inverse model", mapeire: "MapEIre" };
+    const DS_NAMES = { emep: "EMEP", edgar: "EDGAR", inverse: "Inverse model", mapeire: "MapEIre" };
     const DS_FILE = { edgar: "EDGAR", inverse: "PARIS", mapeire: "MapEIre" };
     const st = { active: false, mode: "abs", meta: {}, metaP: {}, cache: new Map(), result: null,
                  token: 0, buildTok: 0, touched: false, layer: null, rects: {}, card: null, bar: null,
@@ -11730,6 +11948,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     }
     async function buildB(){
       const tok = ++st.buildTok, name = ds();
+      if (name === "emep") return;               // no comparison: compare mode closes (syncButton)
       const M = await catalog(name);
       if (tok !== st.buildTok || name !== ds()) return;
       fieldsB.innerHTML = ""; B = {}; st.touched = false; st.builtFor = name;
@@ -11879,7 +12098,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     }
 
     async function run(){
-      if (!st.active) return;
+      if (!st.active || ds() === "emep") return;
       const name = ds(), a = selA(), b = selB();
       if (!complete(a)) { clearResult(); return setMsg("Complete layer A first; layer B then starts as a copy of it."); }
       if (!complete(b)) { clearResult(); return setMsg("Choose the remaining fields of layer B."); }
@@ -12861,6 +13080,7 @@ if (MAP_STANDALONE) (function mapWindow(){
     const IRELAND = [[51.4, -10.7], [55.45, -5.4]];
     const refit = () => setTimeout(() => { map.invalidateSize(); map.fitBounds(IRELAND, { animate: false }); }, 80);
     function enter(){
+      if (ds() === "emep") return;
       document.dispatchEvent(new CustomEvent("mapmode:enter", { detail: "compare" }));
       st.active = true; root.classList.add("ms-compare");
       btn.setAttribute("aria-pressed", "true");
@@ -12880,8 +13100,11 @@ if (MAP_STANDALONE) (function mapWindow(){
       refit();
     }
     function syncButton(){
-      btn.disabled = false;
-      btn.title = "Compare two layers of the same dataset: the map shows B − A";
+      const one = ds() === "emep";               // a single year of one pollutant: nothing to compare yet
+      btn.disabled = one;
+      btn.title = one ? "EMEP has one year of ammonia here: choose another dataset to compare layers"
+                      : "Compare two layers of the same dataset: the map shows B − A";
+      if (one && st.active) exit();
     }
     btn.addEventListener("click", () => st.active ? exit() : enter());
     document.addEventListener("mapmode:enter", e => { if (e.detail !== "compare" && st.active) exit(); });
@@ -12954,9 +13177,9 @@ if (MAP_STANDALONE) (function mapWindow(){
     const F = g => GASES[g]?.[0] || EDGAR_UI.cat?.gases?.[g]?.formula || MAPEIRE.meta?.pollutants?.[g]?.formula || g;
     // EDGAR layers without months (air-pollutant sub-sectors): annual series only
     const edgarAP = () => ds() === "edgar" && !!val("edgarSector") && !EDGAR_UI.monthYears(EDGAR_UI.cat, val("edgarGas"), val("edgarSector")).length;
-    const DS_LABEL = { edgar: "EDGAR", inverse: "Inverse model", mapeire: "MapEIre" };
+    const DS_LABEL = { emep: "EMEP", edgar: "EDGAR", inverse: "Inverse model", mapeire: "MapEIre" };
     const ESTIMATES = { prior: "Prior", posterior: "Posterior" };
-    const GAS_SELECT = { edgar: "edgarGas", inverse: "invGas", mapeire: "rasterParam" };
+    const GAS_SELECT = { emep: "emepGas", edgar: "edgarGas", inverse: "invGas", mapeire: "rasterParam" };
     const st = { active: false, where: "whole", shape: "rect", agg: "mean", step: "annual", loc: null, layers: [],
                  chart: null, cache: new Map(), token: 0, drawMode: false, drag: null, poly: null, colour: 0, seq: 0,
                  busy: false, areaWarn: "", saved: { pixel: null, region: null } };
@@ -12992,6 +13215,7 @@ if (MAP_STANDALONE) (function mapWindow(){
         if (!sector || !gas) return { missing: "Choose a sector and a pollutant above to add a MapEIre layer (the year only sets the map)." };
         return { dataset: "mapeire", gas, sector };
       }
+      if (ds() === "emep") return { missing: "EMEP has one year here (2024), so it has no time series. The map and its download work as usual." };
       return { missing: "Choose a gas and dataset in step 1." };
     }
     const mapeireYears = () => { const y = (MAPEIRE.meta?.years || []).map(String); return y.length > 1 ? `${y.slice(0, -1).join(", ")} and ${y.at(-1)}` : y.join(""); };
@@ -18177,6 +18401,30 @@ const DATA = [
     citation: "Crippa, M. et al. (2024). EDGAR v8.1 Global Air Pollutant Emissions. European Commission, Joint Research Centre (JRC). https://edgar.jrc.ec.europa.eu/dataset_ap81",
     links: [["EDGAR v8.1 air pollutants dataset", "https://edgar.jrc.ec.europa.eu/dataset_ap81"]],
     keywords: "edgar jrc air pollutants v8.1 nox so2 nh3 ammonia co nmvoc pm2.5 pm10 black carbon organic carbon particulate matter ipcc sector manure soils road transport shipping aviation annual 1970 npz geotiff wgs84 4326"
+  },
+  {
+    id: "emep-nh3", cat: "raster", type: "Gridded raster", icon: "bi-moisture",
+    title: "EMEP gridded ammonia emissions (EMEP/CEIP 2026)",
+    provider: "EMEP Centre on Emission Inventories and Projections (CEIP)",
+    summary: "Reported ammonia emissions of the whole island of Ireland, by sector, on a 0.1° grid, 2024.",
+    about: [
+      "Countries report their air pollutant emissions, and the grids they are mapped on, under the UNECE Air Convention. CEIP publishes them on the 0.1° EMEP grid.",
+      "The map keeps the cells that touch the island's land: Ireland's values for the Republic and the United Kingdom's for Northern Ireland. Border cells hold a value from each country, which are added for All Ireland."
+    ],
+    period: [2024, 2024], frequency: "Annual total (one year)", spatial: "Island of Ireland: Republic of Ireland (1,166 cells) and Northern Ireland (250 cells); 58 border cells belong to both", resolution: "0.1° × 0.1° (≈ 7 × 11 km)",
+    crs: "EPSG:4326 (WGS 84)", units: "t of NH₃ per 0.1° cell per year",
+    gases: ["Air pollutants"],
+    format: "Text files per sector → JSON grid for the web map", licence: "CC BY 4.0 (EMEP/CEIP)",
+    version: "EMEP/CEIP 2026 gridded emissions; accessed 28 December 2026",
+    meta: [["Grid", "55 columns × 42 rows; extent 10.8°W–5.3°W, 51.3°N–55.5°N"], ["2024 totals", "Republic 117.4 kt, Northern Ireland 31.4 kt, island 148.8 kt NH₃"], ["Sectors", "All sectors; Agriculture – Livestock (GNFR K); Agriculture – Other (GNFR L); Other sectors"]],
+    files: [["data/EMEP/emep_nh3.json", "Grid, sectors, colour scales and the two parts of every cell (scripts/build_emep_grids.py)"]],
+    vars: [["Sector", "total, livestock, soils (GNFR L) or other"], ["Value", "Tonnes of NH₃ per cell, kept apart for Ireland and the United Kingdom"]],
+    sectors: ["All sectors", "Agriculture – Livestock", "Agriculture – Other", "Other sectors"],
+    notes: ["Only 2024 is included: Northern Ireland's share of the UK total jumps in 2015, 2019 and 2023, so the earlier years do not make a trend there.", "The two countries map their emissions with their own methods, so patterns can differ at the border."],
+    usedIn: [["mapping", "Spatial Mapping — EMEP ammonia layers"]],
+    citation: "EMEP/CEIP 2026 Gridded emissions, https://www.ceip.at/the-emep-grid/gridded-emissions, accessed 28 December 2026.",
+    links: [["EMEP/CEIP gridded emissions", "https://www.ceip.at/the-emep-grid/gridded-emissions"]],
+    keywords: "emep ceip ammonia nh3 agriculture livestock manure fertiliser northern ireland all-island gnfr unece clrtap air convention 0.1 degree"
   },
   {
     id: "paris-inverse", cat: "raster", type: "Gridded raster", icon: "bi-broadcast",

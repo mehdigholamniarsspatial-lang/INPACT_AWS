@@ -319,8 +319,8 @@
         id: "gas", phase: "Select the data", where: "map",
         title: "Step 1a · Choose the gas",
         summary: "The analysis starts with what you want to follow: a greenhouse gas or an air pollutant. This example uses Methane (CH₄).",
-        text: `<p>Step 1 starts with the <b>gas</b>. The list joins the three datasets and groups the substances: <b>greenhouse gases</b> (CO&#8322;, CH&#8324;, N&#8322;O), <b>fluorinated gases</b>, <b>air pollutants</b> (NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC), <b>particulate matter</b> (PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon, TSP), <b>heavy metals</b> and <b>persistent organic pollutants</b>.</p>
-               <p>Choose <b>CH&#8324; &middot; Methane</b>, which all three datasets provide.</p>`,
+        text: `<p>Step 1 starts with the <b>gas</b>. The list joins the datasets and groups the substances: <b>greenhouse gases</b> (CO&#8322;, CH&#8324;, N&#8322;O), <b>fluorinated gases</b>, <b>air pollutants</b> (NO&#8339;, SO&#8322;, NH&#8323;, CO, NMVOC), <b>particulate matter</b> (PM&#8322;.&#8325;, PM&#8321;&#8320;, black and organic carbon, TSP), <b>heavy metals</b> and <b>persistent organic pollutants</b>.</p>
+               <p>Choose <b>CH&#8324; &middot; Methane</b>, which MapEIre, EDGAR and the inverse model provide.</p>`,
         tip: `The gas stays chosen while you change dataset, so you can plot the same gas from MapEIre, EDGAR and the Inverse model in one graph. Choosing another gas clears step 2.`,
         target: ".ms-gas", place: "right",
         prepare: c => c.openStep("msStep1Btn"),
@@ -735,7 +735,7 @@
         id: "gas", phase: "Choose the layers", where: "map",
         title: "Step 1a · Choose the gas",
         summary: "Both layers are always of one gas, chosen first. Choose Methane (CH₄).",
-        text: `<p>A comparison starts with the <b>gas</b>: both layers A and B are of this gas, so the difference is meaningful. The list holds every greenhouse gas and air pollutant of the three datasets.</p>
+        text: `<p>A comparison starts with the <b>gas</b>: both layers A and B are of this gas, so the difference is meaningful. The list holds every greenhouse gas and air pollutant of the datasets.</p>
                <p>Choose <b>CH&#8324; &middot; Methane</b>.</p>`,
         tip: `Choosing another gas later clears both layers, as a difference between two gases would mean nothing.`,
         target: ".ms-gas", place: "right",
@@ -1826,8 +1826,8 @@
       {
         id: "map", phase: "Panel 2 · Emissions on the map", where: "page", tab: "explorer",
         title: "Panel 2 · MapEIre, the national emission map",
-        summary: "Panel 2 maps where emissions occur, from three datasets (MapEIre, EDGAR, the Inverse model). Start with MapEIre: livestock methane in 2019, on a 1 km grid.",
-        text: `<p>Panel 2 shows <b>where</b> emissions occur, from three datasets. Start with <b>MapEIre</b>, the national inventory on a 1&nbsp;km grid.</p>
+        summary: "Panel 2 maps where emissions occur, from four datasets (MapEIre, EDGAR, EMEP, the Inverse model). Start with MapEIre: livestock methane in 2019, on a 1 km grid.",
+        text: `<p>Panel 2 shows <b>where</b> emissions occur, from four datasets. Start with <b>MapEIre</b>, the national inventory on a 1&nbsp;km grid.</p>
                <p>Choose <b>2019</b>, <b>Agriculture &ndash; livestock</b> and <b>CH&#8324;</b>. Each list unlocks the next.</p>`,
         tip: `Hover over the map to read a cell. To zoom with the wheel, <b>click the map first</b>.`,
         target: mapPanel, place: "left",

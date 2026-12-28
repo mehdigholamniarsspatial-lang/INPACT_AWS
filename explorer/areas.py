@@ -22,6 +22,7 @@ NAMES = {"roi": "Republic of Ireland", "ni": "Northern Ireland", "island": "All 
 # dataset -> the areas it covers, and why the others are not offered
 AVAILABLE = {
     "inverse": {"areas": ["roi", "ni", "island"], "reason": ""},
+    "emep": {"areas": ["roi", "ni", "island"], "reason": ""},
     "edgar": {"areas": ["roi"], "reason": "EDGAR: Northern Ireland data not yet added"},
     "mapeire": {"areas": ["roi"], "reason": "MapEIre covers the Republic of Ireland only"},
 }
