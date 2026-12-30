@@ -5,12 +5,11 @@
 
      1B Time-Series Emissions Analysis   -> Trend Analysis
      2  Spatial Environmental Mapping    -> Spatial Mapping
-     3A Policy Intelligence Panel        -> Policy Timeline
-     3B Climate Policy Roadmap           -> Policy Timeline
+     3  Climate Policies                 -> Policy Timeline
      4  Public Participation             -> Feedback
      5  Research Team                    -> About INPACT
      6  Datasets                         -> Datasets
-   (renumbered 8 Dec 2026; 1A is the Filters & Selections sidebar)
+   (renumbered 8 Dec 2026, 3A and 3B combined 30 Dec 2026; 1A is the Filters & Selections sidebar)
 
    A click anywhere on the title bar opens the section, except on the bar's
    own controls (such as the zoom buttons); each bar
@@ -30,8 +29,7 @@
   const LINKS = [
     ["Emissions analysis", "trend", "Trend Analysis", "bi-activity"],
     ["Spatial environmental mapping", "mapping", "Spatial Mapping", "bi-globe-europe-africa"],
-    ["Policy intelligence", "policy", "Policy Timeline", "bi-calendar3-range"],
-    ["Climate policy roadmap", "policy", "Policy Timeline", "bi-calendar3-range"],
+    ["Climate policies", "policy", "Policy Timeline", "bi-calendar3-range"],
     ["Public participation", "feedback", "Feedback", "bi-chat-square-text"],
     ["Research team", "about", "About INPACT", "bi-info-circle"],
     ["Datasets", "data", "Datasets", "bi-database"],

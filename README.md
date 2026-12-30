@@ -181,8 +181,8 @@ The main analytical dashboard.
   The active layer gets a title card (pollutant, sector, year, unit) and a
   colour-bar legend with its unit and source; an opacity slider sits in the
   selector bar. The station markers are illustrative placeholders.
-* **3A Policy Intelligence Panel:** details of the selected roadmap policy.
-* **3B Climate Policy Roadmap, 1992 → 2050:** click a node to inspect it.
+* **3 Climate Policies, 1992 → 2050:** the Climate Policy Roadmap (click a node
+  to inspect it) and, below it, Policy Intelligence: details of the chosen policy.
 
 Each panel's title bar (and its framed **Open …** button) opens the matching
 section; the main page has no other links into the sections.

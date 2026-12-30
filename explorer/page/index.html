@@ -288,6 +288,19 @@ html.pn-drag #map,html.pn-drag canvas{pointer-events:none}
   text-transform:uppercase;color:var(--navy);margin:0;
 }
 .panel-body{padding:1rem 1.1rem}
+/* Explorer Dashboard: each section has its own very light background, so that they read as separate */
+html:not(.map-standalone) #tab-explorer .main-area .panel{background:var(--sec,#fff)}
+html:not(.map-standalone) #tab-explorer .main-area .panel-head:not(:hover){background:rgba(255,255,255,.4)}
+#tab-explorer .main-area .pn-bar{background:none}
+html:not(.map-standalone) #mapPanel :is(.raster-bar,.dash-style,.dash-style-head){background:none}
+#tab-explorer .panel[aria-label="Emissions analysis"]{--sec:#EFF5FC}              /* 1 blue */
+#tab-explorer .panel[aria-label="Spatial environmental mapping"]{--sec:#EEF7F1}   /* 2 green */
+#tab-explorer .panel[aria-label="Climate policies"]{--sec:#FCF8EC}                /* 3 cream */
+#tab-explorer .panel[aria-label="Public participation"]{--sec:#F5F2FB}            /* 4 lilac */
+#tab-explorer .panel[aria-label="Research team"]{--sec:#FCF3F0}                   /* 5 rose */
+#tab-explorer .panel[aria-label="Datasets"]{--sec:#ECF6F8}                        /* 6 aqua */
+#polPanel{margin-bottom:0}                                                        /* the row under it brings its own gap */
+@media (min-width:1200px){ html:not(.map-standalone) #dsPanel{margin-top:1.1rem} }
 
 /* ============ RESEARCH TEAM ============ */
 .rt-panel .panel-num i{font-size:.8rem}
@@ -377,7 +390,7 @@ html.pn-drag #map,html.pn-drag canvas{pointer-events:none}
 /* Policies above the plot: one lane per level, one marker per year, on the chart's own year axis */
 .ts-plot{position:relative}
 /* the graph and the policy panel scroll to just below the sticky menu */
-.panel[aria-label="Emissions analysis"],.panel[aria-label="Policy intelligence"]{scroll-margin-top:calc(var(--header-h) + var(--tabnav-h, 52px) + 10px)}
+.panel[aria-label="Emissions analysis"],#polPanel{scroll-margin-top:max(68px, calc(var(--header-h) + var(--tabnav-h, 52px) + 10px))}   /* 68px: the menu bar that floats at the top of the first page */
 .pol-lanes{position:relative;border-bottom:1px solid var(--grey-border,#DDE3E8)}
 .pol-lane{position:relative;height:26px}
 .pol-lane + .pol-lane{border-top:1px dashed #E6EBEF}
@@ -414,7 +427,13 @@ html.pn-drag #map,html.pn-drag canvas{pointer-events:none}
 .pi-back:hover{background:var(--emerald-light)}
 .pi-back[hidden]{display:none}
 @keyframes piFlash{0%,60%{box-shadow:0 0 0 4px rgba(232,163,61,.7)}100%{box-shadow:0 0 0 4px rgba(232,163,61,0)}}
-.panel.pi-flash{animation:piFlash 1.8s ease-out}
+.pi-flash{animation:piFlash 1.8s ease-out}
+/* Panel 3: roadmap above, chosen policy below */
+.pol-part + .pol-part{margin-top:.9rem;padding-top:1rem;border-top:1px solid var(--grey-border)}
+.pol-part.pi-flash{border-radius:10px}
+.pol-part-h{margin:0 0 .6rem;font-size:.92rem;font-weight:800;color:var(--navy)}
+.pol-facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem 1.6rem;align-items:start;margin-bottom:1rem}
+@media (max-width:991px){ .pol-facts{grid-template-columns:minmax(0,1fr)} }
 .chart-wrap{position:relative;height:var(--ts-h,420px)}
 #emissionsChart{cursor:pointer;touch-action:pan-y}
 .chart-kpis{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.9rem}
@@ -4471,32 +4490,48 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
       </div>
     </div>
 
-    <div class="row g-3 mt-0 pol-row">
-      <!-- POLICY INTELLIGENCE -->
-      <div class="col-12 col-xl-5">
-        <section class="panel h-100" aria-label="Policy intelligence">
-          <div class="panel-head">
-            <span class="panel-num">3A</span>
-            <h2 class="panel-title">Policy Intelligence Panel</h2>
-            <button type="button" class="pi-back" id="piBack" hidden><i class="bi bi-arrow-up"></i> Back to the graph</button>
-          </div>
-          <div class="panel-body">
+    <!-- PANEL 3: the policy roadmap and, under it, the policy chosen on it (30 Dec 2026: were panels 3A and 3B, each
+         with its own link). The title bar opens the Policy Timeline. -->
+    <section class="panel mt-3" aria-label="Climate policies" id="polPanel">
+      <div class="panel-head">
+        <span class="panel-num">3</span>
+        <h2 class="panel-title">Climate Policies · 1992 → 2050</h2>
+        <button type="button" class="pi-back" id="piBack" hidden><i class="bi bi-arrow-up"></i> Back to the graph</button>
+        <span class="ms-auto text-muted" style="font-size:.72rem">Click a policy on the roadmap to read about it below</span>
+      </div>
+      <div class="panel-body">
+        <section class="pol-part" aria-label="Climate policy roadmap">
+          <h3 class="pol-part-h">Climate Policy Roadmap</h3>
+            <div class="tl-phases mb-1">
+              <span><span class="dot" style="background:var(--navy)"></span>International framework</span>
+              <span><span class="dot" style="background:var(--teal)"></span>EU legislation</span>
+              <span><span class="dot" style="background:var(--emerald)"></span>National plan / act</span>
+              <span><span class="dot" style="background:var(--amber)"></span>Target / vision</span>
+            </div>
+            <div class="timeline-scroll">
+              <div class="timeline-track" id="timelineTrack" role="list"></div>
+            </div>
+        </section>
+        <section class="pol-part" aria-label="Policy intelligence">
+          <h3 class="pol-part-h">Policy Intelligence</h3>
             <div class="policy-select-label mb-1">Selected policy</div>
-            <h3 class="fw-bolder mb-3" id="piName" style="color:var(--navy);font-size:1.25rem">
+            <h4 class="fw-bolder mb-3" id="piName" style="color:var(--navy);font-size:1.25rem">
               <i class="bi bi-clipboard2-check me-1" style="color:var(--emerald)"></i>Climate Action Plan 2019
-            </h3>
-            <div class="policy-meta mb-3">
+            </h4>
+          <div class="pol-facts">
+            <div class="policy-meta">
               <div class="row-line"><span class="k">Year (adoption or target)</span><span class="v" id="piYear">2019</span></div>
               <div class="row-line"><span class="k">Jurisdiction / Type</span><span class="v" id="piCategory">National · Strategic / planning</span></div>
               <div class="row-line"><span class="k">Lead Body</span><span class="v" id="piAgency">Government of Ireland</span></div>
               <div class="row-line"><span class="k">Affected Sector(s)</span><span class="v" id="piSectors">Cross-cutting (all sectors)</span></div>
             </div>
-            <div class="kpi-grid mb-3">
+            <div class="kpi-grid">
               <div class="kpi-card"><div class="lbl">Expected Direction</div><div class="val" id="piDirection">Reduce</div><div class="sub">our classification, not measured</div></div>
               <div class="kpi-card"><div class="lbl">Jurisdiction</div><div class="val" id="piJuris" style="font-size:1.15rem">National</div><div class="sub">policy level</div></div>
               <div class="kpi-card"><div class="lbl">Instrument</div><div class="val" id="piInstrument" style="font-size:.92rem;line-height:1.2">Planning / sectoral actions</div><div class="sub">mechanism</div></div>
               <div class="kpi-card"><div class="lbl">Status / Outcome</div><div class="val" id="piOutcome" style="font-size:.82rem;line-height:1.22">Partially implemented; superseded by statutory CAPs</div><div class="sub">to date</div></div>
             </div>
+          </div>
             <div class="narrative" id="piNarrative">
               <strong><i class="bi bi-stars me-1"></i>Policy summary.</strong>
               <span id="piNarrativeText">
@@ -4513,33 +4548,14 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <button type="button" class="pt-xlink" id="piTimelineLink" hidden title="See this policy in the detailed Ireland Climate Policy Timeline">
               <i class="bi bi-calendar3-range"></i><span id="piTimelineLabel">Explore in the Policy Timeline</span><i class="bi bi-arrow-right-short"></i>
             </button>
-          </div>
         </section>
       </div>
+    </section>
 
-      <!-- TIMELINE + PARTICIPATION column -->
-      <div class="col-12 col-xl-7">
-        <section class="panel" aria-label="Climate policy roadmap">
-          <div class="panel-head">
-            <span class="panel-num">3B</span>
-            <h2 class="panel-title">Climate Policy Roadmap · 1992 → 2050</h2>
-            <span class="ms-auto text-muted" style="font-size:.72rem">Click a node to inspect its impact</span>
-          </div>
-          <div class="panel-body pb-2">
-            <div class="tl-phases mb-1">
-              <span><span class="dot" style="background:var(--navy)"></span>International framework</span>
-              <span><span class="dot" style="background:var(--teal)"></span>EU legislation</span>
-              <span><span class="dot" style="background:var(--emerald)"></span>National plan / act</span>
-              <span><span class="dot" style="background:var(--amber)"></span>Target / vision</span>
-            </div>
-            <div class="timeline-scroll">
-              <div class="timeline-track" id="timelineTrack" role="list"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- PARTICIPATION (moved to the Feedback tab) -->
-        <section class="panel" aria-label="Public participation">
+    <div class="row g-3 mt-0 pol-row">
+      <!-- PARTICIPATION (moved to the Feedback tab) -->
+      <div class="col-12 col-xl-5">
+        <section class="panel h-100" aria-label="Public participation">
           <div class="panel-head">
             <span class="panel-num">4</span>
             <h2 class="panel-title">Public Participation</h2>
@@ -4556,9 +4572,11 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             </div>
           </div>
         </section>
+      </div>
 
-        <!-- RESEARCH TEAM -->
-        <section class="panel rt-panel" aria-label="Research team">
+      <!-- RESEARCH TEAM -->
+      <div class="col-12 col-xl-7">
+        <section class="panel rt-panel h-100" aria-label="Research team">
           <div class="panel-head">
             <span class="panel-num">5</span>
             <h2 class="panel-title">Research Team</h2>
@@ -5444,7 +5462,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             <i class="bi bi-chevron-down ug-chev" aria-hidden="true"></i>
           </button>
           <div class="ug-step-body" id="ugB1">
-            <p>The first page is the <b>Explorer Dashboard</b>, and it is also the way into every section: click the <b>title bar of a panel</b>, or its framed <b>Open &hellip;</b> button, to open its section. <b>1 Time-Series Emissions Analysis</b> opens Trend Analysis, <b>2 Spatial Environmental Mapping</b> opens Spatial Mapping, <b>3A Policy Intelligence</b> and <b>3B Climate Policy Roadmap</b> open the Policy Timeline, <b>4 Public Participation</b> opens Feedback, <b>5 Research Team</b> opens About INPACT and <b>6 Datasets</b> opens the data catalogue (click a category there to open the catalogue on it). To <b>resize the panels</b>, drag the bar between two panels (width) or under a panel (height); double-click a bar to put it back, or press <b>Reset panel sizes</b>. Under the map&rsquo;s selectors, <b>Map style</b> opens the colour palette, value filter, opacity and background map. To zoom with the mouse wheel, <b>click the map first</b>; the house button, or a double-click with the wheel button, shows the whole of Ireland again. The <b>Guided tours</b> button at the top right of the banner (with the moving red light) opens the guided tours; this guide opens from <b>User Guide</b> in the menu. On your first visit a <b>welcome window</b> offers the guided tours; close it with <b>Not now</b>, or tick <b>Don&rsquo;t show this again</b>. You can drag the INPACT logo anywhere on the banner; <b>Reset</b> puts it back. Once you open a section, the menu sits on the <b>left side</b> of the page, where every section stays one click away (<b>Explorer Dashboard</b> brings you back to the first page), and a section&rsquo;s own pages (for example the Policy Timeline&rsquo;s Overview, Timeline and Categories) appear as a row at the top. On a phone, press <b>Main Menu</b> (upper left) or the logo to show the menu. Try it: each button below opens that section.</p>
+            <p>The first page is the <b>Explorer Dashboard</b>, and it is also the way into every section: click the <b>title bar of a panel</b>, or its framed <b>Open &hellip;</b> button, to open its section. <b>1 Time-Series Emissions Analysis</b> opens Trend Analysis, <b>2 Spatial Environmental Mapping</b> opens Spatial Mapping, <b>3 Climate Policies</b> (the roadmap and the chosen policy) opens the Policy Timeline, <b>4 Public Participation</b> opens Feedback, <b>5 Research Team</b> opens About INPACT and <b>6 Datasets</b> opens the data catalogue (click a category there to open the catalogue on it). To <b>resize the panels</b>, drag the bar between two panels (width) or under a panel (height); double-click a bar to put it back, or press <b>Reset panel sizes</b>. Under the map&rsquo;s selectors, <b>Map style</b> opens the colour palette, value filter, opacity and background map. To zoom with the mouse wheel, <b>click the map first</b>; the house button, or a double-click with the wheel button, shows the whole of Ireland again. The <b>Guided tours</b> button at the top right of the banner (with the moving red light) opens the guided tours; this guide opens from <b>User Guide</b> in the menu. On your first visit a <b>welcome window</b> offers the guided tours; close it with <b>Not now</b>, or tick <b>Don&rsquo;t show this again</b>. You can drag the INPACT logo anywhere on the banner; <b>Reset</b> puts it back. Once you open a section, the menu sits on the <b>left side</b> of the page, where every section stays one click away (<b>Explorer Dashboard</b> brings you back to the first page), and a section&rsquo;s own pages (for example the Policy Timeline&rsquo;s Overview, Timeline and Categories) appear as a row at the top. On a phone, press <b>Main Menu</b> (upper left) or the logo to show the menu. Try it: each button below opens that section.</p>
             <div class="ug-chips">
               <button type="button" class="ug-chip" data-go="explorer"><i class="bi bi-graph-up-arrow"></i>Explorer Dashboard</button>
               <button type="button" class="ug-chip" data-go="policy"><i class="bi bi-calendar3-range"></i>Policy Timeline</button>
@@ -7449,13 +7467,13 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
   }));
 })();
 </script>
-<script src="/static/explorer/tour/tour.js?v=20261228t" defer></script>
+<script src="/static/explorer/tour/tour.js?v=20261230a" defer></script>
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261230a" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261230h" defer></script>
 <script type="module" src="/static/explorer/header/hero-3d.js?v=20261230q"></script>
 <script src="/static/explorer/header/menu.js?v=20261127b" defer></script>
-<script src="/static/explorer/header/sections.js?v=20261208c" defer></script>
+<script src="/static/explorer/header/sections.js?v=20261230a" defer></script>
 <script src="/static/explorer/feedback/survey.js?v=20261127d" defer></script>
 <script>
 /* =====================================================================
@@ -8012,15 +8030,15 @@ function markerPop(btn, hold){
     <div class="ft">Click the dot to show or hide ${ids.length > 1 ? "these lines" : "its line"}. Click ${ids.length > 1 ? "a" : "the"} name to open it in the Policy Intelligence Panel.</div>`,
     btn.offsetLeft + btn.offsetWidth / 2, document.getElementById("polLanes").offsetHeight + 4, hold, true);
 }
-/* Fill panel 3A, bring it into view and offer the way back */
+/* Fill the policy part of panel 3, bring the panel into view and offer the way back */
 function openPolicyFromGraph(i){
   closePop(); setPin(null); selectPolicy(i);
-  const panel = document.querySelector('section[aria-label="Policy intelligence"]'), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const panel = document.getElementById("polPanel"), part = panel.querySelector('[aria-label="Policy intelligence"]'), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   document.getElementById("piBack").hidden = false;
   const node = document.querySelector(".tl-node.active"), sc = node?.closest(".timeline-scroll");   // the roadmap follows
   if (sc) sc.scrollLeft += node.getBoundingClientRect().left - sc.getBoundingClientRect().left - (sc.clientWidth - node.offsetWidth) / 2;
   panel.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
-  panel.classList.remove("pi-flash"); void panel.offsetWidth; panel.classList.add("pi-flash");
+  part.classList.remove("pi-flash"); void part.offsetWidth; part.classList.add("pi-flash");
   const h = document.getElementById("piName"); h.tabIndex = -1; h.style.outline = "none"; h.focus({ preventScroll: true });
 }
 document.getElementById("piBack").addEventListener("click", () => {
@@ -11371,8 +11389,8 @@ if (!MAP_STANDALONE) (function panelSizes(){
     return el;
   }
 
-  // Widths: panels 1 | 2 and 3A | 3B, 4, 5
-  [[".map-row", "wMap", wide, "Width of the graph and the map"], [".pol-row", "wPolicy", mid, "Width of the policy panel and the panels beside it"]].forEach(([q, key, mq, label]) => {
+  // Widths: panels 1 | 2 and 4 | 5
+  [[".map-row", "wMap", wide, "Width of the graph and the map"], [".pol-row", "wPeople", mid, "Width of the participation and research team panels"]].forEach(([q, key, mq, label]) => {
     const row = document.querySelector("#tab-explorer " + q), col = row.firstElementChild;
     col.classList.add("pn-col");
     const el = bar("pn-split", "x", label, col, { value: () => col.offsetWidth / row.offsetWidth * 100, unit: () => 100 / row.offsetWidth, min: 30, max: 70 }, () => key, 2);

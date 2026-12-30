@@ -1493,6 +1493,7 @@
      puts the panels' filters back as they were when the page opened. */
   const EX = sel => document.querySelector("#tab-explorer " + sel);
   const exPanel = label => `#tab-explorer section.panel[aria-label="${label}"]`;
+  const exPolPart = label => `#polPanel [aria-label="${label}"]`;     // the two parts of panel 3
   const exHead = label => exPanel(label) + " > .panel-head";
   const exFilters = () => ["ccSource", "ccGas", "sectorExplorerControls"].map(id => document.getElementById(id)).filter(e => e && e.offsetParent);
   const polCb = v => EX(`.policy-cat-cb[value="${v}"]`);
@@ -1638,7 +1639,7 @@
     // the link is matched to the chosen policy a moment after the roadmap click
     await waitFor(() => /eu-ets/.test((document.getElementById("piTimelineLink") || {}).dataset.path || ""), 6000);
     // the profile link itself is hidden on the main page: show the press on the panel's "Open Policy Timeline" button
-    await fxBefore(document.querySelector(exPanel("Policy intelligence") + " .panel-go"));
+    await fxBefore(document.querySelector(exPanel("Climate policies") + " .panel-go"));
     await pClick("#piTimelineLink");
     await waitFor(() => tabActive("policy"), 6000); await sleep(400);
   }
@@ -1682,7 +1683,7 @@
                  <li><i class="bi bi-check2-circle"></i>The header</li>
                  <li><i class="bi bi-check2-circle"></i>Panel 1: emissions over time, by sector, with the policies as lines</li>
                  <li><i class="bi bi-check2-circle"></i>Panel 2: three emission datasets on the map, and the map style</li>
-                 <li><i class="bi bi-check2-circle"></i>Panels 3A and 3B: the policies and the roadmap to 2050</li>
+                 <li><i class="bi bi-check2-circle"></i>Panel 3: the roadmap to 2050 and the policies on it</li>
                  <li><i class="bi bi-check2-circle"></i>Panels 4, 5 and 6: feedback, the research team and the data</li>
                  <li><i class="bi bi-check2-circle"></i>The User Guide, for more detail on every section</li>
                  <li><i class="bi bi-check2-circle"></i>Opening each section, and coming back here</li>
@@ -1938,31 +1939,31 @@
       homeStep("home2", "Panel 2 · Emissions on the map",
         `<p>Return to the main page with <b>Explorer Dashboard</b>. The map you chose in panel 2 is still there.</p>`),
       {
-        id: "roadmap", phase: "Panels 3A and 3B · Policies", where: "page", tab: "explorer",
-        title: "Panel 3B · The climate policy roadmap",
+        id: "roadmap", phase: "Panel 3 · Policies", where: "page", tab: "explorer",
+        title: "Panel 3 · The climate policy roadmap",
         summary: "Every major climate policy from the UNFCCC (1992) to climate neutrality (2050), coloured by level. Click a node to inspect it: here the EU Emissions Trading System (2003).",
         text: `<p>The <b>roadmap</b> places Ireland&rsquo;s climate policy on one line, from the <b>UN Framework Convention</b> of 1992 to a <b>climate-neutral Ireland</b> in 2050, coloured by level: international, EU, national and targets.</p>
                <p>Click the node <b>2003 EU Emissions Trading System</b>, the EU carbon market.</p>`,
-        target: exPanel("Climate policy roadmap"), place: "top",
+        target: exPolPart("Climate policy roadmap"), place: "top",
         prepare: async () => { await setPol("intl", true); await setPol("eu", true); },
         task: "Click the 2003 EU Emissions Trading System node.",
         done: () => /Emissions Trading/i.test((document.getElementById("piName") || {}).textContent || ""),
         auto: pickEts
       },
       {
-        id: "intel", phase: "Panels 3A and 3B · Policies", where: "page", tab: "explorer",
-        title: "Panel 3A · Policy intelligence",
-        summary: "The policy chosen on the roadmap, in brief: year, level, lead body, intended effect and a short summary, and its title bar opens the Policy Timeline.",
+        id: "intel", phase: "Panel 3 · Policies", where: "page", tab: "explorer",
+        title: "Panel 3 · Policy intelligence",
+        summary: "The policy chosen on the roadmap, in brief: year, level, lead body, intended effect and a short summary, and the title bar opens the Policy Timeline.",
         text: `<p><b>Policy Intelligence</b> now describes the policy you chose: its year, level and lead body, its intended effect on emissions and a short summary of what it did.</p>
                <p>To see the policy in full, press <b>Open Policy Timeline</b> in this panel&rsquo;s title bar.</p>`,
-        tip: `Panels 3A and 3B work together: the roadmap chooses the policy, this panel explains it.`,
-        target: exPanel("Policy intelligence"), place: "right",
-        task: "Press Open Policy Timeline in the title bar of panel 3A.",
+        tip: `The two parts of panel 3 work together: the roadmap chooses the policy, the part below explains it.`,
+        target: exPanel("Climate policies"), place: "top",
+        task: "Press Open Policy Timeline in the title bar of panel 3.",
         done: () => tabActive("policy"),
         auto: openEts
       },
       {
-        id: "timeline", phase: "Panels 3A and 3B · Policies", where: "page",
+        id: "timeline", phase: "Panel 3 · Policies", where: "page",
         title: "The Policy Timeline at a glance",
         summary: "Each policy's profile: overview, timeline, instruments, related policies, OECD policy scores, air-quality links and methods.",
         text: `<p>The <b>Policy Timeline</b> holds a profile for every policy. Its tabs cover the <b>Overview</b>, the <b>Timeline</b> of its stages, its <b>Instruments</b>, the related <b>Policies</b>, its <b>OECD scores</b> for stringency, the links to <b>Air quality</b>, and the <b>Methods</b> behind the figures.</p>
@@ -1970,7 +1971,7 @@
         target: "#tab-policy", place: "right",
         prepare: async () => { await openEts(); await waitFor(() => { const l = document.getElementById("ptLoading"); return !l || l.hidden; }, 15000); }
       },
-      homeStep("home3", "Panels 3A and 3B · Policies",
+      homeStep("home3", "Panel 3 · Policies",
         `<p>Return to the main page with <b>Explorer Dashboard</b>.</p>`),
       {
         id: "feedback", phase: "Panel 4 · Have your say", where: "page", tab: "explorer",
