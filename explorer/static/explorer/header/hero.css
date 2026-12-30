@@ -412,6 +412,15 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide.hs-compact .hs-guide-l{
 .h3-tag{position:absolute;transform:translate(-50%,-100%);background:#0B2A45;color:#fff;font-weight:700;font-size:.8rem;padding:.2rem .55rem;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .15s;white-space:nowrap}
 .h3-tag.on{opacity:1}
 .h3-bar,.h3-card{display:none}
+.h3-stage canvas{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.h3-stage canvas.h3-grab{cursor:grab}
+.h3-stage canvas.h3-dragging{cursor:grabbing!important}
+.h3-nav{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(11,42,69,.22)}
+.h3-nav[hidden],.h3-nav button[hidden]{display:none}
+.h3-nav button{border:0;background:transparent;color:#0B2A45;border-radius:999px;min-width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.h3-nav .h3-dir{padding:0 .55rem}
+.h3-nav button:hover{background:#E6EDF2}
+.h3-nav button:focus-visible{outline:3px solid #E8A33D;outline-offset:1px}
 @media (min-width:768px){
   html.hero-3d:not(.hdr-shrinkable):not(.map-standalone) .h3-stage{opacity:1;pointer-events:auto;transition:opacity .6s ease}
   html.hero-3d:not(.hdr-shrinkable):not(.map-standalone) .h3-bar{display:flex}
@@ -422,6 +431,7 @@ html:not(.hdr-shrinkable):not(.map-standalone) .hs-guide.hs-compact .hs-guide-l{
   html.hero-3d:not(.hdr-shrinkable) .hs-land *,html.hero-3d:not(.hdr-shrinkable) .hs-clouds span{animation:none!important}
   html.hero-3d:not(.hdr-shrinkable) .ch4-tower{left:var(--tx,90%);top:var(--ty,40%);height:var(--th,120px);width:48px;right:auto;bottom:auto;filter:none}
   html.hero-3d:not(.hdr-shrinkable) .ch4-mast{opacity:0}
+  html.hero-3d:not(.hdr-shrinkable) .ch4-tower.h3-off{opacity:0;pointer-events:none}      /* the mast is out of view */
   html.hero-3d:not(.hdr-shrinkable) .ch4-tower:hover,html.hero-3d:not(.hdr-shrinkable) .ch4-tower.open{background:rgba(255,255,255,.28);border-radius:10px;box-shadow:0 0 0 2px rgba(255,255,255,.75)}
   html.hero-3d:not(.hdr-shrinkable) .ch4-card{bottom:58px;max-height:calc(100% - 70px)}
 }

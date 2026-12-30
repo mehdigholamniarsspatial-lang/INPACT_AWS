@@ -274,7 +274,7 @@
   // The 3D banner (hero-3d.js), when it is shown: its own sources, inlet and filters are used
   const scene3d = () => (root.classList.contains("hero-3d") && window.inpactScene) || null;
   function spawn(gas, x, y, big, now, sector) {
-    if (P.length > 260) return;
+    if (P.length > (scene3d() ? 480 : 260)) return;
     const label = now - lastLabel[gas] > 3200 && Math.random() < 0.5;
     if (label) lastLabel[gas] = now;
     P.push({ gas, x, y, vx: 0, vy: -(8 + Math.random() * 14) * SPEED, r: (big ? 3.2 : 2.6) + Math.random() * 2.2,
@@ -282,7 +282,7 @@
   }
   let flashUntil = 0, src3d = [], last3d = 0;
   function step(dt, now) {
-    geometry(now);
+    if (!scene3d()) geometry(now);
     // Emission, per second at 1440 px. Rates follow SPEED, so the amount on screen stays the same.
     // CH4: cattle (enteric fermentation), wet peatland (bog pools), farm fields (manure, slurry)
     // N2O: fertilised fields and the grazed grass around the cattle (dung and urine patches)
@@ -292,7 +292,7 @@
     if (s3) {
       if (now - last3d > 200 || !src3d.length) { last3d = now; src3d = s3.sources(); }
       inlet = s3.inlet();
-      src3d.forEach(s => { if (s.x < inlet.x - 20 && Math.random() < s.rate * dt) spawn(s.gas, s.x + (Math.random() - .5) * s.spread, s.y, true, now, s.sector); });
+      src3d.forEach(s => { if (Math.abs(s.x - inlet.x) > 20 && Math.random() < s.rate * dt) spawn(s.gas, s.x + (Math.random() - .5) * s.spread, s.y, true, now, s.sector); });
     } else {
     cows.forEach(c => {
       if (Math.random() < 0.6 * rate) spawn("ch4", c.x + (Math.random() - .5) * 6, c.y, true, now);
@@ -312,12 +312,15 @@
     });
     }
 
+    // 3D banner: x runs round the whole circle, and the gas takes the shorter way round to the station
+    const circle = s3 ? s3.circle() : 0;
     const wind = (30 + W * 0.03) * SPEED, reach = Math.max(300, W * 0.38), slow = 1 / SPEED;
     for (let i = P.length - 1; i >= 0; i--) {
       const p = P[i];
       p.age += dt;
       const gust = Math.sin(now / (1700 * slow) + p.seed) * 0.5 + Math.sin(now / (610 * slow) + p.seed * 2) * 0.3;
-      const dx = inlet.x - p.x, dy = inlet.y - p.y;
+      let dx = inlet.x - p.x, way = 1; const dy = inlet.y - p.y;
+      if (circle) { dx -= circle * Math.round(dx / circle); if (dx < 0) { way = -1; dx = -dx; } }
       // drift with the wind, rise and swirl; near the tower, the air is drawn into the inlet
       let tvx = wind * (0.8 + 0.4 * gust), tvy = (-6 + 10 * Math.sin(now / (900 * slow) + p.seed)) * SPEED;
       if (dx > -12 && dx < reach) {
@@ -326,39 +329,42 @@
         tvx += wind * 0.6 * pull;
       }
       if (s3 && p.y < inlet.y + 22 && dx > 40) tvy += (inlet.y + 22 - p.y) * 0.25;      // stays under the title
-      p.vx += (tvx - p.vx) * Math.min(1, dt * 1.8);
+      p.vx += (way * tvx - p.vx) * Math.min(1, dt * 1.8);
       p.vy += (tvy - p.vy) * Math.min(1, dt * 1.8);
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (Math.hypot(dx, dy) < 12) {                    // measured
         P.splice(i, 1); R[p.gas].hits++; R[p.gas].enh += GAS[p.gas].perHit; flashUntil = now + 220; continue;
       }
-      if (p.age > p.life || p.x > W + 20 || p.y < -20 || p.y > H + 20) P.splice(i, 1);
+      if (p.age > p.life || (!s3 && p.x > W + 20) || p.y < -20 || p.y > H + 20) P.splice(i, 1);
     }
     Object.keys(GAS).forEach(g => { R[g].enh *= Math.exp(-dt / 7); });   // the excess dilutes away
     tower.classList.toggle("hit", now < flashUntil);
   }
   function draw() {
     ctx.clearRect(0, 0, W, H);
-    const s3 = scene3d(), now = performance.now();
+    const s3 = scene3d(), now = performance.now(), project = s3 && s3.project();
     ctx.font = "700 11px 'Source Sans 3', sans-serif";
     ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.85)";
     for (const p of P) {
       const a = Math.min(1, p.age / 1.5) * Math.min(1, (p.life - p.age) / 4) * (s3 ? s3.shown(p.gas, p.sector) : 1);
       if (a <= 0) continue;
+      let { x, y } = p;
+      if (s3) { const q = project(x, y); if (!q) continue; [x, y] = q; }
       const s = p.r * (s3 ? 2.8 : 2.6);
       ctx.globalAlpha = (s3 ? 0.9 : 0.62) * a;
-      ctx.drawImage(sprites[p.gas], p.x - s, p.y - s, s * 2, s * 2);
+      ctx.drawImage(sprites[p.gas], x - s, y - s, s * 2, s * 2);
       if (p.label) {
         ctx.globalAlpha = 0.88 * a;
         ctx.fillStyle = GAS[p.gas].text;
-        ctx.strokeText(GAS[p.gas].name, p.x + 6, p.y - 6); ctx.fillText(GAS[p.gas].name, p.x + 6, p.y - 6);
+        ctx.strokeText(GAS[p.gas].name, x + 6, y - 6); ctx.fillText(GAS[p.gas].name, x + 6, y - 6);
       }
     }
-    if (s3) {                                             // the inlet of the station: a soft ring, brighter when gas arrives
+    const at = s3 && s3.inletPx();
+    if (at) {                                             // the inlet of the station: a soft ring, brighter when gas arrives
       const hit = now < flashUntil + 500, k = (now / 2400) % 1;
       ctx.lineWidth = 2; ctx.strokeStyle = "#E8A33D"; ctx.globalAlpha = (1 - k) * .8;
-      ctx.beginPath(); ctx.arc(inlet.x, inlet.y, 5 + k * 13, 0, 6.3); ctx.stroke();
-      ctx.globalAlpha = 1; ctx.fillStyle = hit ? "#FFD27A" : "#E8A33D"; ctx.beginPath(); ctx.arc(inlet.x, inlet.y, hit ? 6 : 4.5, 0, 6.3); ctx.fill();
+      ctx.beginPath(); ctx.arc(at.x, at.y, 5 + k * 13, 0, 6.3); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.fillStyle = hit ? "#FFD27A" : "#E8A33D"; ctx.beginPath(); ctx.arc(at.x, at.y, hit ? 6 : 4.5, 0, 6.3); ctx.fill();
       ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -397,7 +403,7 @@
   // 3D banner: a click on a sector sends out a few more puffs
   header.addEventListener("h3-burst", e => {
     const s3 = scene3d(); if (!s3 || still.matches) return;
-    const l = s3.sources().filter(s => s.sector === e.detail); if (!l.length) return;
+    const all = s3.sources().filter(s => s.sector === e.detail), pr = s3.project(), near = all.filter(s => pr(s.x, s.y)), l = near.length ? near : all; if (!l.length) return;
     for (let k = 0; k < 8; k++) { const s = l[k % l.length]; spawn(s.gas, s.x + (Math.random() - .5) * 26, s.y - Math.random() * 14, true, performance.now(), s.sector); }
     kick();
   });
