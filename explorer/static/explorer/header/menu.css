@@ -121,3 +121,23 @@ html[data-sec="guide"]{--bar:var(--sec-guide)}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.active::before{background:linear-gradient(180deg,#00763A,#0B7876);box-shadow:none}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav #tourBtn{border-top-color:rgba(22,50,79,.14)}
 }
+
+/* ---------- The way back: "Explorer Dashboard" as a highlighted home button (menu.js adds the house and the light) ----------
+   A light travels slowly round its edge, as on the "Open ..." buttons (sections.css). Tweak: --home-speed */
+.tab-btn .rh-ic,.tab-btn .rh-halo{display:none!important}
+@media screen and (min-width:768px){
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.rail-home{--home-speed:7s;isolation:isolate;margin-bottom:.7rem;color:#fff;background:linear-gradient(150deg,#0B7876,#00763A);box-shadow:0 5px 14px rgba(0,90,60,.28);transition:transform .2s ease,box-shadow .2s ease}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.rail-home i{display:none}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.rail-home i.rh-ic{display:grid!important;background:rgba(255,255,255,.2);color:#fff;transition:transform .25s ease,background .2s}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.rail-home:hover{color:#fff;background:linear-gradient(150deg,#096765,#006632);transform:translateY(-1px);box-shadow:0 8px 18px rgba(0,90,60,.36)}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.rail-home:hover i.rh-ic{background:rgba(255,255,255,.3);transform:translateX(-2px)}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.rail-home .rh-halo{display:block!important;position:absolute;inset:0;border-radius:inherit;overflow:hidden;padding:2.5px;pointer-events:none;
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.rail-home .rh-halo::before{content:"";position:absolute;left:50%;top:50%;width:200%;aspect-ratio:1;translate:-50% -50%;
+    background:conic-gradient(transparent 0deg,#FFD98A 50deg,transparent 110deg,transparent 180deg,#A8F0D0 230deg,transparent 290deg);
+    animation:rh-turn var(--home-speed) linear infinite}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.rail-home:hover .rh-halo::before{animation-play-state:paused}
+}
+@keyframes rh-turn{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){ .rh-halo::before{animation:none!important} }

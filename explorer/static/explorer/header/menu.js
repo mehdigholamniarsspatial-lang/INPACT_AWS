@@ -28,6 +28,13 @@
     };
   }
   wide.addEventListener("change", keepSlim);
+  // "Explorer Dashboard" is the way back to the first page: a highlighted home button on the rail (menu.css)
+  const home = document.querySelector('#mainMenu .tab-btn[data-tab="explorer"]');
+  if (home) {
+    home.classList.add("rail-home"); home.title = "Back to the main dashboard page";
+    home.insertAdjacentHTML("afterbegin", '<span class="rh-halo" aria-hidden="true"></span><i class="bi bi-house-door-fill rh-ic" aria-hidden="true"></i>');
+  }
+
   // The rail sits under the header: re-measure the sticky offsets when it appears
   wide.addEventListener("change", () => { if (typeof window.syncNavMetrics === "function") window.syncNavMetrics(); });
 })();
