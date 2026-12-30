@@ -10,7 +10,7 @@
    picture) opens a card with its emissions from the page's own sector inventory (SECTOR_DATA).
    The station is still the button of hero-ch4.js, with its readings and card, laid over the mast.
 
-   Dragging the picture (or the arrows under it, or slowly by itself) turns the view through the full circle and back to the
+   Dragging the picture (or the double arrows on its two sides, or slowly by itself) turns the view through the full circle and back to the
    start: Dublin Bay to the east, the Wicklow Mountains to the south, the farmland of Kildare to the west.
    Directions are right; distances, heights and some of the objects are illustrative.
 
@@ -50,7 +50,7 @@ const banner = el('div', 'h3-stage'), cv = document.createElement('canvas'), tag
 cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'Dublin seen from the Dublin Mountains: farmland, a bog and homes in front, then the city with the Spire, the Samuel Beckett Bridge and the Aviva Stadium, Dublin Port, the Poolbeg chimneys and Howth Head, with an atmospheric station on the right, each source releasing greenhouse gases. The view turns full circle: Dublin Bay, the Wicklow Mountains and the farmland of Kildare. The buttons below open the figures of each sector');
 card.hidden = true; card.setAttribute('aria-live', 'polite'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Gases and sectors shown in the landscape');
 const nav = el('div', 'h3-nav'); nav.hidden = true; nav.setAttribute('role', 'group'); nav.setAttribute('aria-label', 'Turn the view');
-nav.innerHTML = '<button type="button" data-t="-1" aria-label="Look left"><i class="bi bi-chevron-left" aria-hidden="true"></i></button><button type="button" class="h3-dir" title="Back to Dublin"><svg viewBox="-12 -12 24 24" width="18" height="18" aria-hidden="true"><circle r="10.5" fill="none" stroke="currentColor" stroke-width="1.5"/><g><path d="M0-8.5 3.2 0H-3.2z" fill="#D2442F"/><path d="M0 8.5 3.2 0H-3.2z" fill="#9FB0BC"/></g></svg><span>Drag to look around</span></button><button type="button" data-t="1" aria-label="Look right"><i class="bi bi-chevron-right" aria-hidden="true"></i></button><button type="button" class="h3-auto" aria-label="Pause the turning view" title="Pause the turning view"><i class="bi bi-pause-fill" aria-hidden="true"></i></button>';
+nav.innerHTML = [[-1, 'left'], [1, 'right']].map(([d, n]) => `<button type="button" class="h3-side h3-${n}-side" data-t="${d}" aria-label="Look ${n}" title="Look ${n}"><i class="bi bi-chevron-double-${n}" aria-hidden="true"></i></button>`).join('') + '<button type="button" class="h3-auto" aria-label="Pause the turning view" title="Pause the turning view"><i class="bi bi-pause-fill" aria-hidden="true"></i></button>';
 banner.append(cv, tag, nav); host.append(banner); header.append(card, bar);
 try {
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -588,7 +588,7 @@ cv.addEventListener('pointerleave', () => { mouse.in = false; mouse.x = mouse.y 
 cv.addEventListener('click', e => { if (moved) { moved = false; return; } const r = cv.getBoundingClientRect(); mouse.px = e.clientX - r.left; mouse.py = e.clientY - r.top; const p = pick(); if (p && p[0]) { if (p[0] === sel) { S.forEach(s => { if (s.sector === sel) s.boost = 1; }); } else open(p[0]); } else if (sel) open(sel); });
 
 /* ---------- turning the view: drag, arrows, arrow keys; the circle closes on itself ---------- */
-let yaw = 0, spin = 0, goal = null, drag = null, moved = false, ready = false, seen = false;
+let yaw = 0, spin = 0, goal = null, drag = null, moved = false, ready = false, vel = 0;
 const focal = () => cv.clientHeight / 2 / Math.tan(cam.fov * Math.PI / 360);      // pixels per radian in the middle of the picture
 const pitchY = () => 100 * Math.tan((cam.fov / 2 - 8.3 - Math.max(0, cam.fov - 20) * .38) * Math.PI / 180);
 // By itself, the view turns slowly and steadily, 1 degree every 5 seconds (half an hour for the full circle). It stops softly while
@@ -601,26 +601,23 @@ const turnTo = a => { if (!ready) return; spin = 0; pan = 0; wait = 0; goal = ya
 function lookFor(k) { if (!ready) return; const half = Math.atan(cv.clientWidth / 2 / focal()) * .92; let b = null; S.forEach(s => { if (s.sector !== k) return; const a = Math.atan2(s.pos.x, -s.pos.z), q = Math.abs(wrapA(a - yaw)); if (!b || q < b[0]) b = [q, a]; }); if (!b) return; if (b[0] > half) turnTo(b[1]);
   if (Math.abs(wrapA(goal ?? yaw)) > .15) return wrapA(b[1] - (goal ?? yaw)) < .02; }      // true: the card opens on the right, clear of the source
 cv.addEventListener('pointerdown', e => { if (!ready || e.button) return; drag = { x: e.clientX, x0: e.clientX, y0: e.clientY, t: performance.now() }; moved = false; spin = 0; goal = null; pan = 0; });
-addEventListener('pointermove', e => { if (!drag) return; if (!moved) { if (Math.abs(e.clientX - drag.x0) < 5) return; moved = true; seen = true; drag.x = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch (_) { } cv.classList.add('h3-dragging'); mouse.in = false; hov = null; tag.classList.remove('on'); }
+addEventListener('pointermove', e => { if (!drag) return; if (!moved) { if (Math.abs(e.clientX - drag.x0) < 5) return; moved = true; drag.x = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch (_) { } cv.classList.add('h3-dragging'); mouse.in = false; hov = null; tag.classList.remove('on'); }
   const now = performance.now(), d = -(e.clientX - drag.x) / focal(); yaw += d; spin = mix(spin, d / Math.max(.008, (now - drag.t) / 1000), .35); drag.x = e.clientX; drag.t = now; wake(); });
 const drop = () => { if (!drag) return; if (performance.now() - drag.t > 90 || still.matches) spin = 0; spin = Math.max(-1.6, Math.min(1.6, spin)); drag = null; cv.classList.remove('h3-dragging'); wake(); };
 addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 nav.onclick = e => { const b = e.target.closest('button'); if (!b) return;
   if (b === autoB) { auto = !auto; wait = REST; const n = auto ? 'Pause the turning view' : 'Let the view turn by itself'; b.setAttribute('aria-label', n); b.title = n; b.firstElementChild.className = 'bi ' + (auto ? 'bi-pause-fill' : 'bi-play-fill'); return; }
-  seen = true; turnTo(b.dataset.t ? (goal ?? yaw) + b.dataset.t * Math.PI / 4 : 0); };
-nav.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); seen = true; turnTo((goal ?? yaw) + d * Math.PI / 8); } };
+  turnTo((goal ?? yaw) + b.dataset.t * Math.PI / 4); };
+nav.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); turnTo((goal ?? yaw) + d * Math.PI / 8); } };
 if (tower) tower.addEventListener('focus', () => { if (tower.matches(':focus-visible') && tower.classList.contains('h3-off')) turnTo(0); });
-const dirTx = nav.querySelector('span'), needle = nav.querySelector('g');
 function turn(dt) {
   if (ready && !still.matches) {
     const hold = busy(); wait = hold ? 0 : wait + dt;
     pan += ((auto && !hold && wait >= REST ? PAN : 0) - pan) * (1 - Math.exp(-dt * 2.5)); if (goal === null && !drag) yaw += pan * dt;
   }
-  if (goal !== null) { yaw += (goal - yaw) * (1 - Math.exp(-dt * 3.2)); if (Math.abs(goal - yaw) < .0008) { yaw = goal; goal = null; } }
+  if (goal !== null) { vel += ((goal - yaw) * 5.3 - vel * 4.6) * dt; yaw += vel * dt; if (Math.abs(goal - yaw) < .001 && Math.abs(vel) < .004) { yaw = goal; goal = null; } }
   else if (!drag && spin) { yaw += spin * dt; spin *= Math.exp(-dt * 2.4); if (Math.abs(spin) < .004) spin = 0; }
-  if (goal === null) yaw = wrapA(yaw);
-  if (!ready) return; const tx = seen || Math.abs(wrapA(yaw)) > .2 ? ['North · Dublin city', 'East · Dublin Bay', 'South · Wicklow Mountains', 'West · Kildare farmland'][Math.round(sees(yaw) / 90) % 4] : 'Drag to look around'; if (dirTx.textContent !== tx) dirTx.textContent = tx;
-  needle.setAttribute('transform', `rotate(${(-yaw / D2).toFixed(1)})`);
+  if (goal === null) { yaw = wrapA(yaw); vel = 0; }
 }
 let shA = 0;                                               // the shadows are drawn for the part of the land in view
 function aimSun() { const a = Math.round(yaw / (Math.PI / 12)) * Math.PI / 12; if (a === shA) return; shA = a; const x = Math.sin(a) * 95, z = -Math.cos(a) * 95; sun.target.position.set(x, 0, z); sun.position.set(SUN.x * 160 + x, SUN.y * 160, SUN.z * 160 + z); sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; }
@@ -638,6 +635,7 @@ const pano = (x, y, z) => { const F = focal(), yh = cv.clientHeight / 2 + F * pi
 window.inpactScene = {
   sources: () => { Object.keys(SHARE).forEach(k => nOf[k] = 0); S.forEach(s => { if (front(s)) nOf[s.sector]++; }); return S.map(s => Object.assign(pano(s.pos.x, s.pos.y, s.pos.z), { gas: ['co2', 'ch4', 'n2o'][s.gas], sector: s.sector, rate: SHARE[s.sector] / Math.max(2, nOf[s.sector]) * (s.gas === 2 ? 1.8 : 1) * (front(s) ? 1 : .5), spread: s.spread > 5 ? cv.clientWidth * .34 : 8 })); },
   circle: () => 2 * Math.PI * focal(),
+  view: () => sees(yaw),                                   // direction in degrees, clockwise from north
   inlet: () => pano(MAST.x, MAST.foot + 11.2, MAST.z),
   inletPx: () => Math.abs(wrapA(Math.atan2(MAST.x, -MAST.z) - yaw)) < 1 ? toPx(MAST.x, MAST.foot + 11.2, MAST.z) : null,
   // from the unrolled picture to the banner; null when it is out of view
