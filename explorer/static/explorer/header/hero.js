@@ -293,7 +293,7 @@
     });
     place(performance.now());
     const step = now => {
-      if (!root.classList.contains("hdr-shrinkable") && !still.matches && !document.hidden) place(now);
+      if (!root.classList.contains("hdr-shrinkable") && !root.classList.contains("hero-3d") && !still.matches && !document.hidden) place(now);
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);

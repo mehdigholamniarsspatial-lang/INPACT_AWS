@@ -271,14 +271,16 @@
   const P = [];
   const lastLabel = { co2: 0, ch4: 0, n2o: 0 };
   const field = () => ({ x: W * (0.03 + Math.random() * 0.55), y: H * (0.74 + Math.random() * 0.13) });
-  function spawn(gas, x, y, big, now) {
+  // The 3D banner (hero-3d.js), when it is shown: its own sources, inlet and filters are used
+  const scene3d = () => (root.classList.contains("hero-3d") && window.inpactScene) || null;
+  function spawn(gas, x, y, big, now, sector) {
     if (P.length > 260) return;
     const label = now - lastLabel[gas] > 3200 && Math.random() < 0.5;
     if (label) lastLabel[gas] = now;
     P.push({ gas, x, y, vx: 0, vy: -(8 + Math.random() * 14) * SPEED, r: (big ? 3.2 : 2.6) + Math.random() * 2.2,
-             age: 0, life: (34 + Math.random() * 12) / SPEED * 0.85, seed: Math.random() * 1000, label });
+             age: 0, life: (34 + Math.random() * 12) / SPEED * 0.85, seed: Math.random() * 1000, label, sector });
   }
-  let flashUntil = 0;
+  let flashUntil = 0, src3d = [], last3d = 0;
   function step(dt, now) {
     geometry(now);
     // Emission, per second at 1440 px. Rates follow SPEED, so the amount on screen stays the same.
@@ -286,6 +288,12 @@
     // N2O: fertilised fields and the grazed grass around the cattle (dung and urine patches)
     // CO2: the chimneys of the power station (fuel burnt for electricity)
     const rate = dt * (W / 1440) * SPEED * EMIT;
+    const s3 = scene3d();
+    if (s3) {
+      if (now - last3d > 200 || !src3d.length) { last3d = now; src3d = s3.sources(); }
+      inlet = s3.inlet();
+      src3d.forEach(s => { if (s.x < inlet.x - 20 && Math.random() < s.rate * dt) spawn(s.gas, s.x + (Math.random() - .5) * s.spread, s.y, true, now, s.sector); });
+    } else {
     cows.forEach(c => {
       if (Math.random() < 0.6 * rate) spawn("ch4", c.x + (Math.random() - .5) * 6, c.y, true, now);
       if (Math.random() < 0.2 * rate) spawn("n2o", c.x + (Math.random() - .5) * 30, c.foot - 2, false, now);
@@ -302,6 +310,7 @@
       if (r.right < hr.left || r.left > hr.right) return;
       spawn("co2", r.left - hr.left + r.width / 2, r.top - hr.top + r.height / 2, false, now);
     });
+    }
 
     const wind = (30 + W * 0.03) * SPEED, reach = Math.max(300, W * 0.38), slow = 1 / SPEED;
     for (let i = P.length - 1; i >= 0; i--) {
@@ -316,6 +325,7 @@
         tvy += (dy / Math.max(30, dx)) * wind * 1.2 * pull + dy * 1.2 * pull * SPEED;
         tvx += wind * 0.6 * pull;
       }
+      if (s3 && p.y < inlet.y + 22 && dx > 40) tvy += (inlet.y + 22 - p.y) * 0.25;      // stays under the title
       p.vx += (tvx - p.vx) * Math.min(1, dt * 1.8);
       p.vy += (tvy - p.vy) * Math.min(1, dt * 1.8);
       p.x += p.vx * dt; p.y += p.vy * dt;
@@ -329,18 +339,27 @@
   }
   function draw() {
     ctx.clearRect(0, 0, W, H);
+    const s3 = scene3d(), now = performance.now();
     ctx.font = "700 11px 'Source Sans 3', sans-serif";
     ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.85)";
     for (const p of P) {
-      const a = Math.min(1, p.age / 1.5) * Math.min(1, (p.life - p.age) / 4);
-      const s = p.r * 2.6;
-      ctx.globalAlpha = 0.62 * a;
+      const a = Math.min(1, p.age / 1.5) * Math.min(1, (p.life - p.age) / 4) * (s3 ? s3.shown(p.gas, p.sector) : 1);
+      if (a <= 0) continue;
+      const s = p.r * (s3 ? 2.8 : 2.6);
+      ctx.globalAlpha = (s3 ? 0.9 : 0.62) * a;
       ctx.drawImage(sprites[p.gas], p.x - s, p.y - s, s * 2, s * 2);
       if (p.label) {
         ctx.globalAlpha = 0.88 * a;
         ctx.fillStyle = GAS[p.gas].text;
         ctx.strokeText(GAS[p.gas].name, p.x + 6, p.y - 6); ctx.fillText(GAS[p.gas].name, p.x + 6, p.y - 6);
       }
+    }
+    if (s3) {                                             // the inlet of the station: a soft ring, brighter when gas arrives
+      const hit = now < flashUntil + 500, k = (now / 2400) % 1;
+      ctx.lineWidth = 2; ctx.strokeStyle = "#E8A33D"; ctx.globalAlpha = (1 - k) * .8;
+      ctx.beginPath(); ctx.arc(inlet.x, inlet.y, 5 + k * 13, 0, 6.3); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.fillStyle = hit ? "#FFD27A" : "#E8A33D"; ctx.beginPath(); ctx.arc(inlet.x, inlet.y, hit ? 6 : 4.5, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
     }
     ctx.globalAlpha = 1;
   }
@@ -375,12 +394,20 @@
     if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); release(t); }
   });
 
+  // 3D banner: a click on a sector sends out a few more puffs
+  header.addEventListener("h3-burst", e => {
+    const s3 = scene3d(); if (!s3 || still.matches) return;
+    const l = s3.sources().filter(s => s.sector === e.detail); if (!l.length) return;
+    for (let k = 0; k < 8; k++) { const s = l[k % l.length]; spawn(s.gas, s.x + (Math.random() - .5) * 26, s.y - Math.random() * 14, true, performance.now(), s.sector); }
+    kick();
+  });
+
   /* ---------- A cow says hello (9 Dec 2026) ----------
      Every 9 to 18 s one cow on screen stops, turns a big smiling face to the viewer, hops slowly and
      burps a puff of CH4 at the top of the hop (hero.css: .hs-hi, 7 s). Enteric methane is mostly burped. */
   const HI_MS = 7000, HI_BURP = 0.52;
   function cowHello() {
-    if (!active() || still.matches) return;
+    if (!active() || still.matches || scene3d()) return;
     const vis = [...scene.querySelectorAll(".hs-cow:not(.hs-hi)")].filter(c => {
       const r = c.getBoundingClientRect(); return r.width > 0 && r.left > 0 && r.right < window.innerWidth;
     });
@@ -421,11 +448,14 @@
   size();
   // Warm-up: run the first stretch at once (longer when the drift is slow), so the streams already
   // reach the tower when the page opens
-  if (!still.matches && window.innerWidth >= 768) {
+  const warmUp = () => {
+    if (still.matches || window.innerWidth < 768) return;
     const n = Math.round(400 / SPEED);
     let t = performance.now() - n * 50;
     for (let k = 0; k < n; k++) { step(0.05, t); t += 50; }
     Object.keys(GAS).forEach(g => { R[g].hits = 0; });
-  }
+  };
+  warmUp();
+  header.addEventListener("h3-ready", () => { P.length = 0; src3d = []; warmUp(); kick(); });      // the 3D banner takes over: its own streams
   kick();
 })();
