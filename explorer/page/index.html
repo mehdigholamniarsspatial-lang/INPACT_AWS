@@ -288,17 +288,19 @@ html.pn-drag #map,html.pn-drag canvas{pointer-events:none}
   text-transform:uppercase;color:var(--navy);margin:0;
 }
 .panel-body{padding:1rem 1.1rem}
-/* Explorer Dashboard: each section has its own very light background, so that they read as separate */
+/* Explorer Dashboard: each section has its own very light background, so that they read as separate. Once a section is
+   open, the top bar and the left menu take the same colour (menu.css) */
+:root{--sec-trend:#EFF5FC;--sec-mapping:#EEF7F1;--sec-policy:#FCF8EC;--sec-feedback:#F5F2FB;--sec-about:#FCF3F0;--sec-data:#ECF6F8;--sec-guide:#F2F4F7}
 html:not(.map-standalone) #tab-explorer .main-area .panel{background:var(--sec,#fff)}
 html:not(.map-standalone) #tab-explorer .main-area .panel-head:not(:hover){background:rgba(255,255,255,.4)}
 #tab-explorer .main-area .pn-bar{background:none}
 html:not(.map-standalone) #mapPanel :is(.raster-bar,.dash-style,.dash-style-head){background:none}
-#tab-explorer .panel[aria-label="Emissions analysis"]{--sec:#EFF5FC}              /* 1 blue */
-#tab-explorer .panel[aria-label="Spatial environmental mapping"]{--sec:#EEF7F1}   /* 2 green */
-#tab-explorer .panel[aria-label="Climate policies"]{--sec:#FCF8EC}                /* 3 cream */
-#tab-explorer .panel[aria-label="Public participation"]{--sec:#F5F2FB}            /* 4 lilac */
-#tab-explorer .panel[aria-label="Research team"]{--sec:#FCF3F0}                   /* 5 rose */
-#tab-explorer .panel[aria-label="Datasets"]{--sec:#ECF6F8}                        /* 6 aqua */
+#tab-explorer .panel[aria-label="Emissions analysis"]{--sec:var(--sec-trend)}              /* 1 blue */
+#tab-explorer .panel[aria-label="Spatial environmental mapping"]{--sec:var(--sec-mapping)}   /* 2 green */
+#tab-explorer .panel[aria-label="Climate policies"]{--sec:var(--sec-policy)}                /* 3 cream */
+#tab-explorer .panel[aria-label="Public participation"]{--sec:var(--sec-feedback)}            /* 4 lilac */
+#tab-explorer .panel[aria-label="Research team"]{--sec:var(--sec-about)}                   /* 5 rose */
+#tab-explorer .panel[aria-label="Datasets"]{--sec:var(--sec-data)}                        /* 6 aqua */
 #polPanel{margin-bottom:0}                                                        /* the row under it brings its own gap */
 @media (min-width:1200px){ html:not(.map-standalone) #dsPanel{margin-top:1.1rem} }
 
@@ -3446,7 +3448,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
 <!-- three.js for the 3D landing banner (static/explorer/header/hero-3d.js); fetched only when the banner is shown -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <!-- Main menu as a vertical rail on the left once a section is open (static/explorer/header/menu.*) -->
-<link href="/static/explorer/header/menu.css?v=20261127c" rel="stylesheet">
+<link href="/static/explorer/header/menu.css?v=20261230c" rel="stylesheet">
 <link href="/static/explorer/header/sections.css?v=20261208a" rel="stylesheet">
 <link href="/static/explorer/feedback/survey.css?v=20261127a" rel="stylesheet">
 </head>
@@ -10539,6 +10541,7 @@ function activateTab(name){
   Object.entries(tabPanes).forEach(([key, pane]) => {
     if (pane) pane.classList.toggle("active", key === name);
   });
+  document.documentElement.dataset.sec = name;             // the colour of the top bar and the left menu (menu.css)
   // Policy Timeline shows its sections in a bar under the menu
   document.documentElement.classList.toggle("pt-on", name === "policy");
   // Upper left of the slim header: the tab now shown
