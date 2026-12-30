@@ -591,9 +591,9 @@ cv.addEventListener('click', e => { if (moved) { moved = false; return; } const 
 let yaw = 0, spin = 0, goal = null, drag = null, moved = false, ready = false, seen = false;
 const focal = () => cv.clientHeight / 2 / Math.tan(cam.fov * Math.PI / 360);      // pixels per radian in the middle of the picture
 const pitchY = () => 100 * Math.tan((cam.fov / 2 - 8.3 - Math.max(0, cam.fov - 20) * .38) * Math.PI / 180);
-// By itself, the view turns slowly and steadily, 1 degree a second (six minutes for the full circle). It stops softly while
+// By itself, the view turns slowly and steadily, 1 degree every 5 seconds (half an hour for the full circle). It stops softly while
 // somebody drags, points at the banner or reads a card, goes on 3 s later, and never turns by itself with reduced motion
-const PAN = D2, REST = 3;
+const PAN = D2 / 5, REST = 3;
 let auto = true, wait = REST, pan = 0;
 const autoB = nav.querySelector('.h3-auto'); autoB.hidden = still.matches; still.addEventListener('change', () => { autoB.hidden = still.matches; pan = 0; });
 const busy = () => !!(drag || spin || goal !== null || sel || header.matches(':hover') || header.querySelector(':focus-visible') || (tower && tower.classList.contains('open')));
@@ -679,13 +679,13 @@ let time = 40, last = 0, vis = true, raf = 0, slow = 16, frames = 0, dead = fals
 const active = () => !dead && vis && !document.hidden && banner.clientWidth > 0 && !root.classList.contains('hdr-shrinkable');
 function loop(n) {
   raf = 0; if (!active()) return;
-  const real = n - last, dt = Math.min(.05, real / 1000 || .016); last = n; if (!still.matches) time += dt;
+  const real = n - last, dt = Math.min(.05, Math.max(0, real / 1000)); last = n; if (!still.matches) time += dt;
   animate(time, dt); if (frames % 3 === 0 || still.matches) renderer.shadowMap.needsUpdate = true; renderer.render(scene, cam);
   if (!frames) { root.classList.add('hero-3d'); header.dispatchEvent(new Event('h3-ready')); setTimeout(buildRing, 600); }                                  // first picture ready: it takes the place of the drawing
   // slower computers: fewer pixels first; if that is not enough, the drawing comes back
   if (++frames > 60 && real < 400 && !JOBS.length) { slow = slow * .97 + Math.min(real, 120) * .03;
     if (slow > 30 && pr > .8) { pr = Math.max(.8, pr - .25); slow = 16; frames = 1; size(); } else if (slow > 75 && !still.matches) return stop(); }
-  if (!still.matches || goal !== null) raf = requestAnimationFrame(loop);
+  if (!raf && (!still.matches || goal !== null)) raf = requestAnimationFrame(loop);      // size() above may have asked for it already: never two loops
 }
 function wake() { if (!raf && active()) { last = performance.now(); raf = requestAnimationFrame(loop); } }
 function stop() { dead = true; delete window.inpactScene; cancelAnimationFrame(raf); root.classList.remove('hero-3d'); [banner, tag, bar, card].forEach(e => e.remove()); renderer.dispose(); }
