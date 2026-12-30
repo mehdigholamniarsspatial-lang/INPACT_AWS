@@ -292,7 +292,7 @@ const cows = [];
   const head = solid([[-.12, -.05, 0, .42, .2, 0, .29, .17, .7], [.45, .24, 0, .82, .0, 0, .15, .095], [.8, .02, 0, .87, -.03, 0, .095, .09, 1.15], [.45, .3, .12, .4, .36, .36, .045, .06], [.45, .3, -.12, .4, .36, -.36, .045, .06]], .09, [-.5, -.45, -.5], [1.05, .55, .5], .038);
   const leg = solid([[0, .1, 0, .02, -.36, 0, .13, .072], [.02, -.36, 0, 0, -.68, 0, .066, .05], [0, -.68, 0, .03, -.78, 0, .06, .068]], .05, [-.25, -.95, -.25], [.25, .35, .25], .036);
   const cm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .78, envMapIntensity: .5 }), eye = M('#0d0b0a', .15), hoofT = '#2c2620';
-  const spots = [[-26.5, -53, 1, 1], [-20.5, -50, 1.08, -1], [-3.5, -56, 1, 1], [-31, -58, 1.05, 1], [2.5, -58, .95, -1], [-9.5, -53, 1, -1]];
+  const spots = [[-27, -53, 1, 1], [-19.5, -50, 1.08, -1], [-3, -56.5, 1, 1], [-31.5, -62, 1.05, 1], [4.5, -60, .95, -1], [-10.5, -52.5, 1, -1]];
   spots.forEach(([x, z, s, dir], i) => {
     const brown = i === 2 || i === 5, dk = brown ? '#6e3216' : '#17130f', wh = brown ? '#7f3f1d' : '#ece6d8', pat = (a, b, c) => fbm(a * 1.5 + i * 7.3, b * 1.7 + (c > 0 ? 3 : 0)) > .48;
     const g = at(x, z, 1.35 * s, dir > 0 ? rr(-.5, .5) : Math.PI + rr(-.5, .5));
@@ -492,13 +492,20 @@ window.inpactScene = {
 };
 function size() { const w = banner.clientWidth, h = banner.clientHeight; if (!w || !h) return; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = Math.min(32, 2 * Math.atan(HALF / cam.aspect) * 180 / Math.PI); cam.updateProjectionMatrix(); gasU.px.value = h * pr / (2 * Math.tan(cam.fov * Math.PI / 360)); wake(); }
 const tmp = V(0, 0, 0), tmp2 = V(0, 0, 0);
+// A cow's walk: a small closed loop (half circle, straight, half circle, straight). It turns round, walks on, grazes, and
+// later comes back the same way; it always faces the way it goes, so it never walks backwards.
+function stroll(c, t) {
+  const D = 1.6, R = .5, half = D + Math.PI * R, k = t * .02 + c.ph * .13, n = Math.floor(k), u = Math.min(1, (k - n) / .38), r = .15;
+  const e = u < r ? u * u / (2 * r) / (1 - r) : u > 1 - r ? 1 - (1 - u) * (1 - u) / (2 * r) / (1 - r) : (u - r / 2) / (1 - r), walk = Math.min(1, u / r, (1 - u) / r);
+  const s = e * half, q = Math.min(Math.PI, s / R), w = n % 2 ? -1 : 1, a = w * (-D / 2 - R * Math.sin(q) + Math.max(0, s - Math.PI * R)), b = w * R * Math.cos(q), cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
+  return { x: c.x0 + a * cs - b * sn, z: c.z0 - a * sn - b * cs, yaw: c.yaw + q + (w > 0 ? Math.PI : 0), dist: n * half + s, walk, turn: walk * Math.sin(q) };
+}
 function animate(t, dt) {
   U.t.value = t;
   rotors.forEach(([r, s]) => r.rotation.z = -t * s); beacons.forEach((b, i) => b.visible = Math.sin(t * 2.4 + i) > -.2);
-  cows.forEach(c => { const cy = (t * .045 + c.ph * .13) % 1, walk = sm(cy, .02, .06) * (1 - sm(cy, .24, .28)), way = Math.floor(t * .045 + c.ph * .13) % 2 ? 1 : -1;      // walk a little, then graze
-    c.off = (c.off || 0) + walk * way * dt * .38; c.hop = Math.max(0, c.hop - dt * .7); const x = c.x0 + Math.cos(c.yaw) * c.off, z = c.z0 - Math.sin(c.yaw) * c.off; c.g.position.set(x, H(x, z) + .03, z);
-    const gr = 1 - walk, up = sm(Math.sin(t * .21 + c.ph * 3), .55, .8), down = gr * (1 - up) * (1 - sm(c.hop, 0, .25)); c.hd.rotation.z = -1.02 * down + .05 * Math.sin(t * 2.1 + c.ph) * (.4 + down) + .2 * sm(c.hop, 0, .4); c.hd.rotation.y = .5 * up * Math.sin(t * .4 + c.ph);
-    c.hd.position.y = 1.2 - .06 * down; c.legs.forEach((l, i) => l.rotation.z = walk * .36 * Math.sin(t * 3 * way + [0, 3.14, 1.6, 4.7][i])); c.tail.rotation.x = .35 * Math.sin(t * 1.9 + c.ph) * (.3 + sm(Math.sin(t * .5 + c.ph), .2, .8)); c.tail.rotation.z = -.1;
+  cows.forEach(c => { const { x, z, yaw, dist, walk, turn } = stroll(c, t); c.hop = Math.max(0, c.hop - dt * .7); c.g.position.set(x, H(x, z) + .03, z); c.g.rotation.y = yaw;
+    const gr = 1 - walk, up = sm(Math.sin(t * .21 + c.ph * 3), .55, .8), down = gr * (1 - up) * (1 - sm(c.hop, 0, .25)); c.hd.rotation.z = -1.02 * down + .05 * Math.sin(t * 2.1 + c.ph) * (.4 + down) + .2 * sm(c.hop, 0, .4); c.hd.rotation.y = .5 * up * gr * Math.sin(t * .4 + c.ph) + .3 * turn;
+    c.hd.position.y = 1.2 - .06 * down; c.legs.forEach((l, i) => l.rotation.z = walk * .36 * Math.sin(dist * 7.9 + [0, 3.14, 1.6, 4.7][i])); c.tail.rotation.x = .35 * Math.sin(t * 1.9 + c.ph) * (.3 + sm(Math.sin(t * .5 + c.ph), .2, .8)); c.tail.rotation.z = -.1;
     c.src.pos.copy(tmp.set(.75, 0, 0).applyEuler(c.hd.rotation)); c.src.pos.add(c.hd.position); c.g.updateMatrixWorld(); c.g.localToWorld(c.src.pos); });
   { const L = 52, u = (t * .9) % (2 * L), back = u > L, x = -10 + (back ? 2 * L - u : u), z = -112 + (back ? 5 : 0), dir = back ? -1 : 1; tractor.position.set(x, H(x, z) + .02, z); tractor.rotation.y = back ? Math.PI : 0; tw.forEach(([w, r]) => w.rotation.z = -t * .9 / r); soil.pos.set(x - dir * 6.5, H(x, z) + .5, z); soil.vel.set(dir * .9, 0, 0); }
   vehicles.forEach(v => { let f = (t * v.sp + v.o) % 1; if (v.dir < 0) f = 1 - f; const i = f * 240, a = Math.min(239, Math.floor(i)), p = roadPts[a], q = roadPts[a + 1]; tmp.lerpVectors(p, q, i - a); const o = roadPts[Math.max(0, a - 3)], n = roadPts[Math.min(240, a + 4)]; tmp2.subVectors(n, o).normalize().multiplyScalar(v.dir); v.g.position.set(tmp.x - -tmp2.z * -1.5, tmp.y, tmp.z - tmp2.x * 1.5); v.g.rotation.set(0, Math.atan2(-tmp2.z, tmp2.x), Math.asin(tmp2.y), 'YXZ'); v.w.forEach(([w, r]) => w.rotation.z = -t * v.mps / r); v.src.pos.copy(v.g.position).addScaledVector(tmp2, -v.back); v.src.pos.y += v.eh; v.src.vel.copy(tmp2).multiplyScalar(v.mps * .8); });
