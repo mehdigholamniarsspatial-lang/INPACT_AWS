@@ -10,6 +10,7 @@ ends every access given with the old one.
     /publication/        one box per publication; without the cookie, LOGIN_PAGE instead
     /publication/gate/   POST {"code": "..."} sets the cookie
     /publication/<name>/ a dashboard (mount.py); without the cookie, LOGIN_PAGE instead
+    /publication/agriculture_policy_guide/ the simple guide (agriculture_policy_guide/views.py), same rule
 """
 import hashlib
 import hmac
@@ -20,7 +21,7 @@ from http.cookies import CookieError, SimpleCookie
 
 from django.core import signing
 from django.http import HttpResponse, JsonResponse
-from django.urls import path
+from django.urls import include, path
 from django.utils.html import format_html_join
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
@@ -37,6 +38,13 @@ PUBLICATIONS = [
         "title": "Growth incentives and mitigation instruments in Irish agriculture, 1990–2024",
         "text": "How policies that support production and policies that reduce emissions developed "
                 "side by side, and how agricultural emissions changed.",
+        "date": "December 2026",
+    },
+    {
+        "url": "/publication/agriculture_policy_guide/",
+        "tag": "Simple guide",
+        "title": "Farm policy and emissions in Ireland: a simple guide",
+        "text": "The same study in six short steps, in plain language, with graphs, calculators and all the data.",
         "date": "December 2026",
     },
 ]
@@ -117,6 +125,7 @@ def index(request):
 urlpatterns = [
     path("", index, name="publication_index"),
     path("gate/", gate, name="publication_gate"),
+    path("agriculture_policy_guide/", include("publication.agriculture_policy_guide.views")),
 ]
 
 BOX = """<a class="card" href="{url}">

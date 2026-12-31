@@ -79,6 +79,10 @@ in `/etc/inpact/inpact.env` (never in Git; while it is unset nothing opens). Acc
 the password, edit that line and run `sudo systemctl restart inpact`: access given with the old one ends at once.
 The boxes of the page are listed in `publication/gate.py` (`PUBLICATIONS`).
 
+The simple guide (`/publication/agriculture_policy_guide/`) reads the supplementary tables and figures from
+`/home/ubuntu/manuscript_private/guide_content/` (or `PUBLICATION_GUIDE_DIR`). That folder is not in Git: copy it to the
+server directly and restart the site. Without it the guide still opens, but lists the data files only.
+
 ## Security
 
 * **Django** (`inpact_platform/settings.py`): `DEBUG=0`, secret key only in the env file, CSRF and
