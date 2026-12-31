@@ -90,7 +90,7 @@
 }
 
 /* ---------- An open section: top bar and left menu in the section's own colour ----------
-   A darker shade of its panel's colour on the Explorer Dashboard (--bar-... beside --sec-..., index.html), with white text. */
+   Its bar colour (--bar-... beside the panel tints --sec-..., index.html), with white text. */
 html[data-sec="trend"]{--bar:var(--bar-trend)}
 html[data-sec="mapping"]{--bar:var(--bar-mapping)}
 html[data-sec="policy"]{--bar:var(--bar-policy)}
