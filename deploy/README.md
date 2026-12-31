@@ -72,6 +72,13 @@ and copied daily to `/var/lib/inpact/backup/` (30 days). `deploy/ensure_feedback
 * The `Contacts` sheet holds personal data (e-mails of interview volunteers): keep it apart from
   the analysis files and delete it when the follow-up is done.
 
+## Publications page
+
+`/publication/` (not linked from the dashboard for now) and every page under it ask for one password, `PUBLICATION_GATE_CODE`
+in `/etc/inpact/inpact.env` (never in Git; while it is unset nothing opens). Access lasts 12 hours. To change
+the password, edit that line and run `sudo systemctl restart inpact`: access given with the old one ends at once.
+The boxes of the page are listed in `publication/gate.py` (`PUBLICATIONS`).
+
 ## Security
 
 * **Django** (`inpact_platform/settings.py`): `DEBUG=0`, secret key only in the env file, CSRF and

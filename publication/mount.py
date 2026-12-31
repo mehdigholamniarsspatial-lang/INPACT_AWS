@@ -1,6 +1,7 @@
-"""Hidden "publication" section: research dashboards that accompany papers.
+"""Publication section: research dashboards that accompany papers.
 
-Nothing in the INPACT Explorer links here; a page appears only when its exact address is typed:
+Nothing in the INPACT Explorer links here for now. They open from the boxes at /publication/
+or at their own address, always with the section's password (publication/gate.py):
 
     /publication/agriculture_policy/   Expansion versus mitigation: production-oriented policy
                                        and agricultural emissions in Ireland, 1990-2024 (manuscript)
@@ -8,7 +9,7 @@ Nothing in the INPACT Explorer links here; a page appears only when its exact ad
 Each dashboard is a Plotly Dash (Flask) app. wrap() puts them in front of Django at the WSGI
 level, so gunicorn, `manage.py runserver` and nginx need no changes. A dashboard is imported on
 its first request, so the rest of the site starts (and keeps working) even if it fails to load.
-/publication/ itself is left to Django, which answers 404: there is no index of papers.
+/publication/ itself is left to Django (gate.py).
 """
 import os
 import threading
@@ -19,6 +20,8 @@ import threading
 # module 'pandas' has no attribute 'Series'". Both are already site dependencies.
 import numpy  # noqa: F401,E402
 import pandas  # noqa: F401,E402
+
+from . import gate  # noqa: E402
 
 MOUNTS = {
     # URL prefix (no trailing slash) -> module holding the Dash app
@@ -76,6 +79,11 @@ def wrap(django_app):
                 start_response("301 Moved Permanently", [("Location", loc), ("Content-Length", "0")] + _HEADERS)
                 return [b""]
             if path.startswith(prefix + "/"):
+                if not gate.environ_ok(environ):         # no password yet: ask for it at this address
+                    start_response("403 Forbidden", [("Content-Type", "text/html; charset=utf-8"),
+                                                     ("Content-Length", str(len(gate.LOGIN_PAGE))),
+                                                     ("Cache-Control", "no-store")] + _HEADERS)
+                    return [gate.LOGIN_PAGE]
                 app = _load(prefix)
                 env = dict(environ)
                 env["SCRIPT_NAME"] = environ.get("SCRIPT_NAME", "") + prefix
@@ -83,6 +91,8 @@ def wrap(django_app):
 
                 def sr(status, headers, exc_info=None):
                     names = {h[0].lower() for h in headers}
+                    if "cache-control" not in names:     # never kept by the browser or a proxy
+                        headers = headers + [("Cache-Control", "private, no-store")]
                     return start_response(status, headers + [h for h in _HEADERS if h[0].lower() not in names], exc_info)
 
                 return app(env, sr)

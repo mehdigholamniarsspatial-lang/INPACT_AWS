@@ -7,7 +7,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "inpact_platform.settings")
 
 application = get_wsgi_application()
 
-# Hidden /publication/... research dashboards (Plotly Dash) sit in front of Django; see publication/mount.py
+# Password-protected /publication/... research dashboards (Plotly Dash) sit in front of Django; see publication/mount.py
 from publication.mount import wrap  # noqa: E402
 
 application = wrap(application)
