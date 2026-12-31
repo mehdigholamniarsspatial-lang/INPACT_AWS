@@ -90,7 +90,7 @@
 }
 
 /* ---------- An open section: top bar and left menu in the section's own colour ----------
-   A darker shade of its panel's colour on the Explorer Dashboard (--bar-... beside --sec-..., index.html), with navy text and icons. */
+   A darker shade of its panel's colour on the Explorer Dashboard (--bar-... beside --sec-..., index.html), with white text. */
 html[data-sec="trend"]{--bar:var(--bar-trend)}
 html[data-sec="mapping"]{--bar:var(--bar-mapping)}
 html[data-sec="policy"]{--bar:var(--bar-policy)}
@@ -99,34 +99,34 @@ html[data-sec="about"]{--bar:var(--bar-about)}
 html[data-sec="data"]{--bar:var(--bar-data)}
 html[data-sec="guide"]{--bar:var(--bar-guide)}
 @media screen{
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .app-header{background:var(--bar);color:var(--navy);box-shadow:0 1px 0 rgba(22,50,79,.10),0 4px 14px rgba(11,42,69,.08)}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .app-header{background:var(--bar);color:#fff;box-shadow:0 1px 0 rgba(22,50,79,.10),0 4px 14px rgba(11,42,69,.08)}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .atm-bg{display:none}
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .app-title{color:var(--navy);text-shadow:none}
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .app-title .accent{background-image:linear-gradient(90deg,#005C2D,#085D5B)}
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand:hover{background:rgba(22,50,79,.05)}
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .header-text,html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand-funder{border-left-color:rgba(22,50,79,.16)}
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand-funder .funded-by{color:#34485D}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .app-title{color:#fff;text-shadow:none}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .app-title .accent{background-image:linear-gradient(90deg,#C9F7D9,#C4F3EE)}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand:hover{background:rgba(255,255,255,.08)}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .header-text,html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand-funder{border-left-color:rgba(255,255,255,.35)}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand-funder .funded-by{color:#fff}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand-inpact,html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand-funder a{border-color:rgba(22,50,79,.10);box-shadow:0 3px 10px rgba(11,42,69,.12)}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .nav-toggle{background:#fff;color:var(--navy);border-color:rgba(22,50,79,.22)}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .hdr-current{background:#fff;color:var(--navy);border-color:rgba(22,50,79,.18)}
 }
 @media screen and (min-width:768px){
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav{background:var(--bar);border-right-color:rgba(22,50,79,.10);box-shadow:4px 0 14px rgba(11,42,69,.06);scrollbar-color:rgba(22,50,79,.25) transparent}
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn,html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-tool{color:#34485D}
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn i,html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-tool i{background:rgba(255,255,255,.8);color:var(--navy)}
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn:hover,html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-tool:hover{background:rgba(22,50,79,.06);color:var(--navy)}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav{background:var(--bar);border-right-color:rgba(22,50,79,.10);box-shadow:4px 0 14px rgba(11,42,69,.06);scrollbar-color:rgba(255,255,255,.4) transparent}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn,html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-tool{color:#fff}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn i,html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-tool i{background:rgba(255,255,255,.9);color:var(--navy)}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn:hover,html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-tool:hover{background:rgba(255,255,255,.16);color:#fff}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn:hover i,html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-tool:hover i{background:#fff}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.active{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 1px rgba(22,50,79,.12),0 4px 12px rgba(11,42,69,.10)}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.active i{background:linear-gradient(135deg,#00763A,#0B7876);color:#fff;box-shadow:none}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.active::before{background:linear-gradient(180deg,#00763A,#0B7876);box-shadow:none}
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav #tourBtn{border-top-color:rgba(22,50,79,.14)}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav #tourBtn{border-top-color:rgba(255,255,255,.3)}
 }
 
 /* ---------- The way back: "Explorer Dashboard" as a highlighted home button (menu.js adds the house and the light) ----------
    A light travels slowly round its edge, as on the "Open ..." buttons (sections.css). Tweak: --home-speed */
 .tab-btn .rh-ic,.tab-btn .rh-halo{display:none!important}
 @media screen and (min-width:768px){
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.rail-home{--home-speed:7s;isolation:isolate;margin-bottom:.7rem;color:#fff;background:linear-gradient(150deg,#0B7876,#00763A);box-shadow:0 5px 14px rgba(0,90,60,.28);transition:transform .2s ease,box-shadow .2s ease}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.rail-home{--home-speed:7s;isolation:isolate;margin-bottom:.7rem;color:#fff;background:linear-gradient(150deg,#0B7876,#00763A);box-shadow:0 0 0 1px rgba(255,255,255,.45),0 5px 14px rgba(0,30,20,.3);transition:transform .2s ease,box-shadow .2s ease}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.rail-home i{display:none}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.rail-home i.rh-ic{display:grid!important;background:rgba(255,255,255,.2);color:#fff;transition:transform .25s ease,background .2s}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .tab-nav .tab-btn.rail-home:hover{color:#fff;background:linear-gradient(150deg,#096765,#006632);transform:translateY(-1px);box-shadow:0 8px 18px rgba(0,90,60,.36)}
