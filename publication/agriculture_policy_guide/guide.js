@@ -23,9 +23,9 @@ function ticks(lo, hi, n = 5) {
    views: {name: {title, unit, legend:[[name,color,type]], head:[...], rows:[[...]], draw(w) -> {svg, height, stops:[{x, y, html}]}}} */
 function chart(id, views, first) {
   const fig = $(id), names = Object.keys(views);
-  let view = views[first || names[0]], drawn, at = -1;
+  let view = views[first || names[0]], drawn, at = -1, now;
   fig.innerHTML = `<figcaption></figcaption>${names.length > 1 ? `<div class="seg" role="group" aria-label="Change the graph">${names.map(n => `<button type="button" aria-pressed="false">${esc(n)}</button>`).join("")}</div>` : ""}
-<p class="unit"></p><ul class="legend"></ul><div class="plot"></div><div class="tip" hidden aria-live="polite"></div><details class="nums"><summary>See the numbers</summary><div class="scroll" tabindex="0"></div></details>`;
+<p class="unit"></p><ul class="legend"></ul><div class="plot"></div><div class="tip" hidden aria-live="polite"></div><p class="note say" role="status"></p><details class="nums"><summary>See the numbers</summary><div class="scroll" tabindex="0"></div></details>`;
   const plot = fig.querySelector(".plot"), tip = fig.querySelector(".tip"), cap = fig.querySelector("figcaption");
   const hide = () => { tip.hidden = true; at = -1; plot.querySelector(".cursor")?.setAttribute("visibility", "hidden"); };
   function show(i) {
@@ -43,7 +43,7 @@ function chart(id, views, first) {
     plot.innerHTML = `<svg viewBox="0 0 ${w} ${drawn.height}" height="${drawn.height}" tabindex="0" role="img" aria-label="${esc(view.title)}. ${esc(view.unit)}. Use the left and right arrow keys to read the values.">${drawn.svg}</svg>`;
     const svg = plot.firstChild;
     const near = e => { const r = svg.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      let b = 0, best = 1e9; drawn.stops.forEach((s, i) => { const d = drawn.vertical ? Math.abs(s.y - y) : Math.abs(s.x - x); if (d < best) { best = d; b = i; } }); show(b); };
+      let b = 0, best = 1e9; drawn.stops.forEach((s, i) => { const d = drawn.grid ? Math.hypot(s.x - x, s.y - y) : drawn.vertical ? Math.abs(s.y - y) : Math.abs(s.x - x); if (d < best) { best = d; b = i; } }); show(b); };
     svg.addEventListener("pointermove", near); svg.addEventListener("pointerdown", near);
     svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hide(); });
     svg.addEventListener("blur", hide);
@@ -54,7 +54,7 @@ function chart(id, views, first) {
     });
   }
   function set(name) {
-    view = views[name]; hide(); cap.textContent = view.title; fig.querySelector(".unit").textContent = view.unit;
+    now = name; view = views[name]; hide(); fig.querySelector(".say").textContent = view.say || ""; cap.textContent = view.title; fig.querySelector(".unit").textContent = view.unit;
     fig.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.textContent === name));
     fig.querySelector(".legend").innerHTML = view.legend.map(([n, c, t]) => `<li><i class="${t || ""}" style="background:${c}"></i>${esc(n)}</li>`).join("");
     fig.querySelector(".scroll").innerHTML = `<table><thead><tr>${view.head.map(h => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead><tbody>${view.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
@@ -64,16 +64,18 @@ function chart(id, views, first) {
   document.addEventListener("pointerdown", e => { if (!fig.contains(e.target)) hide(); });
   let last = 0; new ResizeObserver(() => { if (plot.clientWidth !== last) { last = plot.clientWidth; hide(); draw(); } }).observe(plot);
   set(first || names[0]);
+  return next => { views = next; set(now); };
 }
 const tipRow = (name, value, color) => `<span><span>${color ? `<i style="background:${color}"></i>` : ""}${esc(name)}</span><strong>${value}</strong></span>`;
 
 /* Lines or stacked areas over years. opt: series [{name,color,values,label}], stacked, dec, max, min, last (last year on the axis), marks, extra(x,y) */
 function timeView(opt) {
   const Y = D.years, dec = opt.dec;
-  const end = opt.last || 2024, total = opt.total;
-  return {title: opt.title, unit: opt.unit, legend: opt.legend || opt.series.map(s => [s.name, s.color, opt.stacked ? "" : "line"]),
+  const end = opt.last || 2024, total = opt.total, show = v => v == null ? "–" : num(v, dec);
+  const line = (se, x, y) => Y.map((yr, i) => se.values[i] == null ? "" : `${i && se.values[i - 1] != null && !(se.gaps || []).includes(yr) ? "L" : "M"}${x(yr)} ${y(se.values[i])}`).join("");
+  return {title: opt.title, unit: opt.unit, say: opt.say, legend: opt.legend || opt.series.map(s => [s.name, s.color, opt.stacked ? "" : "line"]),
     head: ["Year", ...opt.series.map(s => s.name), ...(total ? [total.name] : [])],
-    rows: Y.map((y, i) => [y, ...opt.series.map(s => num(s.values[i], dec)), ...(total ? [num(total.values[i], dec)] : [])]),
+    rows: Y.map((y, i) => [y, ...opt.series.map(s => show(s.values[i])), ...(total ? [num(total.values[i], dec)] : [])]),
     draw(w) {
       const small = w < 520, h = small ? 270 : 330, L = 42, R = small ? 10 : opt.right || 20, T = 26, B = 28;
       const x = y => L + (y - 1990) / (end - 1990) * (w - L - R), y = v => T + (opt.max - v) / (opt.max - (opt.min || 0)) * (h - T - B);
@@ -85,10 +87,10 @@ function timeView(opt) {
         opt.series.forEach(se => { const top = se.values.map((v, i) => base[i] + v);
           s += `<path d="M${Y.map((yr, i) => `${x(yr)} ${y(top[i])}`).join("L")}L${Y.map((yr, i) => `${x(yr)} ${y(base[i])}`).reverse().join("L")}Z" fill="${se.color}" stroke="#fcfcfb" stroke-width="1.5"/>`; top.forEach((v, i) => { base[i] = v; }); });
         if (total) s += `<path d="M${Y.map((yr, i) => `${x(yr)} ${y(total.values[i])}`).join("L")}" fill="none" stroke="${INK}" stroke-width="2"/>`;
-      } else opt.series.forEach(se => { s += `<path d="M${Y.map((yr, i) => `${x(yr)} ${y(se.values[i])}`).join("L")}" fill="none" stroke="${se.color}" stroke-width="${se.width || 2.5}" stroke-linejoin="round"/>`; });
+      } else opt.series.forEach(se => { s += `<path d="${line(se, x, y)}" fill="none" stroke="${se.color}" stroke-width="${se.width || 2.5}" stroke-linejoin="round"${se.dash ? ` stroke-dasharray="${se.dash}"` : ""}/>`; });
       if (opt.extra) s += opt.extra(x, y, small, w);
       s += `<g class="cursor" visibility="hidden"><path d="M0 ${T}V${h - B}" stroke="${INK}" stroke-width="1"/></g>`;
-      return {svg: s, height: h, stops: Y.map((yr, i) => ({x: x(yr), html: `<b>${yr}</b>` + (opt.stacked ? [...opt.series].reverse() : opt.series).map(se => tipRow(se.name, num(se.values[i], dec), se.color)).join("") + (total ? tipRow(total.name, num(total.values[i], dec)) : "")}))};
+      return {svg: s, height: h, stops: Y.map((yr, i) => ({x: x(yr), html: `<b>${yr}</b>` + (opt.stacked ? [...opt.series].reverse() : opt.series).map(se => tipRow(se.name, show(se.values[i]), se.color)).join("") + (total ? tipRow(total.name, num(total.values[i], dec)) : "")}))};
     }};
 }
 function graphs() {
@@ -104,15 +106,46 @@ function graphs() {
   const marks = [[2005, "Animal payments end"], [2015, "Milk quotas end"]];
   chart("c-emissions", {
     "By source": timeView({title: "Farm emissions by source", unit, series: src, stacked: true, total, dec: 2, max: 25, marks, last: 2030, extra: (x, y, small, w) => goalLine(x, y, small, w, true), legend: [...src.map(s => [s.name, s.color]), ["All farm emissions", INK, "line"], ["2030 benchmark (illustration)", "#0f5c4a", "line"]]}),
-    "Total and trend": timeView({title: "Farm emissions and turning points of the trend", unit: unit + ". The scale starts at 14.", series: [total], dec: 2, min: 14, max: 23,
-      marks: D.breaks.map(b => [b, "Turn " + b]), legend: [["All farm emissions", INK, "line"], ["Turning point of the fitted trend", "#898781", "line"]],
-      extra: (x, y, small) => [[1990, 2000], [2000, 2012], [2012, 2020], [2020, 2024]].map(([a, b], i) => `<text class="strong" x="${x((a + b) / 2)}" y="${y(14.6)}" text-anchor="middle">${signed(D.slopes[i], small ? 1 : 2)}%${small || b - a < 5 ? "" : " a year"}</text>`).join("")})});
+    "By gas": timeView({title: "Farm emissions by gas", unit, series: Object.entries(D.gases).map(([name, v], i) => ({name, color: [BLUE, ORANGE, YELLOW][i], values: v.map(a => a / 1000)})), stacked: true, total, dec: 2, max: 25, marks})});
+  const turns = ["None", "One", "Two", "Three", "Four"], best = Math.min(...D.fits.map(f => f.bic));
+  chart("c-breaks", Object.fromEntries(D.fits.map((f, i) => { const cut = [1990, ...f.breaks, 2025];
+    return [turns[i], timeView({title: `Trend with ${["no turning point", "one turning point", "two turning points", "three turning points", "four turning points"][i]}`, unit: unit + ". The scale starts at 14.", dec: 2, min: 14, max: 23,
+      series: [{name: "Farm emissions", color: "#898781", values: mt}, {name: "Fitted trend", color: VIOLET, width: 3.5, values: f.fit.map(v => v / 1000), gaps: f.breaks}], marks: f.breaks.map(b => [b, String(b)]),
+      say: `BIC ${num(f.bic, 1)}. ${f.bic === best ? "This is the lowest value, so the study uses this model." : `The model with three turning points is better (${num(best, 1)}; lower is better).`}`,
+      extra: (x, y, small) => f.slopes.map((s, k) => small && cut[k + 1] - cut[k] < 6 ? "" : `<text class="strong" x="${x((cut[k] + Math.min(2024, cut[k + 1])) / 2)}" y="${y(14.6)}" text-anchor="middle">${signed(s, small ? 1 : 2)}%${small || cut[k + 1] - cut[k] < 8 ? "" : " a year"}</text>`).join("")})]; })), "Three");
   const obj = Object.entries(D.objectives).map(([name, values], i) => ({name, color: [VIOLET, AQUA, YELLOW, RED][i], values}));
   chart("c-policy", {
     "Two indices": timeView({title: "The growth index and the mitigation index", unit: "Index value (no unit), 1990–2024", dec: 3, tick: 1, max: 0.8, marks,
       series: [{name: "Growth index (P)", color: ORANGE, values: D.P}, {name: "Mitigation index (M)", color: BLUE, values: D.M}]}),
-    "Inside the mitigation index": timeView({title: "What the mitigation index is made of, by main aim of each policy", unit: "Index value (no unit), 1990–2024", dec: 3, tick: 1, max: 0.8, stacked: true, series: obj, total: {name: "Mitigation index (M)", values: D.M}})});
-  drivers(); link();
+    "Inside the mitigation index": timeView({title: "What the mitigation index is made of, by main aim of each policy", unit: "Index value (no unit), 1990–2024", dec: 3, tick: 1, max: 0.8, stacked: true, series: obj, total: {name: "Mitigation index (M)", values: D.M}}),
+    "Inside the growth index": timeView({title: "What the growth index is made of, by policy", unit: "Index value (no unit), 1990–2024", dec: 3, tick: 1, max: 0.4, stacked: true, total: {name: "Growth index (P)", values: D.P},
+      series: D.policies.filter(p => p.id[0] === "P").map((p, i) => ({name: SHORT[p.id], color: [ORANGE, YELLOW, AQUA, BLUE, VIOLET][i], values: p.x}))})});
+  chart("c-rules", rules());
+  drivers(); link(); build();
+}
+/* The indices again under other scoring rules (Supplementary Table S1.10) */
+function rules() {
+  const index = (g, f) => D.years.map(y => D.policies.filter(p => p.id[0] === g).reduce((a, p) => a + (p.I[y] ? f(p, p.I[y], p.e[y]) : 0), 0));
+  const R = {"Study rules": [(p, I, e) => I * p.s * e * p.B * p.w, "The rules used in the study."], "Equal force": [(p, I, e) => I * p.s * e * p.w, "Every policy gets the same legal force (B = 1)."],
+    "Full reach": [(p, I) => I * p.s * p.B * p.w, "Every policy reaches all farms in its scope (e = 1)."], "Without nitrates programme": [(p, I, e) => p.id === "M02" ? 0 : I * p.s * e * p.B * p.w, "The Nitrates Action Programme is left out of M."]};
+  return Object.fromEntries(Object.entries(R).map(([name, [f, why]]) => { const P = index("P", f), M = index("M", f);
+    return [name, timeView({title: "The two indices: " + name.toLowerCase(), unit: "Index value (no unit), 1990–2024. All views use the same scale.", dec: 3, tick: 1, max: 1.4, say: `${why} In 2024: P = ${num(P[34], 2)}, M = ${num(M[34], 2)}.`,
+      series: [{name: "Growth index (P)", color: ORANGE, values: P}, {name: "Mitigation index (M)", color: BLUE, values: M}]})]; }));
+}
+/* Step 2: a score as five bars, one per question */
+function build() {
+  const pol = $("b2-policy"), yr = $("b2-year"), find = () => D.policies.find(p => p.id === pol.value);
+  pol.innerHTML = opts(D.policies.filter(p => "PM".includes(p.id[0])).map(p => [p.id, `${p.id} ${SHORT[p.id]}`])); pol.value = "P03";
+  const years = keep => { const p = find(), ys = Object.keys(p.I).filter(y => p.I[y]); yr.innerHTML = opts(ys.map(y => [y, y])); yr.value = ys.includes(keep) ? keep : ys[ys.length - 1]; };
+  const view = () => { const p = find(), y = yr.value, color = p.id[0] === "P" ? ORANGE : BLUE; let v = 1;
+    const rows = [["Is it running?", "I", p.I[y]], ["How much of farm emissions does it cover?", "s", p.s], ["How many farms does it reach?", "e", p.e[y]], ["How strong is it?", "B", p.B], ["Content weight", "w", p.w]].map(([q, k, f]) => ({q, k, f, v: v *= f}));
+    return {a: {title: `${p.name}, ${y}`, unit: "What is left after each question. 1 would be a full-strength policy that covers all farm emissions.", legend: [], head: ["Question", "Symbol", "Value", "Result so far"], rows: rows.map(r => [r.q, r.k, num(r.f, 3), num(r.v, 3)]),
+      say: `Score = ${rows.map(r => num(r.f, 3).replace(/\.?0+$/, "")).join(" × ")} = ${num(v, 3)}.`,
+      draw(w) { const T = 4, H = 50, h = T + H * rows.length, W = w - 64;
+        const s = rows.map((r, i) => `<text x="0" y="${T + i * H + 14}">${esc(r.q)} <tspan class="strong">${r.k} = ${num(r.f, 3)}</tspan></text><rect x="0" y="${T + i * H + 21}" width="${W}" height="16" rx="4" fill="#efeee8"/><rect x="0" y="${T + i * H + 21}" width="${Math.max(1.5, r.v * W)}" height="16" rx="4" fill="${color}" opacity="${i === rows.length - 1 ? 1 : .55}"/><text class="strong" x="${W + 8}" y="${T + i * H + 34}">${num(r.v, 3)}</text>`).join("");
+        return {svg: s, height: h, vertical: true, stops: rows.map((r, i) => ({x: Math.min(W, r.v * W), y: T + i * H + 26, html: `<b>${esc(r.q)}</b>${tipRow("Value", num(r.f, 3))}${tipRow("Result so far", num(r.v, 3))}`}))}; }}}; };
+  years("2023"); const update = chart("c-build", view());
+  pol.addEventListener("change", () => { years(yr.value); update(view()); }); yr.addEventListener("change", () => update(view()));
 }
 const FACT = [["activity", "Herd size and nitrogen", BLUE], ["productivity", "Milk yield per cow", ORANGE], ["intensity", "Emissions per unit", AQUA], ["other", "Other", YELLOW]];
 function drivers() {
@@ -135,11 +168,42 @@ function drivers() {
   const unit = "Thousand tonnes of CO₂ equivalent. Above zero adds to emissions, below zero cuts them.";
   chart("c-drivers", {"By period": make("What added to or cut farm emissions in each period", unit, D.phases.map(p => ({...p, name: p.years.replace("-", "–"), sub: SUB[p.id], net: p.net_change})), "Period", true),
     "Year by year": make("What added to or cut farm emissions in each year", unit, D.annual.map(a => ({...a, name: String(a.year), net: a.activity + a.productivity + a.intensity + a.other})), "Year", false)});
+  // dairy, 1992 = 100
+  const at = D.years.indexOf(1992), idx = f => D.years.map((y, i) => i < at || D.herd[i] == null || D.milk[i] == null || f(i) == null ? null : f(i) / f(at) * 100), E = i => D.dairy[i];
+  const lines = [["Total dairy methane", INK, E], ["Number of dairy cows", BLUE, i => D.herd[i]], ["Milk per cow", ORANGE, i => D.milk[i] / D.herd[i]], ["Methane per cow", VIOLET, i => E(i) == null ? null : E(i) / D.herd[i]], ["Methane per litre of milk", AQUA, i => E(i) == null ? null : E(i) / D.milk[i]]].map(([name, color, f]) => ({name, color, values: idx(f), width: name[0] === "T" ? 3.5 : 2.5}));
+  chart("c-dairy", {a: timeView({title: "Dairy since 1992: cows, milk and methane", unit: "Index, 1992 = 100. The scale starts at 70. Methane figures end in 2023.", dec: 1, min: 70, max: 150, series: lines, marks: [[2005, "New way of counting cows"], [2015, "Milk quotas end"]]})});
+  // share cancelled in every window of at least three changes within 2012–2023
+  const cells = []; for (let a = 2012; a <= 2020; a++) for (let b = a + 3; b <= 2023; b++) { const s = D.annual.filter(d => d.year > a && d.year <= b), t = k => s.reduce((n, d) => n + d[k], 0), g = t("activity") + t("productivity"); cells.push({a, b, g, i: t("intensity"), io: g > 0 ? -t("intensity") / g : null}); }
+  const BIN = [[.25, "#d9ece4", "Below 0.25"], [.5, "#9fd0bc", "0.25 to 0.5"], [1, "#4a9d80", "0.5 to 1"], [1e9, "#0f5c4a", "1 or more"]], bin = v => v == null ? ["", "#e4e3dc"] : BIN.find(x => v < x[0]);
+  chart("c-windows", {a: {title: "Share of growth cancelled by efficiency, for every period", unit: "Each square is one period of three years or more between 2012 and 2023. The outlined square is 2014–2021.",
+    legend: [...BIN.map(x => [x[2], x[1]]), ["No growth to cancel", "#e4e3dc"]], head: ["From", "To", "Growth (thousand tonnes)", "Change from emissions per unit", "Share cancelled"], rows: cells.map(c => [c.a, c.b, signed(c.g), signed(c.i), c.io == null ? "–" : num(c.io, 2)]),
+    draw(w) { const L = 48, T = 22, cw = (Math.min(w, 760) - L) / 9, ch = 32, h = T + ch * 9 + 26, X = c => L + (c.b - 2015) * cw, Y = c => T + (c.a - 2012) * ch;
+      let s = `<text x="0" y="12">From</text>`; for (let k = 0; k < 9; k++) s += `<text x="${L - 8}" y="${T + k * ch + 21}" text-anchor="end">${2012 + k}</text><text x="${L + (k + .5) * cw}" y="${h - 8}" text-anchor="middle">${w < 520 ? "’" + String(2015 + k).slice(2) : 2015 + k}</text>`;
+      s += `<text x="0" y="${h - 8}">To</text>` + cells.map(c => { const [, f] = bin(c.io), me = c.a === 2014 && c.b === 2021; return `<rect x="${X(c) + 1}" y="${Y(c) + 1}" width="${cw - 2}" height="${ch - 2}" rx="4" fill="${f}"${me ? ` stroke="${INK}" stroke-width="2.5"` : ""}/><text class="strong" x="${X(c) + cw / 2}" y="${Y(c) + 21}" text-anchor="middle"${c.io >= 1 ? ' style="fill:#fff"' : ""}>${c.io == null ? "–" : num(c.io, w < 520 ? 1 : 2)}</text>`; }).join("");
+      return {svg: s, height: h, grid: true, stops: cells.map(c => ({x: X(c) + cw / 2, y: Y(c) + ch, html: `<b>${c.a}–${c.b}</b>${tipRow("Growth", signed(c.g))}${tipRow("Emissions per unit", signed(c.i))}${tipRow("Share cancelled", c.io == null ? "not defined" : num(c.io, 2))}`}))}; }}});
 }
 function link() { // same-year coefficients and 90% intervals of Table S4.8, as % per 0.1 of the index
   const pct = b => (Math.exp(b / 10) - 1) * 100;
   const rows = [["Growth index (P)", ORANGE, 0.189, 0.118, 0.308, "Not proven: the test set in advance was not met"], ["Mitigation index (M)", BLUE, 0.054, -0.019, 0.130, "Cannot tell: the range includes zero"]];
-  chart("c-link", {a: {title: "How emissions differ when an index is 0.1 higher", unit: "Per cent in the same year, with 90% interval, 1997–2024. A link, not an effect.",
+  const RUN = {"baseline": "Study model", "no deterministic trend": "No trend", "fixed lags ARDL(1,1,1)": "More lags", "equal instrument force (B = 1)": "Equal force", "drop Nitrates Action Programme from M": "No nitrates programme", "NAP weighted by climate relevance 0.5": "Half nitrates programme", "strategies added to P (P + G)": "Strategies added to P",
+    "quota abolition B = 0.75": "End of quotas: force 0.75", "SDAS B = 0.50": "Dairy scheme: force 0.5", "target signal T assigned to M": "Target added to M", "symmetric signals (G to P and T to M)": "Strategies and target added", "information instruments excluded (M05, M06, M11)": "No information policies", "M08 assigned to P (herd-retention reading)": "Suckler schemes in P",
+    "legal-scope eligibility (e = 1)": "Full reach", "extended controls (GNI*, 2018, 2022 dummies)": "More controls", "milk-to-feed price ratio as control": "Milk-to-feed price", "static model (p = 0)": "No last-year emissions", "pre-ceiling sample (to 2021)": "Data to 2021", "CH4-only outcome": "Methane only", "N2O-only outcome": "Nitrous oxide only", "first differences (static)": "Yearly changes"};
+  const runs = D.runs.map(([v, p, m]) => ({name: RUN[v] || "Without " + SHORT[v.match(/P0\d/)[0]].replace(" (TAMS)", "").replace(/^\w/, c => c.toLowerCase()), full: v, p, m}));
+  const runView = {title: "The same link in 26 versions of the model", unit: "Steady-state multiplier θ. Zero means no link. The top row is the study’s own model.", legend: [["Growth index (P)", ORANGE], ["Mitigation index (M)", BLUE]], say: "The growth link stays above zero in every version, from 0.13 to 1.62, so its direction is stable and its size is not. The mitigation link changes sign.",
+    head: ["Version", "Growth index", "Mitigation index"], rows: runs.map(r => [r.name, num(r.p, 2), num(r.m, 2)]),
+    draw(w) { const small = w < 520, L = small ? 150 : 210, x = v => L + 8 + (v + 1) / 2.75 * (w - L - 20), H = 21, T = 8, h = T + H * runs.length + 28;
+      const s = [-1, -.5, 0, .5, 1, 1.5].map(t => `<path d="M${x(t)} ${T}V${h - 26}" stroke="${t ? "#e4e3dc" : INK}"/><text x="${x(t)}" y="${h - 8}" text-anchor="middle">${t ? num(t, 1) : 0}</text>`).join("") + runs.map((r, i) => { const y = T + H * (i + .5); return `<text x="${L - 6}" y="${y + 4}" text-anchor="end"${i ? "" : ' class="strong"'}${small ? ' style="font-size:11.5px"' : ""}>${esc(r.name)}</text><circle cx="${x(r.m)}" cy="${y}" r="5" fill="${BLUE}" stroke="#fcfcfb" stroke-width="1.5"/><circle cx="${x(r.p)}" cy="${y}" r="5" fill="${ORANGE}" stroke="#fcfcfb" stroke-width="1.5"/>`; }).join("");
+      return {svg: s, height: h, vertical: true, stops: runs.map((r, i) => ({x: x(r.p), y: T + H * (i + .5), html: `<b>${esc(r.name)}</b>${tipRow("Growth index (P)", num(r.p, 2), ORANGE)}${tipRow("Mitigation index (M)", num(r.m, 2), BLUE)}`}))}; }};
+  const from97 = v => D.years.map(y => { const i = D.model.years.indexOf(y); return i < 0 ? null : v[i] / 1000; });
+  const fitView = timeView({title: "Emissions and the model’s estimate for each year", unit: "Million tonnes of CO₂ equivalent, 1997–2024. The scale starts at 17.", dec: 2, min: 17, max: 22, series: [{name: "Farm emissions", color: INK, values: from97(D.model.observed)}, {name: "Model estimate", color: VIOLET, dash: "6 4", values: from97(D.model.fitted)}],
+    say: "The model follows emissions closely, mostly because it uses last year’s emissions and prices. A close fit is not proof that policies caused the changes."});
+  const pw = D.power.map(([t, p]) => ({t, e: (1 - Math.exp(-t * D.dM)) * 100, p: p * 100})).filter(d => d.t <= .75);
+  const powerView = {title: "How large must a mitigation effect be to be noticed?", unit: "Chance of finding the effect, by its true size (cut in emissions over the rise of M from 2000 to 2024)", legend: [["Chance of finding the effect", BLUE, "line"], ["Usual goal: 80%", "#898781", "line"]], say: "An effect that cuts emissions by about 6% would be found in only about one case in four. Only effects of about 21% or more reach the usual goal.",
+    head: ["True cut in emissions (%)", "Chance of finding it (%)"], rows: pw.map(d => [num(d.e, 1), num(d.p, 0)]),
+    draw(w) { const L = 46, R = 14, T = 12, h = 280, B = 44, x = v => L + v / 42 * (w - L - R), y = v => T + (100 - v) / 100 * (h - T - B);
+      const s = [0, 20, 40, 60, 80, 100].map(t => `<path d="M${L} ${y(t)}H${w - R}" stroke="${t === 80 ? "#898781" : "#e4e3dc"}"${t === 80 ? ' stroke-dasharray="5 4" stroke-width="2"' : ""}/><text x="${L - 7}" y="${y(t) + 4}" text-anchor="end">${t}%</text>`).join("") + [0, 10, 20, 30, 40].map(t => `<text x="${x(t)}" y="${h - 26}" text-anchor="middle">${t}%</text>`).join("") + `<text x="${(L + w - R) / 2}" y="${h - 6}" text-anchor="middle">True cut in emissions</text><path d="M${pw.map(d => x(d.e) + " " + y(d.p)).join("L")}" fill="none" stroke="${BLUE}" stroke-width="2.5"/>` + pw.map(d => `<circle cx="${x(d.e)}" cy="${y(d.p)}" r="5" fill="${BLUE}" stroke="#fcfcfb" stroke-width="2"/>`).join("");
+      return {svg: s, height: h, stops: pw.map(d => ({x: x(d.e), y: y(d.p), html: `<b>True cut: ${num(d.e, 1)}%</b>${tipRow("Chance of finding it", num(d.p, 0) + "%", BLUE)}`}))}; }};
+  chart("c-link", {"Same year": {title: "How emissions differ when an index is 0.1 higher", unit: "Per cent in the same year, with 90% interval, 1997–2024. A link, not an effect.",
     legend: [["Growth index (P)", ORANGE], ["Mitigation index (M)", BLUE]], head: ["Index", "Estimate (%)", "Low (%)", "High (%)"], rows: rows.map(r => [r[0], ...r.slice(2, 5).map(v => signed(pct(v), 1))]),
     draw(w) {
       const L = 16, R = 16, x = v => L + (v + 1) / 5 * (w - L - R), h = 200;
@@ -148,7 +212,7 @@ function link() { // same-year coefficients and 90% intervals of Table S4.8, as 
         s += `<text class="strong" x="${x(a)}" y="${y - 18}">${r[0]}: ${signed(m, 1)}%</text><path d="M${x(a)} ${y}H${x(b)}" stroke="${r[1]}" stroke-width="6" stroke-linecap="round" opacity=".45"/><circle cx="${x(m)}" cy="${y}" r="8" fill="${r[1]}" stroke="#fcfcfb" stroke-width="2"/>`;
         return {x: x(m), y, html: `<b>${r[0]}</b>${tipRow("Estimate", signed(m, 1) + "%")}${tipRow("90% interval", `${signed(a, 1)}% to ${signed(b, 1)}%`)}${r[5]}`}; });
       return {svg: s, height: h, stops, vertical: true};
-    }}});
+    }}, "26 versions": runView, "Model and data": fitView, "What can be found": powerView});
   $("sure").innerHTML = [["●●●", "Measured", "Emissions in 2024 were 0.7% below 1990 and 5.3% below 2018."], ["●●●", "Accounting", "In 2014–2021, lower emissions per unit cancelled one fifth to one third of the growth."],
     ["●●○", "Depends on the scoring", "Both kinds of policy were stronger in 2016–2022 than in 2005."], ["●●○", "Depends on the method", "The upturn in emissions began between 2010 and 2015."],
     ["●○○", "Not proven", "Growth policies go together with higher emissions."], ["○○○", "Cannot tell", "Whether mitigation policies lowered emissions."]]
@@ -229,6 +293,17 @@ function calculators() {
   ["from", "to"].forEach(k => $("b-" + k).addEventListener("change", fillB));
   ["act", "prod", "int"].forEach(k => $("b-" + k).addEventListener("input", () => { $("b-act").dataset.own = "1"; runB(); }));
   $("c-year").addEventListener("change", fillC); $("c-em").addEventListener("input", () => { $("c-em").dataset.own = "1"; runC(); });
+  const has = D.years.filter((y, i) => D.herd[i] != null && D.dairy[i] != null && y >= 1992);
+  $("d-from").innerHTML = opts(has.slice(0, -1).map(y => [y, y])); $("d-to").innerHTML = opts(has.slice(1).map(y => [y, y]));
+  const runD = () => { const a = +$("d-from").value, b = +$("d-to").value, i = D.years.indexOf(a), k = D.years.indexOf(b);
+    if (b <= a) { $("d-work").innerHTML = warns(["The last year must be after the first year."]); return; }
+    let herd = 0, cow = 0; for (let t = i + 1; t <= k; t++) { const e0 = D.dairy[t - 1], e1 = D.dairy[t], h0 = D.herd[t - 1], h1 = D.herd[t], L = Math.abs(e1 - e0) < 1e-9 ? e1 : (e1 - e0) / (Math.log(e1) - Math.log(e0)); herd += L * Math.log(h1 / h0); cow += L * Math.log(e1 / h1 / (e0 / h0)); }
+    const d = D.dairy[k] - D.dairy[i], big = Math.abs(herd) >= Math.abs(cow) ? "the number of cows" : "methane per cow";
+    $("d-work").innerHTML = work(`${a}: ${num(D.herd[i])} thousand cows, ${num(D.dairy[i])} thousand tonnes<br>${b}: ${num(D.herd[k])} thousand cows, ${num(D.dairy[k])} thousand tonnes`, "Change = part from the number of cows + part from methane per cow",
+      `Cows: ${signed(herd)}<br>Methane per cow: ${signed(cow)}<br>Sum over ${k - i} yearly ${k - i === 1 ? "change" : "changes"}: ${signed(herd)} ${cow < 0 ? "−" : "+"} ${num(Math.abs(cow))}`, `${signed(d)} thousand tonnes`,
+      `Dairy methane ${d < 0 ? "fell" : "rose"} by ${num(Math.abs(d) / D.dairy[i] * 100, 1)}%. The larger part is ${big}.${a === 2014 && b === 2021 ? " These are the values in the manuscript." : ""}`, a < 2005 && b >= 2005 ? ["In 2005 a new way of counting lowered the recorded number of dairy cows. Part of the change is not real."] : []); };
+  ["from", "to"].forEach(k => $("d-" + k).addEventListener("change", runD));
+  reset.d = () => { $("d-from").value = 2014; $("d-to").value = 2021; runD(); };
   document.querySelectorAll("[data-calc]").forEach(b => b.addEventListener("click", reset[b.dataset.calc]));
   document.querySelectorAll(".calc form").forEach(f => f.addEventListener("submit", e => e.preventDefault()));
   Object.values(reset).forEach(f => f());
@@ -283,7 +358,7 @@ function chips() {
     c.addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) openItem(b.dataset.open); }); });
 }
 /* ---------- road map: one stop is open at a time, and each stop has its own address ---------- */
-const STOPS = [["question", "The question"], ["approach", "The approach"], ["results", "Emissions", 1], ["results", "Policies", 2], ["results", "Ups and downs", 3], ["results", "Cause or not?", 4], ["try", "Try it yourself"], ["explore", "The data"], ["guide", "Guide"]];
+const STOPS = [["question", "The question"], ["approach", "The approach"], ["results", "Emissions", 1], ["results", "Policies", 2], ["results", "Ups and downs", 3], ["results", "Cause or not?", 4], ["results", "What it means", 5], ["try", "Try it yourself"], ["explore", "The data"], ["guide", "Guide"]];
 const address = s => "#" + s[0] + (s[2] > 1 ? "-" + s[2] : "");
 function road() {
   const stops = [...$("road").querySelectorAll(".stop")], lanes = [...document.querySelectorAll(".lane a")];

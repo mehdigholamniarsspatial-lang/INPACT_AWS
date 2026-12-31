@@ -11,6 +11,7 @@ still opens, but the explorer lists the data files only.
 import csv
 import io
 import json
+import math
 import os
 import re
 from functools import lru_cache, wraps
@@ -116,6 +117,23 @@ DATASETS = {
 }
 
 
+def _trend_fits(r):
+    """The segmented trends of Supplementary Equation S4.3, refitted for the stored break years of 0 to 4 breaks."""
+    y = [math.log(v) for v in r["panel"]["cols"]["crf3_kt"]]
+    out = []
+    for m in r["bp"]:
+        breaks = json.loads(m["break_years"])
+        cuts = [0] + [b - 1990 for b in breaks] + [len(y)]
+        fit, slopes = [], []
+        for a, b in zip(cuts, cuts[1:]):
+            mx, my = (a + b - 1) / 2, sum(y[a:b]) / (b - a)
+            s = sum((t - mx) * (y[t] - my) for t in range(a, b)) / sum((t - mx) ** 2 for t in range(a, b))
+            fit += [math.exp(my + s * (t - mx)) for t in range(a, b)]
+            slopes.append((math.exp(s) - 1) * 100)
+        out.append({"breaks": breaks, "bic": m["BIC"], "fit": fit, "slopes": slopes})
+    return out
+
+
 @lru_cache(maxsize=None)
 def _page_data():
     r = _results()
@@ -149,6 +167,11 @@ def _page_data():
         "phases": [dict(p, id=names[j], name=p["phase"][3:]) for j, p in enumerate(r["lmdi_phase"])],
         "annual": [dict(v, year=y) for y, v in sorted(annual.items())],
         "breaks": k["breaks"]["break_years"], "slopes": k["breaks"]["segment_slopes_pct"],
+        "gases": {"Methane": c["crf3_ch4_kt"], "Nitrous oxide": c["crf3_n2o_kt"], "Carbon dioxide": c["crf3_co2_kt"]},
+        "fits": _trend_fits(r), "herd": c["dairy_cows"], "milk": c["milk_mlitres"], "dairy": c["dairy_kt"],
+        "model": r["ardl_fit"], "runs": [[x["variant"], x["theta_P"], x["theta_M"]] for x in r["robust"]],
+        "power": [[x["theta_abs"], x["power_size_adjusted"]] for x in r["power"] if x["index"] == "M"],
+        "dM": k["policy"]["M_2024"] - k["policy"]["M_2000"],
         "policies": policies, "items": items, "complete": bool(_items()),
     }
 
