@@ -89,23 +89,23 @@
   html.hdr-shrinkable .nav-stack,html.hdr-shrinkable .tab-pane,html.hdr-shrinkable .app-footer{margin-left:0!important}
 }
 
-/* ---------- An open section: top bar and left menu in the section's own light colour ----------
-   The same colour as its panel on the Explorer Dashboard (--sec-..., index.html), with navy text and icons. */
-html[data-sec="trend"]{--bar:var(--sec-trend)}
-html[data-sec="mapping"]{--bar:var(--sec-mapping)}
-html[data-sec="policy"]{--bar:var(--sec-policy)}
-html[data-sec="feedback"]{--bar:var(--sec-feedback)}
-html[data-sec="about"]{--bar:var(--sec-about)}
-html[data-sec="data"]{--bar:var(--sec-data)}
-html[data-sec="guide"]{--bar:var(--sec-guide)}
+/* ---------- An open section: top bar and left menu in the section's own colour ----------
+   A darker shade of its panel's colour on the Explorer Dashboard (--bar-... beside --sec-..., index.html), with navy text and icons. */
+html[data-sec="trend"]{--bar:var(--bar-trend)}
+html[data-sec="mapping"]{--bar:var(--bar-mapping)}
+html[data-sec="policy"]{--bar:var(--bar-policy)}
+html[data-sec="feedback"]{--bar:var(--bar-feedback)}
+html[data-sec="about"]{--bar:var(--bar-about)}
+html[data-sec="data"]{--bar:var(--bar-data)}
+html[data-sec="guide"]{--bar:var(--bar-guide)}
 @media screen{
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .app-header{background:var(--bar);color:var(--navy);box-shadow:0 1px 0 rgba(22,50,79,.10),0 4px 14px rgba(11,42,69,.08)}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .atm-bg{display:none}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .app-title{color:var(--navy);text-shadow:none}
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .app-title .accent{background-image:linear-gradient(90deg,#00763A,#0B7876)}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .app-title .accent{background-image:linear-gradient(90deg,#005C2D,#085D5B)}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand:hover{background:rgba(22,50,79,.05)}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .header-text,html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand-funder{border-left-color:rgba(22,50,79,.16)}
-  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand-funder .funded-by{color:#44566A}
+  html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand-funder .funded-by{color:#34485D}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand-inpact,html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .brand-funder a{border-color:rgba(22,50,79,.10);box-shadow:0 3px 10px rgba(11,42,69,.12)}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .nav-toggle{background:#fff;color:var(--navy);border-color:rgba(22,50,79,.22)}
   html.hdr-shrinkable[data-sec]:not([data-sec="explorer"]):not(.map-standalone) .hdr-current{background:#fff;color:var(--navy);border-color:rgba(22,50,79,.18)}

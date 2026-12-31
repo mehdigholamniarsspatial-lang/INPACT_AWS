@@ -105,6 +105,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 32, 24), skyMat); sky.
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(s, 0, .1, 100).texture; }
 
 /* ---------- the land ---------- */
+const VIEW = .76;                                         // the same for the camera; wider than HALF, so the lower banner shows the same scene, smaller (keep under 1.3 * HALF)
 const HALF = .6;                                          // half the view width per metre of distance
 const PADS = [[-41, -168, 24], [-150, -300, 38], [-45, -118, 36, .1], [59, -206, 24]];
 function rawFront(x, z) {
@@ -327,7 +328,7 @@ function solid(prims, k, lo, hi, cell) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(X); g.computeVertexNormals(); return g;
 }
 const paintG = (g, f) => { const c = g.clone(), p = c.attributes.position, a = []; for (let i = 0; i < p.count; i++) { col.set(f(p.getX(i), p.getY(i), p.getZ(i))); a.push(col.r, col.g, col.b); } c.setAttribute('color', new THREE.Float32BufferAttribute(a, 3)); return c; };
-const cows = [];
+const cows = [], ANIMAL = .63;                            // size of the cows and sheep (1 = the first version)
 {
   const body = solid([[-.72, 1.17, 0, .62, 1.13, 0, .40, .41, .86], [-.35, .98, 0, .35, .96, 0, .37, .38, .95], [-.78, 1.3, 0, -.6, 1.33, 0, .25, .24, 1.15], [.62, 1.02, 0, .72, 1.2, 0, .37, .32, .8], [-.72, .95, .2, -.68, .75, .2, .2, .14], [-.72, .95, -.2, -.68, .75, -.2, .2, .14], [.58, .85, .17, .58, .72, .17, .17, .13], [.58, .85, -.17, .58, .72, -.17, .17, .13], [-.42, .68, 0, -.4, .6, 0, .16, .13]], .16, [-1.3, .35, -.65], [1.25, 1.75, .65], .055);
   const head = solid([[-.12, -.05, 0, .42, .2, 0, .29, .17, .7], [.45, .24, 0, .82, .0, 0, .15, .095], [.8, .02, 0, .87, -.03, 0, .095, .09, 1.15], [.45, .3, .12, .4, .36, .36, .045, .06], [.45, .3, -.12, .4, .36, -.36, .045, .06]], .09, [-.5, -.45, -.5], [1.05, .55, .5], .038);
@@ -336,7 +337,7 @@ const cows = [];
   const spots = [[-27, -53, 1, 1], [-19.5, -50, 1.08, -1], [-3, -56.5, 1, 1], [-31.5, -62, 1.05, 1], [4.5, -60, .95, -1], [-10.5, -52.5, 1, -1], ...[[57, 58, 1, 1], [71, 55, .98, -1], [250, 57, 1.05, 1], [262, 61, 1, -1], [274, 55, 1, 1], [287, 61, 1.05, -1]].map(([a, r, s, d]) => [...pol(a, r), s, d, a])];
   spots.forEach(([x, z, s, dir, a = 0], i) => {
     const brown = i % 3 === 2, dk = brown ? '#6e3216' : '#17130f', wh = brown ? '#7f3f1d' : '#ece6d8', pat = (a, b, c) => fbm(a * 1.5 + i * 7.3, b * 1.7 + (c > 0 ? 3 : 0)) > .48;
-    const g = at(x, z, 1.35 * s, (dir > 0 ? 0 : Math.PI) + rr(-.5, .5) - a * D2);
+    const g = at(x, z, 1.35 * s * ANIMAL, (dir > 0 ? 0 : Math.PI) + rr(-.5, .5) - a * D2);
     add(g, paintG(body, (a, b, c) => b < .62 && a < -.2 && Math.abs(c) < .16 ? '#d9a08c' : pat(a, b, c) ? dk : wh), cm);
     const hd = new THREE.Group(); hd.position.set(.82, 1.2, 0); g.add(hd);
     add(hd, paintG(head, (a, b, c) => a > .78 ? (brown ? '#d9b08e' : '#5b4a44') : a > .4 && Math.abs(c) < .05 && b > .02 ? '#ece6d8' : a < .1 ? (pat(a + .8, b + 1.2, c) ? dk : wh) : dk), cm);
@@ -347,7 +348,7 @@ const cows = [];
   });
   // sheep, on the hillside to the south
   const fleece = solid([[-.42, .74, 0, .38, .74, 0, .34, .32, .95], [-.5, .84, 0, -.42, .84, 0, .28, .27], [.34, .86, 0, .48, .94, 0, .22, .17]], .14, [-1, .25, -.6], [1, 1.35, .6], .06), face = solid([[0, .03, 0, .3, -.07, 0, .125, .075]], .05, [-.25, -.3, -.25], [.5, .3, .25], .035), sl = new THREE.CylinderGeometry(.045, .035, .52, 7).translate(0, -.24, 0), wool = M('#eee7d6', 1), dark = M('#2b2622', .9);
-  [[104, 57], [118, 60], [147, 54], [157, 61], [168, 55], [180, 60], [192, 54], [205, 61], [218, 55], [231, 60]].forEach(([a, r], i) => { const [x, z] = pol(a, r), g = at(x, z, 1.25, (i % 2) * Math.PI + rr(-.5, .5) - a * D2); add(g, fleece, wool);
+  [[104, 57], [118, 60], [147, 54], [157, 61], [168, 55], [180, 60], [192, 54], [205, 61], [218, 55], [231, 60]].forEach(([a, r], i) => { const [x, z] = pol(a, r), g = at(x, z, 1.25 * ANIMAL, (i % 2) * Math.PI + rr(-.5, .5) - a * D2); add(g, fleece, wool);
     const hd = new THREE.Group(); g.add(hd); hd.position.set(.6, 1, 0); add(hd, face, dark); [-1, 1].forEach(q => add(hd, new THREE.SphereGeometry(.05, 8, 6).scale(1, .5, 1.7), dark, .02, .08, q * .14)); const legs = [[-.38, .15], [-.38, -.15], [.36, .14], [.36, -.14]].map(([p, q]) => add(g, sl, dark, p, .52, q)), tail = new THREE.Group(); g.add(tail);
     cows.push({ g, hd, legs, tail, ph: i * 1.9 + .7, x0: x, z0: z, yaw: g.rotation.y, src: i % 2 ? null : src('agri', 1, 14, 11, .8, 2.4, .2), hop: 0, hy: 1, dy: .36 }); });
 }
@@ -568,7 +569,7 @@ const gasU = { t: U.t, uP: { value: uP }, uV: { value: uV }, uB: { value: uB }, 
 /* ---------- interaction ---------- */
 const SEC = { agri: 'Agriculture', transport: 'Transport', energy: 'Power and energy', industry: 'Industry', homes: 'Homes', peat: 'Peatland', waste: 'Waste', air: 'Domestic flights' };
 const NOTE = { agri: 'Cattle release methane as they digest grass. Fertiliser, slurry and grazing release nitrous oxide from soils.', transport: 'Almost all of it is carbon dioxide from road traffic.', energy: 'Fuel burnt to make electricity and refine oil. Poolbeg’s two tall chimneys closed in 2010; the gas-fired station beside them still runs.', industry: 'Fuel burnt in factories, plus process emissions such as those from making cement.', homes: 'Oil, gas and solid fuel burnt for heating.', peat: 'Wetlands category, a land-use emission reported apart from the sector total.', waste: 'Mostly methane from landfills.', air: 'Part of transport. Flights to other countries are not included.' };
-const ANCH = [...cows.map(c => ['agri', c.g.position, 2.2, 1.6]), ['agri', tractor.position, 4.5, 1.8], ['peat', V(-45, H(-45, -118), -118), 20, .5], ['energy', V(90, 4, -290), 27, 6, 'Poolbeg'], ['homes', V(-41, H(-41, -168), -168), 13, 3], ['industry', V(-146, 6, -300), 26, 5], ['waste', V(-73, H(-73, -181), -181), 14, 1], ['transport', ferry.position, 12, 3, 'Ferry'], ...planes.map(p => ['air', p.g.position, 11, 0]), ...vehicles.map(v => ['transport', v.g.position, 4.5, 1]), ...LAND.map(l => [null, l[1], l[2], l[3], l[0]])];
+const ANCH = [...cows.map(c => ['agri', c.g.position, 2.2 * ANIMAL, 1.6 * ANIMAL]), ['agri', tractor.position, 4.5, 1.8], ['peat', V(-45, H(-45, -118), -118), 20, .5], ['energy', V(90, 4, -290), 27, 6, 'Poolbeg'], ['homes', V(-41, H(-41, -168), -168), 13, 3], ['industry', V(-146, 6, -300), 26, 5], ['waste', V(-73, H(-73, -181), -181), 14, 1], ['transport', ferry.position, 12, 3, 'Ferry'], ...planes.map(p => ['air', p.g.position, 11, 0]), ...vehicles.map(v => ['transport', v.g.position, 4.5, 1]), ...LAND.map(l => [null, l[1], l[2], l[3], l[0]])];
 let sel = null, hov = null, gas = -1; const mouse = { x: 0, y: 0, in: false, px: 0, py: 0 }, look = { x: 0, y: 0 };
 const mt = v => v >= 1000 ? (v / 1000).toFixed(1) : v >= 100 ? (v / 1000).toFixed(2) : (v / 1000).toFixed(3);
 function open(k) { if (tower && tower.classList.contains('open')) tower.click(); sel = k === sel ? null : k; const side = sel ? lookFor(sel) : null; card.hidden = !sel; card.classList.toggle('h3-right', side ?? ['agri', 'peat', 'homes', 'industry', 'waste', 'air'].includes(sel)); bar.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === sel));
@@ -642,12 +643,12 @@ window.inpactScene = {
   project: () => { const F = focal(), w = cv.clientWidth / 2, yh = cv.clientHeight / 2 + F * pitchY() / 100, lim = Math.atan(w / F) + .03; return (x, y) => { const a = wrapA(x / F - yaw); return Math.abs(a) > lim ? null : [w + F * Math.tan(a), yh + (y - yh) / Math.cos(a)]; }; },
   shown: (g, sector) => (gas < 0 || ['co2', 'ch4', 'n2o'][gas] === g ? 1 : 0) * (!(hov || sel) || (hov || sel) === sector ? 1 : .22)
 };
-function size() { const w = banner.clientWidth, h = banner.clientHeight; if (!w || !h) return; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = Math.min(32, 2 * Math.atan(HALF / cam.aspect) * 180 / Math.PI); cam.updateProjectionMatrix(); gasU.px.value = h * pr / (2 * Math.tan(cam.fov * Math.PI / 360)); wake(); }
+function size() { const w = banner.clientWidth, h = banner.clientHeight; if (!w || !h) return; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = Math.min(32, 2 * Math.atan(VIEW / cam.aspect) * 180 / Math.PI); cam.updateProjectionMatrix(); gasU.px.value = h * pr / (2 * Math.tan(cam.fov * Math.PI / 360)); wake(); }
 const tmp = V(0, 0, 0), tmp2 = V(0, 0, 0);
 // A cow's walk: a small closed loop (half circle, straight, half circle, straight). It turns round, walks on, grazes, and
 // later comes back the same way; it always faces the way it goes, so it never walks backwards.
 function stroll(c, t) {
-  const D = 1.6, R = .5, half = D + Math.PI * R, k = t * .02 + c.ph * .13, n = Math.floor(k), u = Math.min(1, (k - n) / .38), r = .15;
+  const D = 1.6 * ANIMAL, R = .5 * ANIMAL, half = D + Math.PI * R, k = t * .02 + c.ph * .13, n = Math.floor(k), u = Math.min(1, (k - n) / .38), r = .15;
   const e = u < r ? u * u / (2 * r) / (1 - r) : u > 1 - r ? 1 - (1 - u) * (1 - u) / (2 * r) / (1 - r) : (u - r / 2) / (1 - r), walk = Math.min(1, u / r, (1 - u) / r);
   const s = e * half, q = Math.min(Math.PI, s / R), w = n % 2 ? -1 : 1, a = w * (-D / 2 - R * Math.sin(q) + Math.max(0, s - Math.PI * R)), b = w * R * Math.cos(q), cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
   return { x: c.x0 + a * cs - b * sn, z: c.z0 - a * sn - b * cs, yaw: c.yaw + q + (w > 0 ? Math.PI : 0), dist: n * half + s, walk, turn: walk * Math.sin(q) };
@@ -657,7 +658,7 @@ function animate(t, dt) {
   rotors.forEach(([r, s]) => r.rotation.z = -t * s); beacons.forEach((b, i) => b.visible = Math.sin(t * 2.4 + i) > -.2);
   cows.forEach(c => { const { x, z, yaw, dist, walk, turn } = stroll(c, t); c.hop = Math.max(0, c.hop - dt * .7); c.g.position.set(x, H(x, z) + .03, z); c.g.rotation.y = yaw;
     const gr = 1 - walk, up = sm(Math.sin(t * .21 + c.ph * 3), .55, .8), down = gr * (1 - up) * (1 - sm(c.hop, 0, .25)); c.hd.rotation.z = -1.02 * down + .05 * Math.sin(t * 2.1 + c.ph) * (.4 + down) + .2 * sm(c.hop, 0, .4); c.hd.rotation.y = .5 * up * gr * Math.sin(t * .4 + c.ph) + .3 * turn;
-    c.hd.position.y = c.hy - c.dy * down; c.legs.forEach((l, i) => l.rotation.z = walk * .36 * Math.sin(dist * 7.9 + [0, 3.14, 1.6, 4.7][i])); c.tail.rotation.x = .35 * Math.sin(t * 1.9 + c.ph) * (.3 + sm(Math.sin(t * .5 + c.ph), .2, .8)); c.tail.rotation.z = -.1;
+    c.hd.position.y = c.hy - c.dy * down; c.legs.forEach((l, i) => l.rotation.z = walk * .36 * Math.sin(dist * 7.9 / ANIMAL + [0, 3.14, 1.6, 4.7][i])); c.tail.rotation.x = .35 * Math.sin(t * 1.9 + c.ph) * (.3 + sm(Math.sin(t * .5 + c.ph), .2, .8)); c.tail.rotation.z = -.1;
     if (!c.src) return; c.src.pos.copy(tmp.set(.75, 0, 0).applyEuler(c.hd.rotation)); c.src.pos.add(c.hd.position); c.g.updateMatrixWorld(); c.g.localToWorld(c.src.pos); });
   { const L = 52, u = (t * .9) % (2 * L), back = u > L, x = -10 + (back ? 2 * L - u : u), z = -112 + (back ? 5 : 0), dir = back ? -1 : 1; tractor.position.set(x, H(x, z) + .02, z); tractor.rotation.y = back ? Math.PI : 0; tw.forEach(([w, r]) => w.rotation.z = -t * .9 / r); soil.pos.set(x - dir * 6.5, H(x, z) + .5, z); soil.vel.set(dir * .9, 0, 0); }
   vehicles.forEach(v => { let f = (t * v.sp + v.o) % 1; if (v.dir < 0) f = 1 - f; const i = f * RN, a = Math.min(RN - 1, Math.floor(i)), p = roadPts[a], q = roadPts[a + 1]; tmp.lerpVectors(p, q, i - a); const o = roadPts[(a - 3 + RN) % RN], n = roadPts[(a + 4) % RN]; tmp2.subVectors(n, o).normalize().multiplyScalar(v.dir); v.g.position.set(tmp.x - -tmp2.z * -1.5, tmp.y, tmp.z - tmp2.x * 1.5); v.g.rotation.set(0, Math.atan2(-tmp2.z, tmp2.x), Math.asin(tmp2.y), 'YXZ'); v.w.forEach(([w, r]) => w.rotation.z = -t * v.mps / r); v.src.pos.copy(v.g.position).addScaledVector(tmp2, -v.back); v.src.pos.y += v.eh; v.src.vel.copy(tmp2).multiplyScalar(v.mps * .8); });

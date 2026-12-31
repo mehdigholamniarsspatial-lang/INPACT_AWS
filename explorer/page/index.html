@@ -289,8 +289,9 @@ html.pn-drag #map,html.pn-drag canvas{pointer-events:none}
 }
 .panel-body{padding:1rem 1.1rem}
 /* Explorer Dashboard: each section has its own very light background, so that they read as separate. Once a section is
-   open, the top bar and the left menu take the same colour (menu.css) */
-:root{--sec-trend:#EFF5FC;--sec-mapping:#EEF7F1;--sec-policy:#FCF8EC;--sec-feedback:#F5F2FB;--sec-about:#FCF3F0;--sec-data:#ECF6F8;--sec-guide:#F2F4F7}
+   open, the top bar and the left menu take a darker shade of it, --bar-... (menu.css) */
+:root{--sec-trend:#EFF5FC;--sec-mapping:#EEF7F1;--sec-policy:#FCF8EC;--sec-feedback:#F5F2FB;--sec-about:#FCF3F0;--sec-data:#ECF6F8;--sec-guide:#F2F4F7;
+  --bar-trend:#B4CDE8;--bar-mapping:#B2D6C0;--bar-policy:#E6D5A0;--bar-feedback:#CDC2E6;--bar-about:#E8C6BA;--bar-data:#AAD3DB;--bar-guide:#C3CCD7}
 html:not(.map-standalone) #tab-explorer .main-area .panel{background:var(--sec,#fff)}
 html:not(.map-standalone) #tab-explorer .main-area .panel-head:not(:hover){background:rgba(255,255,255,.4)}
 #tab-explorer .main-area .pn-bar{background:none}
@@ -3444,11 +3445,11 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
 <!-- "Atmosphere" header look (static/explorer/header/); remove this line and atmosphere.js to go back -->
 <link href="/static/explorer/header/atmosphere.css?v=20261127a" rel="stylesheet">
 <!-- Landing banner (static/explorer/header/hero.*); remove this line and hero.js to go back to the plain header -->
-<link href="/static/explorer/header/hero.css?v=20261230q" rel="stylesheet">
+<link href="/static/explorer/header/hero.css?v=20261231a" rel="stylesheet">
 <!-- three.js for the 3D landing banner (static/explorer/header/hero-3d.js); fetched only when the banner is shown -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <!-- Main menu as a vertical rail on the left once a section is open (static/explorer/header/menu.*) -->
-<link href="/static/explorer/header/menu.css?v=20261230e" rel="stylesheet">
+<link href="/static/explorer/header/menu.css?v=20261231a" rel="stylesheet">
 <link href="/static/explorer/header/sections.css?v=20261208a" rel="stylesheet">
 <link href="/static/explorer/feedback/survey.css?v=20261127a" rel="stylesheet">
 </head>
@@ -7473,7 +7474,7 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
 <script src="/static/explorer/header/atmosphere.js?v=20261127a" defer></script>
 <script src="/static/explorer/header/hero.js?v=20261230a" defer></script>
 <script src="/static/explorer/header/hero-ch4.js?v=20261230h" defer></script>
-<script type="module" src="/static/explorer/header/hero-3d.js?v=20261230q"></script>
+<script type="module" src="/static/explorer/header/hero-3d.js?v=20261231a"></script>
 <script src="/static/explorer/header/menu.js?v=20261230a" defer></script>
 <script src="/static/explorer/header/sections.js?v=20261230a" defer></script>
 <script src="/static/explorer/feedback/survey.js?v=20261127d" defer></script>
