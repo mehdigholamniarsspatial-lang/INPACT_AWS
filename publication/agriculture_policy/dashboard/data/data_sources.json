@@ -201,7 +201,7 @@
    "role": "Dairy / non-dairy split for the LMDI dairy term, policy coverage shares and regional imputed emissions",
    "tags": [
     "Decomposition (LMDI)",
-    "Regional DiD",
+    "Regional patterns",
     "Policy indices"
    ],
    "y0": 1990,
@@ -224,7 +224,7 @@
    "role": "As above",
    "tags": [
     "Decomposition (LMDI)",
-    "Regional DiD",
+    "Regional patterns",
     "Policy indices"
    ],
    "y0": 1990,
@@ -373,7 +373,7 @@
    "role": "Activity; livestock units; regional panel (5 constant-boundary units)",
    "tags": [
     "Decomposition (LMDI)",
-    "Regional DiD"
+    "Regional patterns"
    ],
    "y0": 1991,
    "y1": 2004,
@@ -394,7 +394,7 @@
    "role": "As above (2005 table switch handled with a break dummy)",
    "tags": [
     "Decomposition (LMDI)",
-    "Regional DiD"
+    "Regional patterns"
    ],
    "y0": 2005,
    "y1": 2014,
@@ -415,7 +415,7 @@
    "role": "As above",
    "tags": [
     "Decomposition (LMDI)",
-    "Regional DiD"
+    "Regional patterns"
    ],
    "y0": 2015,
    "y1": 2024,
@@ -782,7 +782,7 @@
    "docs": "https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Glossary:Livestock_unit_(LSU)",
    "role": "Livestock units (national and regional); 2030 ceiling scenarios",
    "tags": [
-    "Regional DiD",
+    "Regional patterns",
     "Robustness & supplements"
    ],
    "y0": null,
@@ -933,9 +933,9 @@
    "provider": "Computed",
    "download": "",
    "docs": "",
-   "role": "Regional DiD outcome; 2030 ceiling scenarios",
+   "role": "Regional patterns: outcome; 2030 benchmark scenarios",
    "tags": [
-    "Regional DiD",
+    "Regional patterns",
     "Robustness & supplements"
    ],
    "y0": 1991,
@@ -1000,9 +1000,9 @@
    "provider": "Computed",
    "download": "",
    "docs": "",
-   "role": "Regional DiD treatment intensity",
+   "role": "Regional patterns: exposure",
    "tags": [
-    "Regional DiD"
+    "Regional patterns"
    ],
    "y0": 2010,
    "y1": 2014,
@@ -1022,9 +1022,9 @@
    "provider": "Computed",
    "download": "",
    "docs": "",
-   "role": "Regional DiD outcome",
+   "role": "Regional patterns: outcome",
    "tags": [
-    "Regional DiD"
+    "Regional patterns"
    ],
    "y0": 1991,
    "y1": 2023,

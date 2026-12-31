@@ -52,7 +52,7 @@ SUB_LABEL = {"mandatory": "regulatory (mandatory)", "incentive": "incentive (vol
 
 
 def rule(ix):
-    """Table 4 decision rule for H3a/H3b: one-sided bootstrap p and Holm-adjusted p both below 0.10."""
+    """Decision rule for H3a/H3b: one-sided bootstrap p and Holm-adjusted p both below 0.10."""
     return T01[ix]["p_one_sided"] < 0.10 and T01[ix]["p_holm"] < 0.10
 
 
@@ -63,16 +63,16 @@ R4_N_SPECS = (len(R4["lag_grid"]) - 1 + len([r for r in R4["block"] if "baseline
               + len([r for r in R4["index_variants"]["models"] if "baseline structure" in r["spec"]]) + 1) if R4 else 0
 VERDICTS = [
     ("H1", "Breaks at 2010 or 2015", "Supported" if _br["H1_supported"] else "Not supported", "yes" if _br["H1_supported"] else "no",
-     f"{_br['m']} breaks ({', '.join(map(str, _br['break_years']))}); none within ±1 yr of a policy date; the 2012 break interval spans "
-     f"{_br['ci90'][1][0]}–{_br['ci90'][1][1]}"),
+     f"{_br['m']} breaks ({', '.join(map(str, _br['break_years']))}); no estimate within ±1 yr of a policy date, but the 2012 break interval spans "
+     f"{_br['ci90'][1][0]}–{_br['ci90'][1][1]} and fixed-date tests indicate instability at 2010 and 2015"),
     ("H2", "Intensity offset < 1 after 2015", "Accounting result", "na",
      f"IO = {K['lmdi']['P4_intensity_offset']:.2f} ({IO_LO:.2f}–{IO_HI:.2f} across EF ratios); near-tautological, reported as description"),
-    ("H3a", "Mitigation exposure lowers emissions (θ_M < 0)", "Supported" if rule("M") else "Not supported", "yes" if rule("M") else "no",
+    ("H3a", "Mitigation exposure is associated with lower emissions (θ_M < 0)", "Supported" if rule("M") else "Not supported", "yes" if rule("M") else "no",
      f"θ_M = {T01['M']['theta']:+.2f}; one-sided p = {T01['M']['p_one_sided']:.3f}; Holm p = {T01['M']['p_holm']:.3f}"),
-    ("H3b", "Pressure raises emissions (θ_P > 0)", "Supported" if rule("P") else "Not supported", "yes" if rule("P") else "no",
+    ("H3b", "Pressure is associated with higher emissions (θ_P > 0)", "Supported" if rule("P") else "Not supported", "yes" if rule("P") else "no",
      f"θ_P = {T01['P']['theta']:+.2f}; one-sided p = {T01['P']['p_one_sided']:.3f} (MC SE {T01['P']['mc_se']:.3f}); Holm p = {T01['P']['p_holm']:.3f}"
-     + (f"; the rule is met in {R4_N_MET} of {R4_N_SPECS} sensitivity settings, so the verdict is fragile (Sensitivity tab)" if R4 else "")),
-    ("H3c", "Offset ratio ≥ 0.5", "Not identifiable", "na", "the mitigation association is not negative, so the offset ratio is undefined"),
+     + (f"; the rule is met in {R4_N_MET} of {R4_N_SPECS} sensitivity settings, so the verdict is fragile" if R4 else "")),
+    ("H3c", "Offset ratio ≥ 0.5", "Not identifiable", "na", "the model-implied mitigation quantity is positive for every base year, so the offset ratio is undefined"),
     ("H4a", "Mandatory instruments have the strongest negative association", "Not supported", "no",
      f"mandatory θ = {K['subindex']['mandatory']['theta']:+.2f} (p = {K['subindex']['mandatory']['p_boot_one_sided']:.2f}); exploratory"),
     ("H4b", "Exposed regions expanded more after 2015", "Not supported", "no", "significant 2010 placebo: regional divergence began before 2015; descriptive"),
@@ -87,7 +87,55 @@ def scorecard():
             html.Div(t, className="score-t"), html.Div(ev, className="score-e")]) for h, t, verdict, tone, ev in VERDICTS])
 
 
+def evidence_table():
+    """Principal results and their evidential status (Table 2 of the manuscript)."""
+    t8, rt, l = REV["T08"], REV["T04"][1], K["lmdi"]
+    m = R4["impact_intervals"] if R4 else []
+    lo, hi = next(((x["theta_lo90"], x["theta_hi90"]) for x in m if x["index"] == "M" and "theta_lo90" in x), (None, None))
+    if lo is None:
+        base = next(x for x in R4["lag_grid"] if x["spec"] == "ARDL(1,0,0)") if R4 else None
+        lo, hi = (base["theta_M_lo90"], base["theta_M_hi90"]) if base else (float("nan"), float("nan"))
+    rows = [
+        ("RQ1 · Exposure trajectories",
+         f"Both portfolios higher in 2016–2022 than in 2005. In 2024, climate-primary instruments supply {t8['M_climate_2024']:.3f} of M = "
+         f"{K['policy']['M_2024']:.3f}; the Nitrates Action Programme {t8['M02_share_2024'] * K['policy']['M_2024']:.3f}",
+         "Documented measurement; levels depend on coding conventions"),
+        ("RQ2 · Emissions trend", f"Breaks at {', '.join(map(str, _br['break_years']))}; upturn dated 2010–2015, depending on the specification",
+         "Descriptive; break dates are data-dependent"),
+        ("RQ3 · Scale and intensity", f"Intensity offset {l['P4_intensity_offset']:.2f} ({IO_LO:.2f}–{IO_HI:.2f}) in 2014–2021; dairy emissions per cow rose",
+         "Accounting identity; no causal attribution"),
+        ("RQ4 · Pressure association",
+         f"θ_P = {T01['P']['theta']:.2f}; one-sided p = {T01['P']['p_one_sided']:.3f}, Holm p = {T01['P']['p_holm']:.3f}; {rt['theta_P']:.2f} with regime trends",
+         "Conditional association; rule not met; fragile"),
+        ("RQ4 · Mitigation association",
+         f"θ_M = {T01['M']['theta']:.2f} ({lo:.2f} to {hi:.2f}); smallest detectable effect ≈ {-t8['MDE_M_pct_over_observed_change']:.0f}% of emissions".replace("(-", "(−"),
+         "Uninformative about realistic effects"),
+        ("Instrument types; regions", "No stable ranking of instrument types; regional divergence predates 2015", "Exploratory; pre-trend check fails"),
+        ("Decomposition link; outcome check", "Changes in P align in sign with activity; no clear co-movement of S with adjusted emissions", "Diagnostic; low power"),
+    ]
+    return table([{"q": a, "r": b, "s": c} for a, b, c in rows], [("q", "Question"), ("r", "Principal result"), ("s", "Evidential status")], sort=False)
+
+
 # ------------------------------------------------------------------ figures
+# Primary-objective tag of each mitigation-related instrument (codebook, Supplementary Table S1.9b)
+OBJECTIVES = [("Water quality", ["M02", "M03", "M09"], BLUE), ("Biodiversity and landscape", ["M01", "M04", "M07", "M10"], AQUA),
+              ("Market assurance", ["M06", "M11"], YELLOW), ("Climate", ["M05", "M08"], VIOLET)]
+
+
+def objective_fig():
+    sc = DATA["scoreM"]
+    fig = go.Figure()
+    for lab, ids, col in OBJECTIVES:
+        fig.add_trace(go.Bar(x=sc["years"], y=[sum(v) for v in zip(*(sc["cols"][i] for i in ids))], name=f"M: {lab.lower()}",
+                             marker=dict(color=col, line=dict(color="#fcfcfb", width=0.6)), hovertemplate=f"{lab}: %{{y:.3f}}<extra></extra>"))
+    ys, v = series("P")
+    fig.add_trace(go.Scatter(x=ys, y=v, name="Production pressure P", mode="lines", line=dict(color=C_P, width=3),
+                             hovertemplate="P: %{y:.3f}<extra></extra>"))
+    base_layout(fig, height=420, ytitle="index value")
+    fig.update_layout(barmode="stack", bargap=0.12)
+    return fig
+
+
 def indices_fig(show):
     fig = go.Figure()
     spec = [("M", "Mitigation exposure M", C_M, "solid"), ("P", "Production pressure P", C_P, "solid"), ("S", "Descriptive balance S = M − P", C_S, "dash"),
@@ -206,8 +254,8 @@ def forest_fig():
                                  hovertemplate=f"{lab}<br>estimate {t:.3f}<br>90% bootstrap interval [{lo:.3f}, {hi:.3f}]<br>one-sided p = {p:.3f}<extra></extra>"))
         fig.add_annotation(x=hi, y=lab, text=f"  {t:.2f} [{lo:.2f}, {hi:.2f}]", showarrow=False, xanchor="left", font=dict(color=INK2))
     fig.add_vline(x=0, line=dict(color=INK2, width=1.2))
-    fig.add_annotation(x=0, y=1.08, yref="paper", text="← lowers emissions   |   raises emissions →", showarrow=False, font=dict(size=11, color=MUTED))
-    base_layout(fig, height=260, legend=False, xtitle="long-run effect θ (log points per index unit)", hover="closest")
+    fig.add_annotation(x=0, y=1.08, yref="paper", text="← lower emissions   |   higher emissions →", showarrow=False, font=dict(size=11, color=MUTED))
+    base_layout(fig, height=260, legend=False, xtitle="steady-state multiplier θ implied by the fitted model (log points per index unit)", hover="closest")
     fig.update_xaxes(range=[-0.6, 1.6], showgrid=True, gridcolor=GRID)
     fig.update_layout(margin=dict(l=200, t=40))
     return fig
@@ -394,27 +442,34 @@ def t_indices():
         kpi_row(kpi(f"{p['M_2000']:.2f} → {p['M_2024']:.2f}", "Mitigation exposure M, 2000 → 2024", tone="tone-blue"),
                 kpi(f"{p['P_2000']:.2f} → {p['P_2024']:.2f}", "Production pressure P, 2000 → 2024", tone="tone-orange"),
                 kpi(f"{100 * t8['M02_share_2024']:.0f}%", "of M in 2024 is the Nitrates Action Programme", "water-quality regulation, constant from 2006"),
-                kpi(f"{t8['M_climate_2024']:.3f}", f"of M ({p['M_2024']:.3f}) from climate-objective instruments, 2024",
+                kpi(f"{t8['M_climate_2024']:.3f}", f"of M ({p['M_2024']:.3f}) from climate-primary instruments, 2024",
                     f"{t8['M_climate_incl_2024']:.3f} with GLAS and ACRES", tone="tone-aqua")),
         card(dcc.Checklist(id="rs-ix-show", value=["M", "P", "S"], inline=True, className="chk",
                            options=[{"label": " M", "value": "M"}, {"label": " P", "value": "P"}, {"label": " S", "value": "S"},
                                     {"label": " G (strategies)", "value": "G"}, {"label": " T (targets)", "value": "T"},
                                     {"label": " S without the Nitrates Action Programme", "value": "S_exM02"}]),
              dcc.Graph(id="rs-ix-fig", figure=indices_fig(["M", "P", "S"]), config=GRAPH_CONFIG, className="graph")),
+        card(html.H3("What the mitigation index is made of: primary objective of each instrument"),
+             dcc.Graph(figure=objective_fig(), config=GRAPH_CONFIG, className="graph"),
+             fig_note("Water quality: Nitrates Action Programme, Farm Waste Management Scheme, chemical-nitrogen maxima. Biodiversity and landscape: "
+                      "REPS, AEOS, GLAS, ACRES (GLAS and ACRES include climate objectives). Market assurance: the two assurance schemes. Climate: "
+                      "advisory programmes and suckler programmes.")),
         reading("Annual indices of coded exposure to the 11 mitigation-related instruments (M) and the 5 production-pressure instruments (P) of the "
-                "Irish Agricultural Policy Instrument Codebook (IAPIC), version 3.1, and their difference S. National growth strategies (G) and the "
+                "Irish Agricultural Policy Instrument Codebook (IAPIC), and their difference S. National growth strategies (G) and the "
                 "emissions-target framework (T) are shown separately and are not part of P, M or S.",
                 "M measures coded exposure to instruments with a potential mitigation co-benefit, weighted by implementation, emissions coverage, "
                 "eligibility and instrument force; it is not a measure of climate-policy effort. S = M − P is a descriptive balance of the two "
-                "indices: its zero point has no substantive meaning, because it depends on where each scale starts.",
-                f"P was {p['P_2000']:.2f} while the coupled premia were in force, fell with decoupling in 2005 and was rebuilt through the "
+                "indices: its zero point has no substantive meaning, because it depends on where each scale starts. Levels depend on the coding "
+                "conventions: with every force value set to 1, M in 2024 would be 1.31 and P 0.37; with overlapping instruments counted once, 0.60 and 0.22.",
+                f"P was {value('P', 1995):.3f} in 1990–1999 and {value('P', 2002):.3f} in 2001–2004, while the coupled premia were in force. It fell to "
+                f"{value('P', 2005):.2f} at decoupling in 2005 and was rebuilt through the "
                 f"derogation, the quota increases, quota abolition and the dairy equipment grants to {p['P_2016_2022'][0]:.3f} in 2016–2022 and "
                 f"{p['P_2024']:.3f} in 2024. The largest one-year rise in P (+{p['largest_P_step']:.3f}) was in {p['largest_P_step_year']}. "
                 "M rose in three steps: the Nitrates Action Programme and Farm Waste Management Scheme (2006); GLAS, the suckler programmes and "
                 "the assurance schemes (2015–2018); and the chemical-nitrogen maxima and ACRES (2022–2024). Both indices were higher in 2016–2022 "
                 f"than in 2005, although they rose in the same year in only {p['n_years_both_rose']} of the {p['n_years_either_rose']} years in "
-                f"which either rose: the two portfolios accumulated over the same decade. The Nitrates Action Programme supplies "
-                f"{100 * t8['M02_share_2024']:.0f}% of M in 2024; climate-objective instruments supply about one tenth "
+                f"which either rose: the two portfolios accumulated over the same decade rather than in the same years. No instrument in M limits animal numbers. The Nitrates Action Programme supplies "
+                f"{100 * t8['M02_share_2024']:.0f}% of M in 2024; climate-primary instruments supply about one tenth "
                 f"({t8['M_climate_2024']:.3f}), and instruments with no direct inventory channel {t8['M_none_channel_2024']:.3f}. Without the "
                 f"Nitrates Action Programme, S is negative in every year from {p['years_S_exM02_negative_after_2004'][0]} to "
                 f"{p['years_S_exM02_negative_after_2004'][-1]} (tick the dotted line above), which is one more reason to read S descriptively."),
@@ -429,7 +484,8 @@ def t_breaks():
     edges = [1990] + b["break_years"] + [2025]
     for j, s in enumerate(b["segment_slopes_pct"]):
         seg_rows.append({"segment": f"{edges[j]}–{edges[j + 1] - 1}", "slope": s,
-                         "ci": "–" if j == 0 else f"break 90% interval {b['ci90'][j - 1][0]}–{b['ci90'][j - 1][1]}"})
+                         "ti": (_m(f"{R4['regimes']['table'][j]['boot_lo90_pct']:+.2f} to {R4['regimes']['table'][j]['boot_hi90_pct']:+.2f}") if R4 else "–"),
+                         "ci": "–" if j == 0 else f"{b['ci90'][j - 1][0]}–{b['ci90'][j - 1][1]}"})
     sl = b["segment_slopes_pct"]
     seg_txt = "; ".join(f"{'rose' if s > 0 else 'fell'} {abs(s):.2f}%/yr in {edges[j]}–{edges[j + 1] - 1 if j < len(sl) - 1 else 2024}"
                         for j, s in enumerate(sl))
@@ -438,25 +494,26 @@ def t_breaks():
         kpi_row(kpi(f"{K['trend']['sen_pct']:+.2f}%/yr".replace("-", "−"), "Theil–Sen slope 1990–2024", f"Hamed–Rao p = {K['trend']['p_hamed_rao']:.2f}: no monotonic trend"),
                 kpi(f"{b['UDmax']:.1f}", "UDmax statistic", f"bootstrap p = {b['p_UDmax']:.3f}: one trend rejected", tone="tone-orange"),
                 kpi(str(b["m"]), "breaks selected by BIC", ", ".join(map(str, b["break_years"]))),
-                kpi("✕ H1", "no break within ±1 yr of 2010 or 2015", tone="tone-red")),
+                kpi("2010–2015", "date of the upturn, depending on the specification", "no break estimate within ±1 yr of 2010 or 2015", tone="tone-red")),
         card(dcc.Checklist(id="rs-br-ci", value=["ci"], inline=True, className="chk", options=[{"label": " Show 90% break-date intervals", "value": "ci"}]),
              dcc.Graph(id="rs-br-fig", figure=breaks_fig(), config=GRAPH_CONFIG, className="graph"),
              fig_note("Orange segments: the Bai–Perron model with three breaks; dashed lines: first year of each new regime; "
-                      "shaded: 90% bootstrap intervals for the break dates; dotted grey: policy dates.")),
-        two_col(table(seg_rows, [("segment", "Regime"), ("slope", "Trend, % per year", num(2)), ("ci", "Break uncertainty")], sort=False),
+                      "shaded: 90% bootstrap intervals for the break dates, conditional on three breaks; dotted grey: policy dates.")),
+        two_col(table(seg_rows, [("segment", "Regime"), ("slope", "Trend, % per year", num(2)), ("ti", "90% interval of trend"), ("ci", "90% interval of break date")], sort=False),
                 table([{"test": r["test"], "S": r["S"], "z": r["z"], "p": r["p"], "sen": r["sen_slope_pct_per_yr"]} for r in DATA["trend"]],
                       [("test", "Mann–Kendall test"), ("z", "z", num(2)), ("p", "p", num(3)), ("sen", "Sen %/yr", num(2))], sort=False)),
         reading("Whether the emission path is one trend or several regimes, and where the regime changes fall.",
                 "A flat full-period slope can hide large opposite movements. The orange segments are the best-fitting piecewise trend; "
                 "the % per year labels show each regime's growth rate.",
-                f"Emissions {seg_txt}. None of the break dates lies within a year of 2010 or 2015, so H1 is not supported. "
+                f"Emissions {seg_txt}. No break estimate lies within a year of 2010 or 2015, so H1 is not supported. "
                 f"Known-date Chow tests reject stability at both 2010 (F = {ch10['F']:.1f}) and 2015 (F = {ch15['F']:.1f}); with three breaks in "
                 "the series neither test can single out one date. In the interrupted time-series model the emissions slope steepened by "
                 f"{its[('CRF3 emissions', 2010)]['slope_change_pct_per_yr']:.1f} points a year after 2010 (p {pfmt(its[('CRF3 emissions', 2010)]['p_slope'])}) "
                 f"and changed by {its[('CRF3 emissions', 2015)]['slope_change_pct_per_yr']:+.1f} points at 2015 (p = {its[('CRF3 emissions', 2015)]['p_slope']:.2f}); "
-                f"scanning a single slope change over 2006–2016, the best-fitting date is {t10['best_date_ssr']}. The trend change is therefore "
-                f"dated to 2012 (interval {b['ci90'][1][0]}–{b['ci90'][1][1]}), after the quota increases had begun and Food Harvest 2020 had been "
-                "published, and before abolition. These results date the change; they do not attribute it to any policy.".replace(" -", " −").replace("(-", "(−").replace("[-", "[−")),
+                f"when only one slope change is allowed over 2006–2016, the best-fitting date is {t10['best_date_ssr']}. The upturn is therefore "
+                f"dated between 2010 and 2015, depending on the specification (the 2012 break has an interval of {b['ci90'][1][0]}–{b['ci90'][1][1]}): after the "
+                "quota increases had begun and Food Harvest 2020 had been published, and no later than abolition. These data do not separate the growth "
+                "strategy, the quota increases, the announced abolition and market expectations; they do not attribute it to any policy.".replace(" -", " −").replace("(-", "(−").replace("[-", "[−")),
     ])
 
 
@@ -467,10 +524,10 @@ def t_lmdi():
     return html.Div([
         kpi_row(kpi(f"+{l['P4_activity_plus_productivity']:,.0f} kt", "Phase D (2014–21): activity + productivity", tone="tone-orange"),
                 kpi(f"−{-l['P4_intensity']:,.0f} kt", "Phase D: intensity effect", tone="tone-aqua"),
-                kpi(f"{l['P4_intensity_offset']:.2f}", "intensity offset IO after quota abolition",
-                    f"{IO_LO:.2f}–{IO_HI:.2f} across EF ratios", tone="tone-red"),
-                kpi(f"{l['dairy_herd_P4_range'][0] / 1e3:.2f}–{l['dairy_herd_P4_range'][1] / 1e3:.2f} Mt", "added by dairy-herd growth alone, 2014–21",
-                    "across EF ratios 1.8–2.6")),
+                kpi(f"{l['P4_intensity_offset']:.2f}", "intensity offset IO, 2014–2021",
+                    f"{IO_LO:.2f}–{IO_HI:.2f} across methane ratios", tone="tone-red"),
+                kpi(f"{l['dairy_herd_P4_range'][0] / 1e3:.2f}–{l['dairy_herd_P4_range'][1] / 1e3:.2f} Mt", "added by dairy-herd growth, 2014–21",
+                    f"central estimate {t9['dairy_two_factor_herd_P4']:,.0f} kt; emissions per cow added {t9['dairy_two_factor_per_cow_P4']:,.0f} kt")),
         card(dcc.Graph(figure=lmdi_phase_fig(), config=GRAPH_CONFIG, className="graph"),
              fig_note("Bars: cumulative LMDI factor effects within each phase; diamonds: net change in CRF3. Phase B includes the 2004–05 "
                       "classification break (dairy activity −340 kt, partly offset by +191 kt productivity). Phase E ends in 2023.")),
@@ -484,20 +541,27 @@ def t_lmdi():
                      dcc.Graph(id="rs-lm-comp", figure=lmdi_component_fig("D"), config=GRAPH_CONFIG, className="graph"))),
         section("Year by year", card(dcc.Graph(figure=lmdi_annual_fig(), config=GRAPH_CONFIG, className="graph"),
                                      fig_note("Chained annual LMDI effects 1993–2023; dotted lines separate the phases."))),
-        details("Sensitivity to the dairy / non-dairy emission-factor ratio",
+        details("Sensitivity to the dairy-to-non-dairy methane ratio per head",
                 table([{"r": r["ef_ratio"], "d": r["dairy_herd_effect_P4"], "io": r["intensity_offset_P4"]} for r in DATA["lmdi_sens"]],
-                      [("r", "EF ratio", num(1)), ("d", "Phase D dairy-herd effect, kt", num(0)), ("io", "Phase D intensity offset", num(2))], sort=False)),
+                      [("r", "Methane ratio", num(1)), ("d", "Phase D dairy-herd effect, kt", num(0)), ("io", "Phase D intensity offset", num(2))], sort=False)),
         reading("An exact split of the change in emissions into scale (animals, N), yield (milk per cow) and intensity (emissions per unit).",
                 "Bars above zero pushed emissions up. The intensity offset IO compares the intensity bar with the activity + productivity bars: "
                 "IO = 1 would mean lower emissions per unit fully cancelled growth. Because IO < 1 is close to equivalent to emissions having "
-                "risen, H2 is an accounting result: it describes how the rise was composed, not why.",
-                f"After quota abolition, scale and yield growth (+{l['P4_activity_plus_productivity']:,.0f} kt) outpaced intensity gains "
-                f"({l['P4_intensity']:,.0f} kt): IO = {l['P4_intensity_offset']:.2f}, or {IO_LO:.2f}–{IO_HI:.2f} across emission-factor ratios, so lower "
-                "emissions per unit offset between one fifth and one third of the growth associated with activity and productivity. Across the "
-                f"{t9['n_windows']} windows of at least three years within 2012–2023, IO ranges from {t9['IO_min']:.2f} to {t9['IO_max']:.2f} "
-                f"(median {t9['IO_median']:.2f}). In 2009–2014 intensity rose rather than fell ({rows[2]['intensity']:+,.0f} kt). In the phases "
-                "in which emissions fell they fell mainly because herds and fertiliser use contracted.".replace(" -", " −").replace("(-", "(−").replace("[-", "[−")),
+                "risen, the offset describes how the rise was composed, not why it occurred (H2 is an accounting result).",
+                f"In 2014–2021, larger herds, more nitrogen and higher yields added {l['P4_activity_plus_productivity']:,.0f} kt and lower emissions per "
+                f"unit removed {-l['P4_intensity']:,.0f} kt: IO = {l['P4_intensity_offset']:.2f} ({IO_LO:.2f}–{IO_HI:.2f} across dairy-to-non-dairy methane "
+                f"ratios), so between one fifth and one third of the increase was cancelled. The offset depends on the period: across the {t9['n_windows']} windows of "
+                f"at least three annual changes within 2012–2023 its median is {t9['IO_median']:.2f} (range {t9['IO_min']:.2f} to {t9['IO_max']:.2f}; undefined in "
+                f"three windows without scale growth). For dairy, a two-factor split gives a herd effect of +{t9['dairy_two_factor_herd_P4']:,.0f} kt and an "
+                f"emissions-per-cow effect of +{t9['dairy_two_factor_per_cow_P4']:,.0f} kt: each cow produced more milk, and the fall in emissions per litre was too "
+                f"small to offset it. In 2009–2014 emissions per unit rose rather than fell ({rows[2]['intensity']:+,.0f} kt). When total emissions fell "
+                "(1992–2009 and 2021–2023), the largest contribution came from smaller herds and lower fertiliser use, not from intensity.".replace(" -", " −").replace("(-", "(−").replace("[-", "[−")),
     ])
+
+
+_imp = {r["index"]: r for r in R4["impact_intervals"]} if R4 else {}
+IMPACT_NOTE = {ix: (f"90% interval {_imp[ix]['impact_lo90']:.3f} to {_imp[ix]['impact_hi90']:.3f}".replace(" -", " −") if _imp else "primary estimate")
+               for ix in ("P", "M")}
 
 
 def t_ardl():
@@ -507,13 +571,13 @@ def t_ardl():
     vP = "✓" if rule("P") else "✕"
     vM = "✓" if rule("M") else "✕"
     return html.Div([
-        kpi_row(kpi(f"γ₀ = {T01['P']['coef_L0']:.3f}", "impact coefficient of P (same year)", f"HAC p = {pfmt(T01['P']['p_L0_HAC_two_sided'])}", tone="tone-orange"),
-                kpi(f"θ_P = {a['theta_P']:.2f}", "model-implied long-run multiplier of P",
+        kpi_row(kpi(f"γ₀ = {T01['P']['coef_L0']:.3f}", "impact coefficient of P (same year)", IMPACT_NOTE["P"], tone="tone-orange"),
+                kpi(f"θ_P = {a['theta_P']:.2f}", "steady-state multiplier of P implied by the model",
                     f"one-sided p = {T01['P']['p_one_sided']:.3f}; Holm p = {T01['P']['p_holm']:.3f} → H3b {vP}", tone="tone-orange"),
-                kpi(f"θ_M = {a['theta_M']:+.2f}", "model-implied long-run multiplier of M",
+                kpi(f"θ_M = {a['theta_M']:+.2f}", "steady-state multiplier of M implied by the model",
                     f"one-sided p (θ_M<0) = {T01['M']['p_one_sided']:.3f} → H3a {vM}", tone="tone-blue"),
                 kpi(f"F = {a['bounds_F']:.2f}", "bounds test", f"below the simulated lower bound ({cv['F_I0']:.2f} at 10%)", tone="tone-red")),
-        card(html.H3("Long-run multipliers with 90% bootstrap intervals"), dcc.Graph(figure=forest_fig(), config=GRAPH_CONFIG, className="graph")),
+        card(html.H3("Steady-state multipliers with 90% bootstrap intervals"), dcc.Graph(figure=forest_fig(), config=GRAPH_CONFIG, className="graph")),
         two_col(card(dcc.Graph(figure=boot_scatter_fig(), config=GRAPH_CONFIG, className="graph")),
                 html.Div([
                     table([{"ix": "M" if r["index"] == "M" else "P", "theta": r["theta"], "se": r["se_delta_HAC"], "phac": r["p_HAC_one_sided"],
@@ -529,15 +593,16 @@ def t_ardl():
                             f"levels. Equal-and-opposite per-unit effects are rejected (p = {a['p_equal_opposite']:.3f}).".replace(" -", " −").replace("(-", "(−").replace("[-", "[−")),
                 ]), ratio="1-1"),
         reading(f"How emissions co-move with each policy index in a short dynamic regression, with uncertainty from {B_BOOT:,} bootstrap replications.",
-                "The impact coefficient is the same-year association. θ is the model-implied long-run multiplier: the log-point change in emissions "
-                "per 1-unit change in an index if the model's dynamics held. Because the bounds test finds no stable level relationship, θ is not a "
-                "long-run or causal effect.",
-                f"Production pressure is positively associated with emissions (impact coefficient {T01['P']['coef_L0']:.3f}; θ_P = {a['theta_P']:.2f}, "
+                "The impact coefficient, the same-year association, is the primary estimate. θ is the steady-state multiplier implied by the fitted "
+                "model: the log-point change in emissions per 1-unit change in an index if the model's dynamics held. Because the bounds test finds no "
+                "stable relationship in levels, θ is a property of the model and not a long-run or causal effect.",
+                f"Production pressure is positively associated with emissions: a 0.1-unit rise in P goes with about "
+                f"{pct(0.1 * T01['P']['coef_L0']):.1f}% higher emissions in the same year (impact coefficient {T01['P']['coef_L0']:.3f}; θ_P = {a['theta_P']:.2f}, "
                 f"one-sided bootstrap p = {T01['P']['p_one_sided']:.3f}, {T01['P']['p_holm']:.3f} after Holm adjustment for two tests), so under the "
-                f"decision rule H3b is {'supported' if rule('P') else 'not supported'}. The size of the association is not pinned down: across "
-                f"specifications θ_P ranges widely (see Robustness and Diagnostics). The mitigation coefficient is {a['theta_M']:+.2f} "
-                f"(p = {T01['M']['p_one_sided']:.2f}), so H3a is not supported; the dominant component of M is a constant step from 2006, and schemes "
-                "expanded in the same years as output.".replace(" -", " −").replace("(-", "(−").replace("[-", "[−")),
+                f"decision rule H3b is {'supported' if rule('P') else 'not supported'}. The sign is robust and the size is not (see the next three "
+                f"results). For mitigation, the impact coefficient is {T01['M']['coef_L0']:.3f} ({IMPACT_NOTE['M']}) and θ_M is {a['theta_M']:+.2f} "
+                f"(p = {T01['M']['p_one_sided']:.3f}), so H3a is not supported. The positive estimate is not plausible as a causal effect: the dominant "
+                "component of M is a constant step from 2006, and schemes expanded in the same years as output.".replace(" -", " −").replace("(-", "(−").replace("[-", "[−")),
     ])
 
 
@@ -600,13 +665,13 @@ def t_robust():
         two_col(card(html.H3("Power curves"), dcc.Graph(figure=power_fig(), config=GRAPH_CONFIG, className="graph"),
                      fig_note(f"Nominal 10% HAC tests have true size {K['power']['size_nominal_M']:.2f} (M) and {K['power']['size_nominal_P']:.2f} (P); "
                               "power uses size-adjusted critical values.")),
-                card(html.H3("Mitigation sub-indices (RQ4a, exploratory)"),
+                card(html.H3("Mitigation sub-indices by instrument type (secondary, exploratory)"),
                      table([{"s": SUB_LABEL.get(r_["sub_index"], r_["sub_index"]), "n": r_["active_years"], "t": r_["theta"], "p": r_["p_boot_one_sided"],
                              "l3": r_["theta_lag3"]} for r_ in DATA["subindex"]],
                            [("s", "Instrument type"), ("n", "active yrs"), ("t", "θ", num(2)), ("p", "boot p (θ<0)", num(3)), ("l3", "θ at 3-yr lag", num(2))], sort=False),
                      callout("finding", "H4a not supported", "The regulatory (mandatory) sub-index, which the hypothesis expected to be strongest, shows no "
                              f"emission-reducing association (θ = {sub['mandatory']['theta']:+.2f}, p = {sub['mandatory']['p_boot_one_sided']:.2f}). The information "
-                             f"sub-index has θ = {sub['voluntary']['theta']:+.2f} (p = {sub['voluntary']['p_boot_one_sided']:.2f}) with only "
+                             f"sub-index has θ = {format(sub['voluntary']['theta'], '+.2f').replace('-', '−')} (p = {sub['voluntary']['p_boot_one_sided']:.2f}) with only "
                              f"{sub['voluntary']['active_years']} active years" + (", and lagged estimates change sign" if lag_sign_change else "") +
                              ". No ranking of instrument types is supported by these data.".replace(" -", " −").replace("(-", "(−").replace("[-", "[−")))),
         section("Timing: interrupted time series at the pre-specified dates",
@@ -623,7 +688,7 @@ def t_robust():
                 f"θ_P is positive in all {r['m_estimable']} estimable variants and significant at the nominal 10% level in {r['sig_P']}; it is not "
                 "significant in: " + "; ".join(x["variant"] for x in CORE if not x["p_boot_P"] < 0.10) + ". "
                 + f"Across variants and leave-one-instrument-out runs it ranges from {min(allP):.2f} to {max(allP):.2f}. "
-                + f"θ_M is significantly negative in {r['sig_M_negative']} variant(s): "
+                + f"θ_M is significantly negative in only {r['sig_M_negative']} variant: "
                 + "; ".join(x["variant"] for x in CORE if x["p_boot_M"] is not None and x["p_boot_M"] < 0.10)
                 + ". The mitigation result therefore depends on how the Nitrates Action Programme is treated. Mitigation associations smaller than "
                 f"|θ| ≈ {K['power']['MDE_M']:.2f}, about {-REV['T08']['MDE_M_pct_over_observed_change']:.0f}% of emissions over the observed rise in M, "
@@ -645,13 +710,13 @@ def t_diag():
         {"d": "Placebo steps", "r": f"random step series give θ_P at least as large in {100 * t3['P']['p_random_steps']:.0f}% of {t3['P']['n_random']:,} placements; circular shifts {100 * t3['P']['p_circular']:.0f}%"},
         {"d": "Regime trends", "r": f"with slope changes at 2000, 2012 and 2020, θ_P = {rt['theta_P']:.2f} (one-sided p = {rt['p_P']:.3f}); residual breaks: UDmax p = {t4[0]['p_UDmax']:.2f}"},
         {"d": "Coding uncertainty", "r": f"over 1,000 codebook draws θ_P > 0 in {100 * t6['combined']['share_theta_P_pos']:.0f}% and meets the one-sided criterion in {100 * t6['combined']['share_P_rule']:.0f}% (combined design)"},
-        {"d": "Codebook v3.0 vs v3.1", "r": f"θ_P {v['v3.0']['theta_P']:.3f} (p = {v['v3.0']['p_P']:.3f}) vs {v['v3.1']['theta_P']:.3f} (p = {v['v3.1']['p_P']:.3f})"},
+        {"d": "Initial vs final coding", "r": f"θ_P {v['v3.0']['theta_P']:.3f} (p = {v['v3.0']['p_P']:.3f}) under the initial coding and {v['v3.1']['theta_P']:.3f} (p = {v['v3.1']['p_P']:.3f}) under the final coding; θ_M {v['v3.0']['theta_M']:.3f} and {v['v3.1']['theta_M']:.3f}"},
         {"d": "Sample from 1995", "r": f"θ_P = {ls['theta_P']:.3f} (p = {ls['p_P']:.3f}), n = {ls['n']}"},
     ]
     t5 = REV["T05"]
     return html.Div([
         callout("caution", "Diagnostic and exploratory",
-                "These analyses were specified in written plans before they were run and are reported whatever they show. They are not confirmatory tests."),
+                "These analyses were added after the main results and are reported in full, whatever they show. They are not confirmatory tests."),
         table([{k: (x[k].replace(" -", " −").replace("(-", "(−").replace("[-", "[−") if isinstance(x[k], str) else x[k]) for k in x} for x in rows], [("d", "Diagnostic"), ("r", "Result")], sort=False),
         section("Component-matched models",
                 table([{"s": x["sub_index"].replace("P_dairy (P02-P05)", "Dairy pressure (P02–P05)"), "o": x["outcome"].replace("CH4", "CH₄"),
@@ -679,13 +744,14 @@ def t_regional():
     lg = t11[("2010-14 exposure (baseline)", "log dairy cows", "two-way FE")]
     return html.Div([
         callout("caution", "Descriptive comparison",
-                "With five constant-boundary regions and failing parallel trends, the regional comparison is descriptive. Randomisation inference over "
+                "This secondary analysis shows where expansion occurred. With five constant-boundary regions and a failed pre-trend check, it does not "
+                "estimate an effect of quota abolition. Randomisation inference over "
                 "all 120 permutations of exposure has a smallest attainable p of 0.008."),
         kpi_row(kpi("16% → 74%", "pre-2015 dairy exposure: West → South-West"),
                 kpi(f"+{main['pct_per_10pp']:.1f}%", "imputed emissions per +10 pp exposure after 2015 (TWFE)",
                     f"p_RI = {main['p_randomisation']:.2f}, p_WCB = {main['p_wild_cluster']:.2f}"),
                 kpi(f"{main['placebo_2010_pct']:+.1f}%", "placebo dated 2010 (pre-2015 data only)", f"p_RI = {main['placebo_2010_p_randomisation']:.3f}: pre-trends", tone="tone-red"),
-                kpi("✕ H4b", "parallel trends fail", tone="tone-red")),
+                kpi("45%", "of the 2014–2024 national increase in dairy cows", "came from the Mid-West and South-East", tone="tone-blue")),
         card(html.Div(className="control-row", children=[html.Span("Outcome", className="ctl-label"),
                                                           dcc.RadioItems(id="rs-ev-out", value="log imputed livestock emissions", inline=True, className="seg",
                                                                          options=[{"label": "Imputed emissions", "value": "log imputed livestock emissions"},
@@ -698,8 +764,7 @@ def t_regional():
               [("o", "Outcome"), ("s", "Specification"), ("b", "% per +10 pp, post-2015", num(2)), ("ri", "p (randomisation)", num(3)),
                ("wcb", "p (wild cluster)", num(3)), ("pl", "placebo 2010, %", num(2)), ("plp", "placebo p (RI)", num(3))], sort=False),
         reading("Whether regions with more dairy before 2015 grew faster after quota abolition than regions with less.",
-                "A flat line at zero before 2015 and a rise afterwards would fit a quota-abolition effect. A line already rising before 2015 "
-                "means the regions were diverging anyway (failed parallel trends).",
+                "A line already rising before 2015 means the regions were diverging before abolition, so later differences cannot be read as its effect.",
                 "The gap opens steadily from 2005, and the placebo dated to 2010 is almost as large as the main estimate. More exposed regions were "
                 f"already diverging before abolition, so H4b is not supported. In logs, the dairy herd grew no faster in more exposed regions "
                 f"({lg['pct_per_10pp']:+.1f}% per 10 pp); in head counts, more exposed regions added about {hc['beta_per_10pp']:.0f} thousand more "
@@ -728,7 +793,19 @@ def t_mech():
                 f"{dP['p_boot_one_sided_positive']:.3f}). Changes in M are not associated with lower intensity ({iM['kt_per_0p1']:+.0f} kt; two-sided "
                 f"p = {iM['p_boot_two_sided']:.2f}); they are positively associated with the dairy-herd activity effect (+{dM['kt_per_0p1']:.0f} kt; "
                 f"two-sided p = {dM['p_boot_two_sided']:.3f}), which fits schemes expanding in the same years as output. The pressure result is "
-                "consistent with the framework's activity pathway but is not evidence of a mechanism.".replace(" -", " −").replace("(-", "(−").replace("[-", "[−")),
+                "consistent with the framework's activity pathway but is not evidence of a mechanism, and the alignment weakens when the "
+                "emissions-based coverage weights are removed.".replace(" -", " −").replace("(-", "(−").replace("[-", "[−")),
+        section("Outcome-based check of the descriptive balance S",
+                table([{"z": a, "l": b, "c": c, "d": d} for a, b, c, d in [
+                    ("Linear: milk price, fertiliser price, GNI*", "0.08 (−0.34 to 0.46)", "0.13 (−0.03 to 0.38)", "12 of 22"),
+                    ("Spline: milk price, fertiliser price, GNI*", "0.15 (−0.25 to 0.57)", "0.26 (0.16 to 0.47)", "12 of 22"),
+                    ("Linear, prices only", "−0.02 (−0.41 to 0.46)", "0.13 (−0.03 to 0.37)", "13 of 22"),
+                    ("Spline, prices only", "−0.02 (−0.37 to 0.50)", "0.24 (0.08 to 0.47)", "13 of 22")]],
+                      [("z", "Emissions adjusted for"), ("l", "Correlation with S, levels"), ("c", "Correlation, yearly changes"), ("d", "Years moving the same way")], sort=False),
+                fig_note("1995–2024, n = 30; 90% moving-block bootstrap intervals (Supplementary Material S2). Adjusted emissions are sign-reversed, so a positive "
+                         "correlation means a higher S goes with lower emissions than prices and income imply. Only the spline versions show a weak positive "
+                         "correlation of yearly changes, and no correlation of levels is distinguishable from zero, so there is no clear evidence that S moves "
+                         "with adjusted emissions. The check has low power and does not validate S.")),
     ])
 
 
@@ -738,9 +815,9 @@ def t_ceiling():
     comp = REV["T14_rows"]
     return html.Div([
         callout("caution", "Arithmetic, not a forecast",
-                "This tab gives illustrative arithmetic for the 2030 ceiling on the narrower sector 3 boundary (manuscript Supplementary S3). It is not "
-                "part of the study's hypotheses."),
-        kpi_row(kpi(f"{c['target_2030'] / 1e3:.1f} Mt", "2030 target (0.75 × 2018)", tone="tone-red"),
+                "The benchmark is 75% of 2018 sector 3 emissions. The official ceiling also covers agricultural fuel combustion (739 kt CO₂e in 2024), so "
+                "this is an illustration on a narrower boundary and not a measure of progress against the ceiling (Supplementary Material S3)."),
+        kpi_row(kpi(f"{c['target_2030'] / 1e3:.1f} Mt", "illustrative 2030 benchmark (75% of 2018)", tone="tone-red"),
                 kpi(f"{c['crf3_2024'] / 1e3:.1f} Mt", "CRF3 in 2024", f"{c['gap_pct_2024']:+.1f}% vs 2018".replace(" -", " −").replace("(-", "(−").replace("[-", "[−")),
                 kpi(f"{c['intensity_trend_pct']:+.2f}%/yr", "trend in emissions per LU, 2012–24")),
         two_col(card(dcc.Graph(id="rs-ce-fig", figure=ceiling_fig(), config=GRAPH_CONFIG, className="graph")),
@@ -755,7 +832,7 @@ def t_ceiling():
                       [("h", "Per-head factors"), ("n", "Mineral N"), ("d", "Dairy cows 2030, thousand", num(0)), ("c", "vs 2023, %", num(1))], sort=False),
                 fig_note("Non-dairy cattle and sheep follow their recent trends and the remaining categories are held at 2023; the table reports the dairy "
                          "herd compatible with 75% of 2018 emissions. It places the whole remaining adjustment on one category.")),
-        reading("How many livestock units, or dairy cows, are arithmetically compatible with the 2030 ceiling under stated assumptions.",
+        reading("How many livestock units, or dairy cows, are arithmetically compatible with the 2030 benchmark under stated assumptions.",
                 "Bars show the required change in livestock units between 2024 and 2030 if emissions per livestock unit follow the stated path; the "
                 "composition table instead lets the categories move separately.",
                 "The aggregate calculation treats all livestock units as interchangeable, so it understates the adjustment needed when one category "
@@ -779,13 +856,13 @@ def t_gwp():
 
 
 
-# ------------------------------------------------------------------ revision R4 sensitivity
+# ------------------------------------------------------------------ sensitivity analyses (data/r4.json)
 def _m(x):
     return x.replace(" -", " −").replace("(-", "(−").replace("[-", "[−")
 
 
 def r4_specs():
-    """Every R4 specification of the policy-mix model, with % per SD of P and whether the H3b rule is met."""
+    """Every sensitivity specification of the policy-mix model, with % per SD of P and whether the H3b rule is met."""
     if not R4:
         return []
     sdP = R4["index_variants"]["sd_P"]
@@ -831,7 +908,7 @@ def r4_fig():
 
 def t_r4():
     if not R4:
-        return callout("caution", "Not available", "Run tools/export_r4.py to add the revision analyses.")
+        return callout("caution", "Not available", "The sensitivity results are not available.")
     rows = r4_specs()
     met = [r for r in rows if r["H3b_rule_met"]]
     vs = R4["vintage"]["summary"]
@@ -845,8 +922,8 @@ def t_r4():
     gap23 = max(abs(x["diff_EPA_minus_CRT2026_pct"]) for x in R4["vintage"]["table"] if x["Year"] <= 2023)
     return html.Div([
         callout("caution", "Sensitivity and diagnostic, not confirmatory",
-                f"These analyses were added in revision R4 (17 November 2026) in response to review. Every bootstrap uses {R4['bootstrap_draws']:,} draws. "
-                "The verdicts in the scorecard are those of the baseline model; these results show how firm they are."),
+                f"These settings were not chosen in advance. Every bootstrap uses {R4['bootstrap_draws']:,} draws. The verdicts on record are those of the "
+                "baseline model; these results show how firm they are."),
         kpi_row(kpi(f"{len(met)} of {len(rows) - 1}", "sensitivity settings in which the H3b rule is met", "baseline: not met (Holm p = 0.130)", tone="tone-orange"),
                 kpi(f"{imp['P']['impact']:.3f}", "impact coefficient of P, 90% interval", _m(f"{imp['P']['impact_lo90']:.3f} to {imp['P']['impact_hi90']:.3f}"), tone="tone-orange"),
                 kpi(f"{vif[('baseline', 'M_L0')]:.1f}", "variance inflation factor of M", f"P {vif[('baseline', 'P_L0')]:.1f}; trend {vif[('baseline', 'trend')]:.1f}", tone="tone-blue"),
@@ -873,63 +950,63 @@ def t_r4():
                 callout("read", "Collinearity",
                         _m(f"Correlation of P and M on 1997–2024: {cor['levels']:.2f} in levels, {cor['first_differences']:.2f} in first differences. "
                            f"M rises almost monotonically after 2005, so its coefficient is poorly separated from the trend (VIF {vif[('baseline', 'M_L0')]:.1f})."))),
-        section("Intervals added to Tables 7, 9 and 10",
+        section("Intervals for regime trends and regional patterns",
                 two_col(table([dict(r=x["regime"].replace("-", "–"), t=x["trend_pct"], i=_m(f"{x['boot_lo90_pct']:+.2f} to {x['boot_hi90_pct']:+.2f}"))
                                for x in R4["regimes"]["table"]],
                               [("r", "Regime"), ("t", "Trend, % per yr", num(2)), ("i", "90% interval (conditional on 3 breaks)")], sort=False),
                         table([dict(o=x["outcome"], s=x["specification"], e=x["pct_per_10pp"], i=_m(f"{x['ri_lo90_pct']:+.2f} to {x['ri_hi90_pct']:+.2f}"))
                                for x in R4["regional"]],
                               [("o", "Regional outcome"), ("s", "Specification"), ("e", "% per +10 pp", num(2)), ("i", "90% interval (randomisation)")], sort=False)),
-                fig_note(_m(f"Impact coefficients (Table 9): P {imp['P']['impact']:.3f} [{imp['P']['impact_lo90']:.3f}, {imp['P']['impact_hi90']:.3f}], "
+                fig_note(_m(f"Impact coefficients: P {imp['P']['impact']:.3f} [{imp['P']['impact_lo90']:.3f}, {imp['P']['impact_hi90']:.3f}], "
                             f"M {imp['M']['impact']:.3f} [{imp['M']['impact_lo90']:.3f}, {imp['M']['impact_hi90']:.3f}]. Break-date draws hold the number of "
                             f"breaks at three; the BIC would select three breaks in {100 * float(share_m.get('3', 0)):.0f}% and four in "
                             f"{100 * float(share_m.get('4', 0)):.0f}% of {R4['regimes']['draws']:,} draws. Regional intervals invert the randomisation test over "
                             "120 permutations and describe descriptive associations, not causal effects."))),
-        section("Codebook version 3.0 → 3.1, change by change",
+        section("Initial and final coding, change by change",
                 table([dict(i=c["policy_id"], c=c["change"], a=c["add_to_v30_dtheta_P"], b=c["add_to_v30_dtheta_M"]) for c in au["changes"]],
-                      [("i", "Instrument"), ("c", "Change"), ("a", "Δθ_P when added to v3.0", num(3)), ("b", "Δθ_M when added to v3.0", num(3))], sort=False),
+                      [("i", "Instrument"), ("c", "Change"), ("a", "Δθ_P when added to the initial coding", num(3)), ("b", "Δθ_M when added to the initial coding", num(3))], sort=False),
                 fig_note(_m(f"Together the changes move θ_P from {au['summary']['theta_P_v30']:.3f} to {au['summary']['theta_P_v31']:.3f} and θ_M from "
-                            f"{au['summary']['theta_M_v30']:.3f} to {au['summary']['theta_M_v31']:.3f}. Version 3.1 was prepared after the version 3.0 results had "
-                            "been seen, and the changes have not been audited by a second coder."))),
+                            f"{au['summary']['theta_M_v30']:.3f} to {au['summary']['theta_M_v31']:.3f}. The final coding was prepared after results under the initial coding "
+                            "had been seen, and the changes have not been audited by an independent coder."))),
     ])
 
 
-TABS = [("indices", "Policy indices", t_indices), ("rq1", "RQ1 · Trends & breaks", t_breaks), ("rq2", "RQ2 · Decomposition", t_lmdi),
-        ("rq3", "RQ3 · Policy-mix model", t_ardl), ("rob", "Robustness, power & timing", t_robust), ("diag", "Diagnostics", t_diag), ("r4", "Sensitivity (R4)", t_r4),
-        ("rq4", "RQ4 · Regional comparison", t_regional), ("mech", "Decomposition link", t_mech), ("cf", "Model-implied paths", t_cf),
+TABS = [("indices", "RQ1 · Policy exposure", t_indices), ("trend", "RQ2 · Emissions trend", t_breaks), ("scale", "RQ3 · Scale and intensity", t_lmdi),
+        ("assoc", "RQ4 · Association model", t_ardl), ("rob", "Robustness, power & timing", t_robust), ("diag", "Diagnostics", t_diag), ("sens", "Sensitivity", t_r4),
+        ("regional", "Regional patterns", t_regional), ("mech", "Decomposition link & outcome check", t_mech), ("cf", "Model-implied paths", t_cf),
         ("ceiling", "2030 arithmetic", t_ceiling), ("gwp", "GWP* supplement", t_gwp)]
 
 
 # ------------------------------------------------------------------ guided walkthrough
-# The twelve result tabs, in their original order, grouped into four stages (see ..walkthrough).
+# The twelve results, grouped into four stages (see ..walkthrough).
 STAGES = [
-    ("A", "How policy evolved", "Coded policy indices", ["indices"]),
-    ("B", "Answer the national questions", "RQ1–RQ3 · Designs A and B", ["rq1", "rq2", "rq3"]),
-    ("C", "How firm is the RQ3 result?", "Robustness, diagnostics, sensitivity", ["rob", "diag", "r4"]),
-    ("D", "Regional evidence and implications", "RQ4 · links, paths, 2030, GWP*", ["rq4", "mech", "cf", "ceiling", "gwp"]),
+    ("A", "How policy exposure changed", "RQ1 · descriptive", ["indices"]),
+    ("B", "How emissions changed", "RQ2 and RQ3 · descriptive", ["trend", "scale"]),
+    ("C", "Are the two associated?", "RQ4 · association and how firm it is", ["assoc", "rob", "diag", "sens"]),
+    ("D", "Secondary analyses", "Exploratory, diagnostic, illustrative", ["regional", "mech", "cf", "ceiling", "gwp"]),
 ]
 HINTS = {
-    "indices": "How M, P and S moved, 1990–2024",
-    "rq1": "Regimes and break years in the emission path",
-    "rq2": "Activity, productivity and intensity effects",
-    "rq3": "How emissions relate to P and M",
+    "indices": "How P and M moved, and what M is made of",
+    "trend": "Regimes and break years in the emissions path",
+    "scale": "Activity, productivity and intensity effects",
+    "assoc": "How emissions relate to P and M",
     "rob": "Variants, detectable effects and timing",
-    "diag": "Model checks and component-matched models",
-    "r4": "Revision R4: lag structures, vintages, checks",
-    "rq4": "Dairy-exposed regions against the rest",
-    "mech": "Do P and M move activity and intensity?",
+    "diag": "Influence, placebo and component-matched models",
+    "sens": "Lag structures, coding and inventory checks",
+    "regional": "Dairy-exposed regions against the rest",
+    "mech": "Do P and M move with activity and intensity?",
     "cf": "Emissions had P or M stayed at 2000",
-    "ceiling": "What the 2030 ceiling would require",
-    "gwp": "The results under the GWP* metric",
+    "ceiling": "Herd size and an illustrative 2030 benchmark",
+    "gwp": "Methane under the GWP* metric",
 }
-INTERACTIVE = {"indices", "rq1", "rq2", "rob", "rq4", "cf", "ceiling"}   # tabs with controls (checklists, sliders, menus)
+INTERACTIVE = {"indices", "trend", "scale", "rob", "regional", "cf", "ceiling"}   # tabs with controls (checklists, sliders, menus)
 
 WALK = Walkthrough(
     "rw", "rs-tabs", TABS, STAGES, HINTS, INTERACTIVE,
     noun="Result", anchor="result", live_label="Interactive", live_title="Has interactive controls", live_desc="have interactive controls",
     howto=[
-        html.Li([html.B("Pick a result"), " on the map below. The results run in four stages (A → D), from the policy indices to the research "
-                 "questions, the checks on them and what they imply."]),
+        html.Li([html.B("Pick a result"), " on the map below. The results run in four stages (A → D), from policy exposure to emissions, "
+                 "the association between them, and the secondary analyses."]),
         html.Li([html.B("Read it"), " in the panel underneath: what the result shows, how to read it, and the finding in plain language."]),
         html.Li([html.B("Continue"), " with ", html.Span("Next result →", className="wk-kbd"), " or jump to any result at any time."]),
     ])
@@ -941,32 +1018,35 @@ def sidebar_steps():
 
 
 def layout():
+    rt = REV["T04"][1]
     return html.Div([
-        page_header("Step 5 · Results", "What the analysis found",
-                    "Each result comes with what it shows, how to read it, and the finding in plain language. Start with the hypothesis scorecard, "
-                    "then follow the twelve results in order."),
+        page_header("Step 5 · Results", "What the analysis found, and how firm each finding is",
+                    "Start with the summary table, which gives each principal result next to its evidential status. Then follow the twelve results in "
+                    "order; each comes with what it shows, how to read it, and the finding in plain language."),
         html.Nav(className="wk-onpage", children=[
             html.Span("On this page", className="wk-onpage-label"),
-            html.A([html.Span("1", className="wk-onpage-num"), "Hypothesis scorecard"], href="#scorecard", className="wk-onpage-link"),
+            html.A([html.Span("1", className="wk-onpage-num"), "Principal results"], href="#summary", className="wk-onpage-link"),
             html.A([html.Span("2", className="wk-onpage-num"), "Twelve results, step by step", html.Span("Start here →", className="wk-onpage-cta")],
                    href="#results", className="wk-onpage-link wk-onpage-main"),
         ]),
-        html.Div(id="scorecard", className="wk-anchor"),
-        section("Hypothesis scorecard", scorecard(),
+        html.Div(id="summary", className="wk-anchor"),
+        section("Principal results and their evidential status", evidence_table(),
                 callout("finding", "The headline",
-                        f"Both portfolios accumulated after 2005: coded production pressure and coded mitigation exposure were both higher in "
-                        f"2016–2022 than in 2005, and about half of the mitigation index in 2024 is a water-quality regulation. The emissions trend "
-                        f"changed in {', '.join(map(str, K['breaks']['break_years']))}, with no break within a year of the 2010 growth strategy or the 2015 "
-                        f"quota abolition. After abolition, lower emissions per unit offset between one fifth and one third of the growth associated with "
-                        f"herd size and yield. Production pressure is positively associated with emissions (impact coefficient "
-                        f"{T01['P']['coef_L0']:.3f}; θ_P = {T01['P']['theta']:.2f}, one-sided p = {T01['P']['p_one_sided']:.3f}, "
-                        f"{T01['P']['p_holm']:.3f} after Holm adjustment), but the size of the association varies widely across specifications and "
-                        f"diagnostics, and a bounds test finds no stable level relationship. "
-                        + (f"The decision rule for H3b is not met in the baseline but is met in {R4_N_MET} of {R4_N_SPECS} sensitivity settings added in "
-                           "revision R4, so that verdict is fragile. " if R4 else "") +
-                        f"Mitigation exposure shows no detectable association with total "
-                        f"emissions; the design could detect only effects of about {-REV['T08']['MDE_M_pct_over_observed_change']:.0f}% of emissions over "
-                        "the observed rise in the index. The evidence cannot distinguish ineffective mitigation from mitigation offset by expansion.")),
+                        f"Growth incentives and mitigation-related instruments were built up over the same period: both indices were higher in 2016–2022 "
+                        f"than in 2005. About half of the mitigation index in 2024 is a water-quality regulation, and climate-primary instruments supply about "
+                        f"one tenth. Emissions fell by {-K['breaks']['segment_slopes_pct'][1]:.2f}% a year in 2000–2011 and rose by "
+                        f"{K['breaks']['segment_slopes_pct'][2]:.1f}% a year in 2012–2019, with the upturn dated between 2010 and 2015. In 2014–2021, lower "
+                        "emissions per unit cancelled only one fifth to one third of the increase from larger herds, more nitrogen and higher yields."),
+                callout("caution", "What the association model can and cannot say",
+                        f"Production pressure is positively but inconclusively associated with emissions: the decision rule is not met in the baseline, the "
+                        f"estimate falls to {rt['theta_P']:.2f} with regime trends, "
+                        + (f"and the rule is met in {R4_N_MET} of {R4_N_SPECS} sensitivity settings not chosen in advance. " if R4 else "and the verdict is fragile. ") +
+                        f"For mitigation, the design could detect only an association of about {-REV['T08']['MDE_M_pct_over_observed_change']:.0f}% of emissions, "
+                        "far larger than plausible portfolio effects. The national series cannot say whether mitigation-related instruments were ineffective, "
+                        "or worked and were offset by expansion."),
+                details("Hypothesis record: the verdict on each hypothesis under its decision rule",
+                        html.P("The verdicts apply the rules mechanically. They are a record of those rules and not a summary of the evidence.", className="section-sub"),
+                        scorecard())),
         section("Results in detail: a guided walkthrough",
                 html.P("Twelve results, each with what it shows, how to read it and the finding in plain language. Seven have interactive "
                        "controls.", className="section-sub"),

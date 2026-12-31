@@ -20,7 +20,7 @@ GROUPS = list(dict.fromkeys(d["group"] for d in ITEMS))
 GROUP_COL = dict(zip(GROUPS, [BLUE, VIOLET, YELLOW, AQUA, ORANGE, MAGENTA, GREEN]))
 GROUP_SHORT = {"EPA GHG inventory": "EPA", "Ireland CRT 2025 (UNFCCC)": "UNFCCC CRT", "Eurostat": "Eurostat", "CSO": "CSO",
                "Policy codebooks": "Codebooks", "Reference parameters": "Reference", "Derived in notebook": "Derived"}
-TAGS = ["Outcome", "Decomposition (LMDI)", "ARDL controls & prices", "Regional DiD", "Policy indices",
+TAGS = ["Outcome", "Decomposition (LMDI)", "ARDL controls & prices", "Regional patterns", "Policy indices",
         "Checks & harmonisation", "Robustness & supplements"]
 KINDS = ["Raw dataset", "Codebook", "Reference parameter", "Derived variable"]
 VIEWS = [("cards", "Resource cards"), ("timeline", "Coverage timeline"), ("lineage", "Source → analysis"), ("table", "Full table")]

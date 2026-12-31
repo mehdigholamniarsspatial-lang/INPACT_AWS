@@ -29,8 +29,8 @@ WORKFLOW = [
     ("1", "Load & hash", "Files located by name; SHA-256 recorded; duplicates detected"),
     ("2", "Harmonise", "CRF3 boundary · livestock stacking · regions · price chain-link"),
     ("3", "Panels", "Annual panel 1990–2024 · regional panel 5 × 1991–2024"),
-    ("4", "Policy indices", "M, P, G, T and S = M − P from the I × s × e × B × w codebooks (v3.0)"),
-    ("5", "Models", "Breaks · LMDI · ARDL + bootstrap · counterfactuals · power · DiD · 2030"),
+    ("4", "Policy indices", "M, P, G, T and S = M − P from the I × s × e × B × w codebook"),
+    ("5", "Models", "Breaks · LMDI · ARDL + bootstrap · counterfactuals · power · regions · 2030"),
     ("6", "Export & verify", "35 result sheets · 7 figures · 30 independent checks"),
 ]
 
@@ -45,12 +45,15 @@ def workflow():
 
 
 DESIGNS = html.Div(className="grid-3", children=[
-    html.Div(className="card card-accent-blue", children=[html.Div("Design A · descriptive", className="eyebrow"), html.H3("Trends, breaks & decomposition"),
-                                                         html.P("Mann–Kendall, Theil–Sen, Bai–Perron with bootstrap UDmax, exact LMDI-I. Answers RQ1, RQ2.")]),
-    html.Div(className="card card-accent-orange", children=[html.Div("Design B · policy-mix time series", className="eyebrow"), html.H3("ARDL with block bootstrap"),
-                                                           html.P(f"ARDL({KEY['ardl']['model']['p']},{KEY['ardl']['model']['qM']},{KEY['ardl']['model']['qP']}), 1997–2024, n = 28; restricted bootstrap p-values; counterfactuals; power/MDE. Answers RQ3.")]),
-    html.Div(className="card card-accent-aqua", children=[html.Div("Design C · within-Ireland comparison", className="eyebrow"), html.H3("Regional DiD"),
-                                                         html.P("Five constant-boundary regions; exposure = pre-2015 dairy share; randomisation inference. Answers RQ4.")]),
+    html.Div(className="card card-accent-blue", children=[html.Div("Primary · descriptive", className="eyebrow"), html.H3("Exposure, trend and decomposition"),
+                                                         html.P("Policy indices from instrument scores (RQ1); Mann–Kendall, Theil–Sen and Bai–Perron breaks with a bootstrap test (RQ2); "
+                                                                "exact scale–intensity decomposition (RQ3).")]),
+    html.Div(className="card card-accent-orange", children=[html.Div("Primary · association", className="eyebrow"), html.H3("Time-series model with block bootstrap"),
+                                                           html.P(f"ARDL({KEY['ardl']['model']['p']},{KEY['ardl']['model']['qM']},{KEY['ardl']['model']['qP']}), 1997–2024, n = 28; restricted bootstrap p-values; "
+                                                                  "minimum detectable effect. Conditional associations only (RQ4).")]),
+    html.Div(className="card card-accent-aqua", children=[html.Div("Secondary · exploratory or diagnostic", className="eyebrow"), html.H3("Supporting analyses"),
+                                                         html.P("Sub-indices by instrument type, regional exposure patterns, the decomposition link, an outcome-based check and "
+                                                                "identification diagnostics.")]),
 ])
 
 
@@ -113,20 +116,31 @@ def contrib_fig(which):
 def step_indices():
     return html.Div([
         callout("plain", "Purpose", "Score expansion and mitigation policy on one ordinal scale applied to both directions, year by year."),
+        block("2.0 Which instruments are scored",
+              md("An instrument is scored only if it meets four criteria, applied identically to both policy directions:"),
+              steps_list([
+                  "It is a public instrument in force in Ireland during 1990–2024.",
+                  "It has a documented mechanism linking it to a driver of CRF3 emissions: animal numbers, nitrogen inputs, manure management or emissions per unit.",
+                  "Its reach can be expressed against an inventory-based coverage key.",
+                  "It has a dated legal or administrative record of implementation.",
+              ]),
+              md("Nineteen instruments qualify: five in P, eleven in M and three growth strategies, with the emissions-target framework as a further lineage. "
+                 "The most consequential candidates left out failed the third criterion: the low-emission slurry spreading grant and obligation (M may be "
+                 "understated after 2015 and from 2023), and taxation reliefs and public co-funding of processing capacity (P may be understated after 2010).")),
         block("2.1 Policy score",
               maths(r"x_{pt}=I_{pt}\;s_p\;e_{pt}\;B_p\;w_p", "Equation (1)"),
-              md("**I** implementation (0–1) · **s** coverage (share of CRF3 in the targeted activity *a(p)*, fixed before the policy starts) "
+              md("**I** implementation (0–1) · **s** coverage (share of CRF3 from the targeted activity in the year before the instrument starts) "
                  "· **e** eligibility (legal scope for rules that apply to every holding; measured enrolment for schemes that require application; never "
                  "inferred from herd, output or emissions series) · **B** instrument force · **w** content weight (1 except "
                  "Food Vision 2030, w = 0.5). The product is non-compensatory: a "
                  "policy only counts if it is in force, covers emissions and carries a signal (OECD et al., 2008).", math=True)),
         block("2.2 Indices",
-              maths(r"M_t=\sum_{p\in\mathcal M}x_{pt},\qquad P_t=\sum_{q\in\mathcal P}x_{qt},\qquad S_t=M_t-P_t,\qquad G_t=\sum_{g\in\mathcal G}x_{gt}", "Equation (2)"),
+              maths(r"M_t=\sum_{p\in\mathcal M}x_{pt},\qquad P_t=\sum_{q\in\mathcal P}x_{qt},\qquad S_t=M_t-P_t,\qquad G_t=\sum_{g\in\mathcal G}x_{gt}", "Equation (S4.2)"),
               md("Non-binding national growth strategies (Food Harvest 2020, Food Wise 2025, Food Vision 2030) form a separate strategy "
                  "signal **G**, not part of P. The national emissions-target framework (Climate Action Plan 2019, Climate Act 2021, sectoral ceiling "
                  "2022, coded as one lineage) forms a separate target signal **T**, not part of M. Robustness variants assign G to P, T to M, and "
                  "both together. Because the Nitrates Action Programme is water-oriented and supplies half of M in 2024, M and S are also "
-                 "reported without it. S is a descriptive balance of the two indices with no substantive zero point. Scores follow the Irish Agricultural Policy Instrument Codebook (IAPIC), version 3.1 (Supplementary Material S1); version 3.0 results are reported alongside.")),
+                 "reported without it. S is a descriptive balance of the two indices with no substantive zero point. Scores follow the Irish Agricultural Policy Instrument Codebook (IAPIC, Supplementary Material S1); results under the initial coding are reported alongside. The force scale and the content weight are coding conventions, so results are also reported with every force value set to 1 (M 1.31 and P 0.37 in 2024) and with overlapping instruments counted once (0.60 and 0.22).")),
         two_col(block("Instrument force: one ordinal scale for both directions", table([
             {"b": "0.25", "m": "Signal without legal or financial consequence for the holding: information, advice, private certification, non-binding strategy or target"},
             {"b": "0.5", "m": "Financial incentive with voluntary uptake: payment or grant"},
@@ -145,14 +159,14 @@ def step_indices():
                 "weights before treatment is standard in shift-share designs (Goldsmith-Pinkham, Sorkin & Swift, 2020)."),
         block("Inter-coder reliability",
               maths(r"\kappa_w=1-\frac{\sum_{ij}w_{ij}O_{ij}}{\sum_{ij}w_{ij}E_{ij}},\qquad w_{ij}=\frac{|i-j|}{k-1}"),
-              md("Linearly weighted Cohen's kappa on the 5-point grid (Cohen, 1968). Two coders score every policy-year independently, and "
+              md("Linearly weighted Cohen's kappa on the 5-point grid (Cohen, 1968). Under the replication protocol, an independent coder who has not seen the emissions data scores every policy-year, and "
                  "$\\kappa_w$ measures how far their agreement exceeds what chance alone would produce. $O_{ij}$ is the observed share of "
                  "policy-years that coder 1 placed in category $i$ and coder 2 in category $j$, and $E_{ij}$ is the share expected if the two "
                  "coders scored independently. The weights $w_{ij}$ grow with the distance between categories, so a one-step disagreement "
                  "(0.5 vs 0.75) counts less than a large one (0 vs 1). $\\kappa_w = 1$ is perfect agreement and $0$ is chance level. It is "
-                 "computed separately for implementation and instrument force. **No agreement statistic is reported**: an independent second "
-                 "coding under the codebook's protocol (Supplementary Material S1) has not been done, and the coder-2 file in the project is a "
-                 "simulated placeholder used only to exercise the procedure.", math=True)),
+                 "computed separately for implementation and instrument force. For eligibility and coverage the protocol uses the mean absolute difference and the intraclass correlation. "
+                 "**No agreement statistic is reported**, because no independent recoding has been carried out yet. The protocol is published so that "
+                 "the coding can be replicated (Supplementary Material S1).", math=True)),
     ])
 
 
@@ -180,7 +194,7 @@ def udmax_fig():
 
 def step_breaks():
     return html.Div([
-        callout("plain", "Purpose", "Ask whether emissions follow one trend or several regimes, and whether regime changes line up with 2010 or 2015 (RQ1)."),
+        callout("plain", "Purpose", "Ask whether emissions follow one trend or several regimes, and whether regime changes line up with 2010 or 2015 (RQ2)."),
         block("3.1 Monotonic trend: Mann–Kendall with Hamed–Rao correction",
               maths(r"S=\sum_{i<j}\operatorname{sgn}(y_j-y_i),\qquad Z=\frac{S-\operatorname{sgn}(S)}{\sqrt{\operatorname{Var}^*(S)}},\qquad "
                     r"\operatorname{Var}^*(S)=\operatorname{Var}(S)\cdot\frac{n}{n^*_s}"),
@@ -188,16 +202,16 @@ def step_breaks():
               md("$y_t=\\ln E_t$. The Hamed–Rao factor $n/n^*_s$ inflates the variance for positive autocorrelation, which otherwise "
                  "overstates significance (Hamed & Rao, 1998; Yue et al., 2002).", math=True)),
         block("3.2 Structural breaks: Bai–Perron segmented trend",
-              maths(r"\ln E_t=\alpha_j+\delta_j t+u_t,\qquad T_{j-1}<t\le T_j,\; j=1,\dots,m+1", "Equation (3)"),
+              maths(r"\ln E_t=\alpha_j+\delta_j t+u_t,\qquad T_{j-1}<t\le T_j,\; j=1,\dots,m+1", "Equation (S4.3)"),
               maths(r"(\hat T_1,\dots,\hat T_m)=\arg\min_{T_1,\dots,T_m}\sum_{j=1}^{m+1}\;\sum_{t=T_{j-1}+1}^{T_j}\big(y_t-\hat\alpha_j-\hat\delta_j t\big)^2"),
               maths(r"\text{BIC}(m)=n\ln\frac{SSR_m}{n}+\big[2(m+1)+m\big]\ln n"),
-              maths(r"\text{UDmax}=\max_{1\le m\le 4}F(m),\qquad F(m)=\frac{(SSR_0-SSR_m)/2m}{SSR_m/\big(n-2(m+1)\big)}", "Equation (4)")),
+              maths(r"\text{UDmax}=\max_{1\le m\le 4}F(m),\qquad F(m)=\frac{(SSR_0-SSR_m)/2m}{SSR_m/\big(n-2(m+1)\big)}")),
         block("Step by step", steps_list([
             "Compute the SSR of a linear trend for every possible segment [i, j] (closed form).",
             "Dynamic programming finds the global minimum SSR for m = 1…4 breaks with a minimum segment of h = 5 years.",
             "BIC selects the number of breaks m; segment slopes are converted to % per year.",
             "Fit H0 (one trend + AR(1) errors); simulate 999 series under H0, recompute UDmax each time; p = (1 + #{UDmax* ≥ UDmax}) / (B + 1).",
-            "Break-date 90% intervals: residual bootstrap of the selected model (499 draws).",
+            "90% intervals for break dates and regime trends: residual bootstrap (1,999 draws), conditional on the selected number of breaks.",
             "Known-date Chow tests at 2010 and 2015 complement the search.",
         ])),
         two_col(card(dcc.Graph(figure=bic_fig(), config=GRAPH_CONFIG, className="graph")),
@@ -206,7 +220,7 @@ def step_breaks():
             ("Minimum segment h", "5 years", "Trimming ε ≈ 0.15 of n = 35 (Bai & Perron, 2003)"),
             ("Maximum breaks", "4", "Feasible with h = 5; BIC selects m"),
             ("UDmax p-value", "AR(1) parametric bootstrap, B = 999", "Asymptotic critical values unreliable at n = 35 (Diebold & Chen, 1996)"),
-            ("Decision rule H1", "p < 0.10 and a break within ±1 year of 2010 or 2015", "Pre-specified"),
+            ("Decision rule H1", "p < 0.10 and a break within ±1 year of 2010 or 2015", "Set in the draft written before any results; dates are descriptive"),
         ])),
     ])
 
@@ -244,18 +258,19 @@ def step_lmdi():
     fig, rows, io, d, s = waterfall(2014, 2021)
     return html.Div([
         callout("plain", "Purpose", "Split each year's change in emissions exactly into: more animals / more N (activity), more milk per cow "
-                "(productivity), and emissions per unit (intensity) — RQ2."),
+                "(productivity), and emissions per unit (intensity). This answers RQ3."),
         block("4.1 Components as exact products of factors",
               maths(r"\begin{aligned}E^{dairy}&=\underbrace{D}_{\text{herd}}\times\underbrace{\tfrac{\text{milk}}{D}}_{\text{yield}}\times\underbrace{\tfrac{E^{dairy}}{\text{milk}}}_{\text{per litre}}"
                     r"\qquad E^{other}=O\times\tfrac{E^{other}}{O}\qquad E^{sheep}=Sh\times\tfrac{E^{sheep}}{Sh}\\"
                     r"E^{soils}&=N^{fert}\cdot\tfrac{E^{soils}}{N^{fert}+N^{man}}+N^{man}\cdot\tfrac{E^{soils}}{N^{fert}+N^{man}},\qquad E^{other\ cat.}=E^{CRF3}-\textstyle\sum_i E_i\end{aligned}")),
         block("4.2 Additive LMDI-I",
-              maths(r"\Delta E^{k}=\sum_i L\big(E_i^T,E_i^0\big)\,\ln\frac{x_{ik}^T}{x_{ik}^0},\qquad L(a,b)=\frac{a-b}{\ln a-\ln b},\;L(a,a)=a", "Equation (5)"),
+              maths(r"\Delta E^{k}=\sum_i L\big(E_i^T,E_i^0\big)\,\ln\frac{x_{ik}^T}{x_{ik}^0},\qquad L(a,b)=\frac{a-b}{\ln a-\ln b},\;L(a,a)=a", "Equation (S4.5)"),
               maths(r"\sum_k\Delta E^k=\sum_i L(E_i^T,E_i^0)\ln\frac{E_i^T}{E_i^0}=\sum_i\big(E_i^T-E_i^0\big)=E^T-E^0\quad\text{(no residual)}"),
-              maths(r"IO=\frac{-\Delta E^{\text{intensity}}}{\Delta E^{\text{activity}}+\Delta E^{\text{productivity}}}\quad(\text{only when scale grew})"),
+              maths(r"IO=\frac{-\Delta E^{\text{intensity}}}{\Delta E^{\text{activity}}+\Delta E^{\text{productivity}}}\quad(\text{only when scale grew})", "Equation (2)"),
               md("Because $\\ln\\prod_k x_k=\\sum_k\\ln x_k$, the factor effects add up exactly to the change. Effects are **chained year by year** "
                  "from 1992 (first year with milk data) to 2023 (last year of the CRT dairy split) and summed within each policy phase. "
-                 "Verified residual: 1.9 × 10⁻¹¹ kt.", math=True)),
+                 "Verified residual: 1.9 × 10⁻¹¹ kt. For dairy, a **two-factor split** (herd × emissions per cow) is the reference, because a rise in yield "
+                 "otherwise appears as a productivity increase and an equal intensity decrease.", math=True)),
         block("Interactive: decompose any period",
               card(html.Div(className="control-row", children=[
                   html.Span("Period", className="ctl-label"),
@@ -276,7 +291,7 @@ def step_lmdi():
             ("Form", "additive LMDI-I, chained yearly", "Exact and consistent in aggregation (Ang & Liu, 2001; Ang, 2015)"),
             ("Phases", "A 1992–04 · B 04–09 · C 09–14 · D 14–21 · E 21–23", "Decoupling, Food Harvest 2020, quota abolition, sectoral ceiling"),
             ("Soils split", "one implied N₂O intensity per kt N", "Allocates soils N₂O to mineral vs manure N in proportion to inputs"),
-            ("EF-ratio sensitivity", "dairy/non-dairy ratio 1.8, 2.2, 2.6", "Brackets the real CRT ratio 2.2–2.85"),
+            ("EF-ratio sensitivity", "dairy-to-non-dairy methane per head: 1.8, 2.2, 2.6", "The CRT 2025 submission implies a mean ratio of 2.40"),
         ])),
     ])
 
@@ -313,10 +328,10 @@ def step_ardl():
     gam = "+".join(rf"\gamma_{j}P_{{t{'-' + str(j) if j else ''}}}" for j in range(mod["qP"] + 1))
     return html.Div([
         callout("plain", "Purpose", "Estimate how emissions co-move with the mitigation exposure index M and the pressure index P, holding "
-                "prices and a trend constant (RQ3). The same-year impact coefficient is reported first; the long-run multipliers are "
-                "model-implied quantities, not equilibrium or causal effects."),
+                "prices and a trend constant (RQ4). The same-year impact coefficients are the primary estimates. The steady-state multipliers θ are "
+                "properties of the fitted model, not long-run or causal effects."),
         block("5.1 The autoregressive distributed-lag model",
-              maths(r"\ln E_t=\alpha+\tau t+\sum_{i=1}^{p}\phi_i\ln E_{t-i}+\sum_{j=0}^{q_M}\beta_jM_{t-j}+\sum_{j=0}^{q_P}\gamma_jP_{t-j}+\lambda'X_t+\varepsilon_t", "Equation (6)"),
+              maths(r"\ln E_t=\alpha+\tau t+\sum_{i=1}^{p}\phi_i\ln E_{t-i}+\sum_{j=0}^{q_M}\beta_jM_{t-j}+\sum_{j=0}^{q_P}\gamma_jP_{t-j}+\lambda'X_t+\varepsilon_t", "Equation (S4.7)"),
               md("$X_t$ = log real milk price and log real fertiliser price. The trend stops the two rising indices from absorbing smooth drift; "
                  "the lagged dependent variable captures slow adjustment of herds and soil-N pools. The ARDL is valid whether regressors are "
                  "I(0), I(1) or cointegrated (Pesaran et al., 2001).", math=True)),
@@ -327,23 +342,24 @@ def step_ardl():
                      f"AICc selects **ARDL({mod['p']}, {mod['qM']}, {mod['qP']})**: one lag of emissions, M enters {lag_txt(mod['qM'])}, "
                      f"P {lag_txt(mod['qP'])}."),
                   maths(r"\ln E_t=\alpha+\tau t+\phi\ln E_{t-1}+\beta_0M_t+" + gam + r"+\lambda'X_t+\varepsilon_t")]))),
-        block("5.3 Model-implied long-run multipliers and the delta method",
-              maths(r"\theta_M=\frac{\sum_j\beta_j}{1-\sum_i\phi_i},\qquad \theta_P=\frac{\sum_j\gamma_j}{1-\sum_i\phi_i}", "Equation (7)"),
+        block("5.3 Steady-state multipliers implied by the model, and the delta method",
+              maths(r"\theta_M=\frac{\sum_j\beta_j}{1-\sum_i\phi_i},\qquad \theta_P=\frac{\sum_j\gamma_j}{1-\sum_i\phi_i}", "Equation (S4.8)"),
               maths(r"\operatorname{Var}(\hat\theta)\approx\nabla\theta'\,\hat V_{HAC}\,\nabla\theta,\qquad \frac{\partial\theta_P}{\partial\gamma_j}=\frac{1}{1-\phi},\;\;"
                     r"\frac{\partial\theta_P}{\partial\phi}=\frac{\sum_j\gamma_j}{(1-\phi)^2}"),
               md(f"With the estimates: $\\hat\\phi$ = {phi:.3f}, $\\sum\\hat\\gamma_j$ = {sg:.3f}, so "
                  f"$\\hat\\theta_P$ = {sg:.3f} / (1 − {phi:.3f}) = **{KEY['ardl']['theta_P']:.3f}**; "
                  f"$\\hat\\theta_M$ = {c['M_L0']:.3f} / (1 − {phi:.3f}) = **{KEY['ardl']['theta_M']:.3f}**. "
-                 f"In the model, a sustained +0.1 in P corresponds to long-run emissions higher by $100(e^{{0.1\\theta_P}}-1)$ = **{KEY['ardl']['pct_per_0p1_P']:.1f}%**.", math=True),
+                 f"In the model, a sustained +0.1 in P corresponds to steady-state fitted emissions higher by $100(e^{{0.1\\theta_P}}-1)$ = **{KEY['ardl']['pct_per_0p1_P']:.1f}%**.", math=True),
               md("$\\hat V_{HAC}$: Newey–West covariance with 2 lags and small-sample correction (rule of thumb $0.75\\,T^{1/3}\\approx2.3$).", math=True)),
-        block("5.4 Estimated short-run coefficients",
+        block("5.4 Estimated coefficients",
               two_col(table(coef_rows, [("term", "Term"), ("coef", "Coefficient", num(4)), ("se", "HAC s.e.", num(4)), ("p", "HAC p", num(3))], sort=False),
                       card(dcc.Graph(figure=ardl_fit_fig(), config=GRAPH_CONFIG, className="graph")))),
         block("5.5 Diagnostics and the bounds test",
               maths(r"\Delta y_t=c+\tau t+\pi_y y_{t-1}+\pi_M M_{t-1}+\pi_P P_{t-1}+\pi_X'X_{t-1}+\textstyle\sum\psi\,\Delta(\cdot)+u_t,\qquad "
                     r"H_0:\pi_y=\pi_M=\pi_P=\pi_X=0"),
               md("Bounds test, Pesaran–Shin–Smith case V (unrestricted intercept and trend), k = 4. F above the I(1) bound ⇒ a level relationship. "
-                 "Critical values are simulated for this sample size rather than taken from asymptotic tables (Narayan, 2005)."),
+                 "Critical values are simulated for this sample size rather than taken from asymptotic tables (Narayan, 2005). θ would describe an equilibrium "
+                 "relationship only if the test found one; it does not."),
               two_col(table([{"test": r["test"], "p": r["p"], "ok": "pass" if r["pass_10pct"] else "fail"} for r in DATA["diag"]],
                             [("test", "Diagnostic"), ("p", "p-value", num(3)), ("ok", "at 10%")], sort=False),
                       table([{"level": r["level"], "F": r["F"], "I0": r["I0"], "I1": r["I1"], "verdict": r["verdict"]} for r in DATA["bounds"]],
@@ -403,7 +419,7 @@ def step_boot():
         block("Settings", settings([
             ("Block length", "3", "≈ T^(1/3) (Hall, Horowitz & Jing, 1995)"),
             ("Replications", f"R = {KEY['revision']['T01']['P']['B']:,} for every ARDL test (robustness grid, leave-out runs and sub-indices included)", "α(R + 1) is an integer; Monte Carlo SE of each p reported"),
-            ("Multiple testing", "Holm adjustment over H3a and H3b", "A hypothesis is supported only if the one-sided and the Holm-adjusted p are both below 0.10"),
+            ("Multiple testing", "Holm adjustment over H3a and H3b", "A hypothesis is supported only if the one-sided and the Holm-adjusted p are both below 0.10; added after the draft, it can only make support harder"),
             ("Direction", "one-sided", "θ_M < 0 for H3a; θ_P > 0 for H3b"),
             ("Seed", "20261019", "One generator; every draw is reproducible"),
         ])),
@@ -445,7 +461,7 @@ def step_cf():
         callout("plain", "Purpose", "Translate the coefficients into tonnes: how different would emissions have been if an index had stayed at its 2000 level?"),
         block("7.1 Dynamic counterfactual recursion",
               maths(r"\Delta_{v,t}=\sum_i\phi_i\Delta_{v,t-i}+\sum_j b_{v,j}\,\big(v_{t-j}-v_{t_0}\big),\qquad "
-                    r"E^{cf}_t=E_t\,e^{-\Delta_{v,t}},\qquad OR_T=\frac{\Delta_{P,T}}{-\Delta_{M,T}}", "Equation (8)"),
+                    r"E^{cf}_t=E_t\,e^{-\Delta_{v,t}},\qquad OR_T=\frac{\Delta_{P,T}}{-\Delta_{M,T}}", "Offset ratio of H3c"),
               md("$\\Delta_{v,t}$ is the log-point effect of index $v$ in year $t$; $b_{v,j}$ are its lag coefficients; $t_0$ = freeze year. "
                  "The **offset ratio** OR is defined only when the mitigation effect is negative, and H3c is descriptive: the national series cannot "
                  f"identify an offset. 90% intervals come from an *unrestricted* block bootstrap ({len(DATA['boot_draws']):,} draws). The paths are "
@@ -466,7 +482,7 @@ def step_cf():
                           className="fig-note"))),
         block("7.2 Power and minimum detectable effect",
               steps_list([
-                  "Set a known long-run effect |θ| on a grid {0, 0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5}.",
+                  "Set a known multiplier |θ| on a grid {0, 0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5}.",
                   "Simulate 500 emission series from the fitted model with that θ, using the observed paths of M, P and X and block-resampled residuals.",
                   "Re-estimate the full model on each; record the t-statistic.",
                   "θ = 0 gives the empirical size; its 90th percentile is the size-adjusted critical value.",
@@ -480,15 +496,15 @@ def step_cf():
 
 def step_other():
     return html.Div([
-        callout("plain", "Purpose", "Check that the headline result is not an artefact of one modelling choice, and test timing and instrument type (RQ4a)."),
-        block(f"8.1 Robustness grid ({KEY['robustness']['m_estimable']} pre-specified variants + leave-one-policy-out)",
+        callout("plain", "Purpose", "Check that the headline result is not an artefact of one modelling choice, and look at timing and instrument type (secondary analyses)."),
+        block(f"8.1 Robustness grid ({KEY['robustness']['m_estimable']} specifications + leave-one-instrument-out)",
               table([{"v": v} for v in [r["variant"] for r in DATA["robust"] if not r["variant"].startswith("leave out")]
                      + ["leave out each of P01–P05 in turn"]], [("v", "Variant")], page_size=20, sort=False),
-              md(f"Rule specified in the analysis plan: a sign is **robust** if it holds in ≥ 80% of estimable variants. Variants use R = {KEY['revision']['T01']['P']['B']:,}.")),
+              md(f"The grid holds the baseline and 20 variants. A sign is called **robust** if it holds in at least 80% of estimable variants. Variants use R = {KEY['revision']['T01']['P']['B']:,}.")),
         block("8.2 Mitigation sub-indices by instrument type",
               maths(r"\ln E_t=\dots+\beta^{s}M^{s}_t+\beta^{rest}\big(M_t-M^{s}_t\big)+\sum_j\gamma_jP_{t-j}+\dots,\quad s\in\{\text{mandatory, incentive, voluntary}\}"),
               md(f"Each sub-index is estimated in turn while the rest of M and P are held as controls; R = {KEY['revision']['T01']['P']['B']:,}. Exploratory.")),
-        block("8.3 Interrupted time series at pre-specified dates",
+        block("8.3 Interrupted time series at dates fixed in advance",
               maths(r"y_t=\beta_0+\beta_1t+\sum_{e\in\{2010,2015,2022\}}\Big[\lambda_e\mathbb 1(t\ge e)+\delta_e\,(t-e+1)\,\mathbb 1(t\ge e)\Big]+\lambda'X_t+u_t"),
               md("$\\lambda_e$ = level change, $\\delta_e$ = slope change at event $e$ (segmented regression; Lopez Bernal et al., 2017). Outcomes: ln CRF3 and "
                  "ln dairy cows (with a post-2005 dummy). Sample 1995–2024, HAC errors. 2022 has only three post-years and is descriptive.", math=True)),
@@ -501,20 +517,21 @@ def step_other():
                   "Coding uncertainty: 1,000 codebook realisations drawn from the S1 confidence grades, propagated into θ.",
                   "Partitions of M by instrument type, primary objective and inventory channel; the error-correction form with simulated bounds.",
               ]),
-              md("These analyses were specified in written plans before they were run, are reported whatever they show, and are diagnostic or "
+              md("These analyses were added after the main results. They are reported in full, whatever they show, and are diagnostic or "
                  "exploratory, not confirmatory. Results are on the Results page (Diagnostics tab).")),
     ])
 
 
 def step_did():
     return html.Div([
-        callout("plain", "Purpose", "Use differences inside Ireland: if quota abolition drove expansion, regions where dairy was already dominant should "
-                "have expanded more after 2015 (RQ4b)."),
-        block("9.1 Continuous-exposure difference-in-differences",
-              maths(r"y_{rt}=\alpha_r+\gamma_t+\beta\,\big(\text{Exp}_r-\overline{\text{Exp}}\big)\,\mathbb 1[t\ge2015]+\mu_r\,\mathbb 1[t\ge2005]+\kappa_r t+u_{rt}", "Equation (9)"),
+        callout("plain", "Purpose", "Describe where expansion occurred: did regions in which dairying was already dominant expand more after 2015? This is a secondary "
+                "analysis and does not identify an effect of quota abolition."),
+        block("9.1 Regional exposure-pattern regression",
+              maths(r"y_{rt}=\alpha_r+\gamma_t+\beta\,\big(\text{Exp}_r-\overline{\text{Exp}}\big)\,\mathbb 1[t\ge2015]+\mu_r\,\mathbb 1[t\ge2005]+\kappa_r t+u_{rt}", "Equation (S4.9)"),
               md("$\\alpha_r$ region effects; $\\gamma_t$ year effects absorb everything national (policy, prices, weather); $\\mu_r$ absorb the CSO "
                  "classification break; $\\kappa_r t$ region trends (second specification). Exposure = region's dairy share of all cows, 2010–2014; "
-                 "β is scaled per 10 percentage points. Outcomes: log dairy cows, log livestock units, log imputed livestock emissions.", math=True)),
+                 "β is scaled per 10 percentage points. Outcomes: log dairy cows, dairy cows in thousand head, log livestock units and log imputed livestock emissions. "
+                 "The regression has the form of a difference-in-differences model but is not interpreted as one: the placebo in 9.3 is significant.", math=True)),
         block("9.2 Inference with five clusters",
               maths(r"p_{RI}=\frac{1}{120}\sum_{\pi\in S_5}\mathbb 1\big(|\hat\beta_\pi|\ge|\hat\beta|\big),\qquad "
                     r"y^*_{rt}=\hat y^{(0)}_{rt}+\hat u^{(0)}_{rt}\,w_r,\;\;w_r\in\{\pm\sqrt{1.5},\pm1,\pm\sqrt{0.5}\}"),
@@ -523,7 +540,7 @@ def step_did():
                  "Conventional cluster-robust errors are unreliable with five clusters (Cameron et al., 2008).")),
         block("9.3 Placebo and event study",
               maths(r"y_{rt}=\alpha_r+\gamma_t+\sum_{k\neq2014}\beta_k\,\frac{\text{Exp}_r-\overline{\text{Exp}}}{0.10}\,\mathbb 1[t=k]+u_{rt},\qquad 2005\le t\le2024"),
-              md("The placebo dates 'abolition' to 2010 using pre-2015 data only: a significant placebo signals differential pre-trends (Rambachan & Roth, 2023).")),
+              md("The placebo dates 'abolition' to 2010 using pre-2015 data only: a significant placebo signals differential pre-trends (Rambachan & Roth, 2023). It is significant here, so a causal reading fails.")),
     ])
 
 
@@ -531,14 +548,18 @@ def step_link():
     return html.Div([
         callout("plain", "Purpose", "Connect the accounting to the policy: do years of rising pressure show up as more activity, and years of rising mitigation as lower intensity?"),
         block("10.1 Decomposition–regression link",
-              maths(r"\Delta E^{k}_t=c+\sum_{j=0}^{1}\pi^{k}_{j}\Delta P_{t-j}+\sum_{j=0}^{1}\rho^{k}_{j}\Delta M_{t-j}+\psi'\Delta X_t+\omega\,d_{2005}+\nu_t", "Equation (10)"),
+              maths(r"\Delta E^{k}_t=c+\sum_{j=0}^{1}\pi^{k}_{j}\Delta P_{t-j}+\sum_{j=0}^{1}\rho^{k}_{j}\Delta M_{t-j}+\psi'\Delta X_t+\omega\,d_{2005}+\nu_t", "Equation (S4.10)"),
               md("$k$ ∈ {activity, dairy-herd activity, intensity}; outcomes are the annual LMDI effects (kt). The framework predicts $\\sum\\pi>0$ for "
-                 "activity and $\\sum\\rho<0$ for intensity. Newey–West errors, 1997–2023 (n = 27). Reported per 0.1 index units.", math=True)),
-        block("10.2 Arithmetic for the 2030 ceiling (supplementary)",
+                 "activity and $\\sum\\rho<0$ for intensity. Restricted residual block bootstrap, 1997–2023 (n = 27). Reported per 0.1 index units. The result is a diagnostic association.", math=True)),
+        block("10.2 Arithmetic for an illustrative 2030 benchmark (supplementary)",
               maths(r"E^{*}_{2030}=0.75\,E_{2018},\qquad I_{2030}=\frac{E_{2024}}{LU_{2024}}\,e^{6g},\qquad LU^{*}_{2030}=\frac{E^{*}_{2030}}{I_{2030}}"),
-              md("$g$ = annual log change in emissions per livestock unit: the 2012–2024 Theil–Sen trend, or −1%, −2%, −3% a year. The ceiling also "
-                 "covers agricultural fuel, so applying it to CRF3 is an approximation. Try it in the calculator on the Results page.", math=True)),
-        block("10.3 Supplement: warming-equivalent methane (GWP*)",
+              md("$g$ = annual log change in emissions per livestock unit: the 2012–2024 Theil–Sen trend, or −1%, −2%, −3% a year. The official ceiling also "
+                 "covers agricultural fuel (739 kt CO₂e in 2024), so 75% of 2018 CRF3 emissions is a benchmark, not the ceiling. Try it in the calculator on the Results page.", math=True)),
+        block("10.3 Outcome-based check of the balance S",
+              md("Does S = M − P move with the part of emissions that prices and income do not explain? ln CRF3 is regressed on real milk and fertiliser prices and "
+                 "real GNI* (1995–2024, n = 30), and the sign-reversed residual is compared with S by direction and correlation. The check is exploratory "
+                 "and does not validate S (Supplementary Material S2).")),
+        block("10.4 Supplement: warming-equivalent methane (GWP*)",
               maths(r"E^{*}_t=4.53\,E^{CH_4}_t-4.25\,E^{CH_4}_{t-20}"),
               md("Smith, Cain & Allen (2021). Reported only as a supplementary perspective; the outcome throughout is GWP100.")),
     ])
@@ -554,10 +575,10 @@ STEPS = [("data", "1 · Data & harmonisation", step_data), ("indices", "2 · Pol
 # ------------------------------------------------------------------ guided walkthrough
 # The ten steps in four stages that follow the order of the analysis (see ..walkthrough).
 STAGES = [
-    ("A", "Build the evidence base", "Data and policy coding", ["data", "indices"]),
-    ("B", "Describe what happened", "Design A · RQ1–RQ2", ["breaks", "lmdi"]),
-    ("C", "Link emissions to policy", "Design B · RQ3", ["ardl", "boot", "cf"]),
-    ("D", "Test and confirm", "Robustness & Design C · RQ4", ["other", "did", "link"]),
+    ("A", "Build the evidence base", "Data and policy exposure · RQ1", ["data", "indices"]),
+    ("B", "Describe what happened", "RQ2 and RQ3 · descriptive", ["breaks", "lmdi"]),
+    ("C", "Relate emissions to policy", "RQ4 · association", ["ardl", "boot", "cf"]),
+    ("D", "Check and explore", "Robustness and secondary analyses", ["other", "did", "link"]),
 ]
 HINTS = {
     "data": "58 raw files → one annual panel",
@@ -590,12 +611,12 @@ def sidebar_steps():
 def layout():
     return html.Div([
         page_header("Step 4 · Implementation & methodology", "How the analysis was done, step by step",
-                    "No single method can identify a causal policy effect from one national series of about 28 usable observations. The study "
-                    "combines three designs whose identifying assumptions fail in different ways, and reads their agreement "
-                    "descriptively (Lawlor et al., 2016; Munafò & Davey Smith, 2018)."),
+                    "One national series of about 28 usable observations cannot identify a causal policy effect, whichever method is applied. Each "
+                    "research question is therefore matched to the analysis that can support it: three descriptive analyses, one qualified "
+                    "association model, and secondary analyses that are exploratory or diagnostic."),
         html.Nav(className="wk-onpage", children=[
             html.Span("On this page", className="wk-onpage-label"),
-            html.A([html.Span("1", className="wk-onpage-num"), "The pipeline and three designs"], href="#pipeline", className="wk-onpage-link"),
+            html.A([html.Span("1", className="wk-onpage-num"), "The pipeline and the tiers of analysis"], href="#pipeline", className="wk-onpage-link"),
             html.A([html.Span("2", className="wk-onpage-num"), "Ten-step walkthrough", html.Span("Start here →", className="wk-onpage-cta")],
                    href="#steps", className="wk-onpage-link wk-onpage-main"),
         ]),

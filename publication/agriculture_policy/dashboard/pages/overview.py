@@ -28,7 +28,7 @@ def emissions_fig(mode="total"):
     fig.add_trace(go.Scatter(x=[2024, 2030], y=[e24, tgt], name="Illustrative benchmark: 75% of 2018 CRF3 emissions", mode="lines+markers",
                              line=dict(color=RED, width=2, dash="dash"), marker=dict(size=[0, 10], symbol="star"),
                              hovertemplate="%{x}: %{y:.2f} Mt<extra>required</extra>"))
-    fig.add_annotation(x=2030, y=tgt, text=f"2030 ceiling<br><b>{tgt:.1f} Mt</b> (−25% vs 2018)", showarrow=False,
+    fig.add_annotation(x=2030, y=tgt, text=f"Illustrative 2030 benchmark<br><b>{tgt:.1f} Mt</b> (75% of 2018)", showarrow=False,
                        xanchor="right", yanchor="top", yshift=-10, font=dict(color=RED, size=12))
     fig.add_annotation(x=2018, y=e18, text=f"2018 baseline {e18:.1f} Mt", showarrow=True, arrowhead=0, ax=-60, ay=-30,
                        font=dict(size=11, color=INK2), arrowcolor=MUTED)
@@ -42,118 +42,119 @@ def emissions_fig(mode="total"):
 def layout():
     k = KEY
     return html.Div([
-        page_header("Step 1 · Defining the problem", "Production pressure, mitigation exposure and emissions",
-                    "Irish agricultural greenhouse gas emissions, 1990–2024. How did emissions come to be close to their 1990 level in 2024, "
-                    "and how does that path relate to the production-oriented and mitigation-related instruments in force?"),
+        page_header("Step 1 · Defining the problem", "Growth incentives and mitigation instruments in Irish agriculture, 1990–2024",
+                    "A new measure of policy coherence. Ireland has committed to cutting agricultural emissions by 25% by 2030 relative to 2018, while "
+                    "national strategies continue to promote agri-food growth. This study puts both sets of policies on one scale and compares "
+                    "them with the path of national emissions."),
         kpi_row(
             kpi("37.9%", "of Ireland's national GHG emissions came from agriculture in 2024", "EPA, 2026b"),
-            kpi(f"{k['trend']['change_pct_1990_2024']:+.1f}%".replace("-", "−"), "CRF3 emissions, 2024 vs 1990",
-                "19.6 vs 19.8 Mt CO₂e", tone="tone-blue"),
-            kpi(f"{k['ceiling_2030']['gap_pct_2024']:+.1f}%".replace("-", "−"), "2024 vs the 2018 baseline", "progress so far"),
-            kpi("−25%", "required by the 2030 sectoral emissions ceiling", "relative to 2018", tone="tone-red"),
+            kpi(f"{k['trend']['change_pct_1990_2024']:+.1f}%".replace("-", "−"), "agricultural (CRF3) emissions, 2024 vs 1990",
+                "19.63 vs 19.76 Mt CO₂e", tone="tone-blue"),
+            kpi(f"{k['ceiling_2030']['gap_pct_2024']:+.1f}%".replace("-", "−"), "2024 vs 2018",
+                "about one fifth of the 25% cut, with half of the period elapsed"),
+            kpi("−25%", "sectoral emissions ceiling for 2030", "relative to 2018; the official boundary also includes fuel", tone="tone-red"),
         ),
-        section("The puzzle: 35 years of policy, a flat emission path",
+        section("Key messages",
+                html.Div(className="grid-2", children=[
+                    card(html.Div("1", className="big-num"), html.H3("Both portfolios grew together"),
+                         html.P("Growth incentives and mitigation-related instruments were built up over the same period, not one in place of the "
+                                "other. On the common scale, both were higher in 2016–2022 than in 2005.")),
+                    card(html.Div("2", className="big-num"), html.H3("Most of the mitigation index is not climate policy"),
+                         html.P("It comes mainly from water-quality regulation and assurance schemes. Instruments whose primary objective is climate "
+                                "supply about one tenth, so a rising count of mitigation-related instruments is not evidence of rising climate effort.")),
+                    card(html.Div("3", className="big-num"), html.H3("Efficiency gains covered a fraction of growth"),
+                         html.P("Between 2014 and 2021, lower emissions per unit cancelled only one fifth to one third of the emissions growth from "
+                                "larger herds, more nitrogen and higher yields. Intensity should be reported next to absolute emissions.")),
+                    card(html.Div("4", className="big-num"), html.H3("National data cannot settle why"),
+                         html.P("A national time series cannot show afterwards whether mitigation was ineffective or was offset by expansion. New growth "
+                                "instruments should therefore state their expected effect on herds, nitrogen use and absolute emissions in advance.")),
+                ])),
+        section("The puzzle: 35 years of policy, little net change",
                 card(
                     dcc.RadioItems(id="ov-mode", value="total", inline=True, className="seg",
                                    options=[{"label": "Total emissions", "value": "total"},
                                             {"label": "By inventory category", "value": "cat"}]),
                     dcc.Graph(id="ov-fig", figure=emissions_fig(), config={"displaylogo": False}, className="graph"),
-                    html.P("CRF3 = IPCC agriculture sector. Dotted lines mark the policy dates tested in the study. "
-                           "Hover for values; switch to the category view to see what the total is made of.", className="fig-note"),
+                    html.P("CRF3 = inventory sector 3, agriculture. Dotted lines mark payment decoupling (2005), the first nitrates derogation (2007), "
+                           "Food Harvest 2020 (2010), milk-quota abolition (2015) and the sectoral ceiling (2022). The dashed line joins 2024 to 75% "
+                           "of the 2018 level. Sector 3 excludes agricultural fuel combustion, which the official ceiling includes, so the line is an "
+                           "illustrative benchmark and not a measure of progress against the ceiling.", className="fig-note"),
                 ),
                 two_col(
                     callout("plain", "In plain words",
-                            "Ireland has run agri-environment schemes, nitrates rules and, since 2021, legally binding "
-                            "carbon budgets. Yet farm emissions in 2024 were within 1% of 1990. Underneath the flat line "
-                            "emissions fell in the 2000s and rose sharply after 2011 — something pushed them back up. "
-                            "Agricultural methane and nitrous oxide are hard to abate: the economic potential of livestock measures is a small "
-                            "fraction of their technical potential (Herrero et al., 2016), no country prices farm emissions (Leahy et al., 2020), "
-                            "and EU agricultural non-CO₂ emissions fell by only 6–7% over 2005–2023 (EEA, 2025)."),
+                            "The small net change hides distinct phases. Emissions fell to 17.78 Mt CO₂e in 2011, rose by about 20% to 21.27 Mt in 2021, "
+                            "over years that span the milk-quota increases, Food Harvest 2020 and quota abolition, and have declined since. The reversal "
+                            "after 2011 is what this study examines."),
                     callout("finding", "Why it matters",
-                            "If mitigation instruments deliver little reduction in total emissions, the remedy is better instruments. If "
-                            "reductions are cancelled by policies that expand output, adding more instruments will not close the gap while "
-                            "the expansion incentives remain. The distinction matters for policy design."),
+                            "Total emissions depend on herd size, yields and nitrogen use as well as on emissions per unit of output. An improvement "
+                            "per litre or per head can coexist with rising totals whenever output grows faster than emissions per unit fall "
+                            "(Ellerman & Wing, 2003; Gerber et al., 2011). Agriculture is projected to exceed its ceiling under existing measures "
+                            "(CCAC, 2025)."),
                 )),
-        section("Two competing explanations",
+        section("Two explanations for the emissions path",
                 html.Div(className="grid-2", children=[
-                    card(html.Div("Explanation A", className="eyebrow"), html.H3("Mitigation was weak"),
-                         html.P("Instruments were voluntary, under-resourced or slow to deliver. This fits stakeholder accounts of "
-                                "capacity and coordination constraints (Augustenborg et al., 2026) and Ireland's record as a "
-                                "climate-policy laggard (Torney & O'Gorman, 2019)."), cls="card-accent-blue"),
-                    card(html.Div("Explanation B", className="eyebrow"), html.H3("Mitigation was offset by expansion"),
-                         html.P("From 2007 the nitrates derogation allowed higher stocking rates; milk quotas were raised from 2008 "
-                                "and abolished in 2015; Food Harvest 2020 and Food Wise 2025 set quantified growth targets."),
+                    card(html.Div("Explanation A", className="eyebrow"), html.H3("Mitigation instruments delivered little"),
+                         html.P("Uptake, farm conditions, costs and trade-offs mean that much technical potential is not realised, and outcome evidence "
+                                "for voluntary schemes is limited (CCAC, 2025; European Court of Auditors, 2021; Hasler et al., 2022)."),
+                         cls="card-accent-blue"),
+                    card(html.Div("Explanation B", className="eyebrow"), html.H3("Their effect was offset by expansion"),
+                         html.P("Policies encouraging growth worked against them: a lack of policy coherence (Balaine et al., 2022; Donnellan et al., 2013; "
+                                "Läpple et al., 2022). Food Harvest 2020 targeted 50% more milk, quotas were raised from 2008 and abolished in 2015, "
+                                "and the dairy herd grew by about 38% between 2010 and 2018."),
                          cls="card-accent-orange"),
                 ]),
                 callout("read", "What a single national series can and cannot do",
-                        "A mitigation association that is absent, and one that is present but cancelled by expansion, produce the same national "
-                        "path. The study therefore does not try to discriminate between the two explanations. It measures exposure to both "
-                        "portfolios, describes when and through which components emissions changed, and estimates the associations the "
-                        "national data can support, together with the limits of what they can detect.")),
+                        "A mitigation effect that is absent, and one that is cancelled by expansion, produce the same national path. The study does "
+                        "not try to choose between the two explanations. It shows whether mitigation instruments were added alongside growth incentives "
+                        "or in place of them, which emissions sources they reach, and how large each portfolio is relative to the other.")),
         section("What is known — and the gap",
                 html.Div(className="grid-3", children=[
-                    card(html.H3("Ex post evaluation and attribution"),
-                         html.P("Evaluation asks how emissions would have evolved without a policy, which matters under binding carbon budgets "
-                                "(Climate Act 2021; CCAC, 2025). Cross-country studies link climate laws to lower CO₂ intensity (Eskander & Fankhauser, 2020) "
-                                "and screen about 1,500 policies for large reductions (Stechemesser et al., 2024), but they define treatment as climate-labelled "
-                                "policy and exclude agriculture, so quotas, coupled payments, derogations and growth strategies enter only as background."),
-                         html.P("Synthetic controls and DiD need credible comparators (Abadie, 2021; Rambachan & Roth, 2023); quota abolition and CAP "
-                                "reform hit every EU state at once, so this study uses within-Ireland exposure, interrupted time series and "
-                                "structural breaks (Lopez Bernal et al., 2017; Bai & Perron, 2003).")),
-                    card(html.H3("Mechanisms and dynamics"),
-                         html.P("LMDI decomposition splits emission change into activity, structure and intensity without a residual (Ang & Liu, 2001; "
-                                "Ang, 2015) but does not say which policy caused each part. ARDL models separate short- and long-run responses "
-                                "(Pesaran et al., 2001), yet a long-run relation is not causal direction, and with about 28 observations correlated "
-                                "indices make mitigation effects hard to detect — hence bootstrap inference and an explicit power analysis."),
-                         html.P("Sector models (Donnellan et al., 2013; Fellmann et al., 2018; Jansson et al., 2021) show growth–emissions tensions and "
-                                "leakage, but as conditional projections, not realised effects. Inference is most credible when designs with "
-                                "different biases agree (Lawlor et al., 2016; Munafò & Davey Smith, 2018).")),
-                    card(html.H3("Agriculture is a distinct case"),
-                         html.P("Over €100 billion of 2014–2020 CAP spending was attributed to climate action, yet farm emissions had not fallen since 2010 "
-                                "and the CAP never sought to limit livestock numbers (European Court of Auditors, 2021; Pe'er et al., 2020). "
-                                "Commodity-linked support is a production incentive and many mitigation targets are non-binding (OECD, 2022; "
-                                "Henderson & Lankoski, 2021). Voluntary agri-environment schemes show limited outcome evidence (Hasler et al., 2022; "
-                                "Finn & Ó hUallacháin, 2012; Cullen et al., 2021), and intensity targets lower totals only if output does not grow "
-                                "(Ellerman & Wing, 2003; Leahy et al., 2020).")),
-                    card(html.H3("Expansion, intensity and coherence"),
-                         html.P("Higher yields cut emissions per kg of milk while raising emissions per cow (Gerber et al., 2011) — an agricultural "
-                                "analogue of the energy-efficiency rebound (Greening et al., 2000; Sorrell, 2009). Post-quota EU milk supply was "
-                                "price-inelastic and few member states expanded herds (Jongeneel & Gonzalez-Martinez, 2022), whereas Ireland's dairy "
-                                "herd grew by about 38% over 2010–2018. Policy-coherence frameworks explain why opposing incentives persist "
-                                "(Nilsson et al., 2012; Rogge & Reichardt, 2016; Howlett & Rayner, 2013; Daugbjerg & Swinbank, 2016), but they "
-                                "measure declared priorities or diagnose conflict qualitatively (von Lüpke et al., 2026).")),
+                    card(html.H3("Policy and farm emissions"),
+                         html.P("More than €100 billion of CAP spending in 2014–2020 was attributed to climate action, yet EU agricultural emissions had not "
+                                "fallen since 2010 (European Court of Auditors, 2021). Output- and input-linked support is the most environmentally "
+                                "harmful form of farm support (DeBoe et al., 2020; Henderson & Lankoski, 2021), and the climate co-benefit of nitrates "
+                                "regulation is modest (Velthof et al., 2014).")),
+                    card(html.H3("Why opposing incentives persist"),
+                         html.P("Agreement on goals can conceal conflict between instruments (Nilsson et al., 2012; Pender et al., 2024), and new goals are "
+                                "often layered on inherited instruments rather than replacing them (Howlett & Rayner, 2013; Daugbjerg & Swinbank, 2016).")),
                     card(html.H3("Evidence for Ireland"),
-                         html.P("Food Harvest 2020 targeted +50% milk, Food Wise 2025 +65% output value, and Food Vision 2030 pairs growth with "
-                                "methane cuts; the 2022 ceiling requires −25% by 2030. Donnellan et al. (2013) anticipated the conflict; "
-                                "Balaine et al. (2022) find efficiency-led development did not contain expansion; at farm level emissions per kg fell "
-                                "while total farm emissions rose (Läpple et al., 2022; Balaine et al., 2020). Stakeholders report incoherence, "
-                                "capacity and finance barriers (Augustenborg et al., 2026; Torney & O'Gorman, 2019).")),
+                         html.P("Emissions per kilogram of milk fell by about 13% between 2000 and 2017 while mean farm emissions rose (Läpple et al., 2022). "
+                                "Results of agri-environment payments differ between schemes and farm types (Martinez Cillero & Tovar Reaños, 2023), and "
+                                "stakeholders report incoherence, capacity constraints and competing priorities (Augustenborg et al., 2026).")),
+                    card(html.H3("Models and evaluations"),
+                         html.P("Sector modelling anticipated the conflict between growth targets and emissions commitments and quantifies abatement "
+                                "potential to 2030 (Donnellan et al., 2013; Lanigan et al., 2023). Climate policies have been assessed across sectors "
+                                "against a results-based framework (Dekker & Torney, 2021).")),
+                    card(html.H3("Measuring policy output"),
+                         html.P("Coherence studies diagnose conflict qualitatively or from declared priorities (von Lüpke et al., 2026). Composite measures "
+                                "of climate-policy output compare countries (Schaffrin et al., 2015; Nachtigall et al., 2024), not the growth and "
+                                "mitigation instruments of one agricultural sector.")),
                     card(html.H3("The gap"),
-                         html.P("The literature establishes the direction of the mechanisms more securely than their combined magnitude."),
-                         html.P(html.B("How production incentives and mitigation-related instruments together relate to the national emissions "
-                                       "path has not been measured on a common scale.")),
-                         html.P("Supplementary Table S3.36 tabulates the evidence reviewed against the research questions.", className="small")),
+                         html.P("The coexistence of growth incentives and mitigation instruments can be told as a chronology, but the two portfolios cannot be "
+                                "compared in timing, composition or strength."),
+                         html.P(html.B("The review found no Irish study that has placed these instruments on a common annual scale."))),
                 ])),
         section("Contribution of this study",
                 html.Div(className="grid-3", children=[
-                    card(html.Div("1", className="big-num"), html.H3("A documented policy scale"),
-                         html.P("Annual indices of coded exposure to production-pressure (P) and mitigation-related (M) instruments, scored by "
-                                "implementation × emissions coverage × eligibility × instrument force. The Irish Agricultural Policy Instrument "
-                                "Codebook (IAPIC) records the inputs, evidence and rules behind each score, so the series can be reproduced and "
-                                "re-estimated under alternative coding choices. Growth strategies (G) and emissions targets (T) are reported separately.")),
-                    card(html.Div("2", className="big-num"), html.H3("A dated, decomposed account"),
-                         html.P("Structural breaks date the changes in the emissions trend, and an exact decomposition separates scale and "
-                                "yield from emissions intensity.")),
-                    card(html.Div("3", className="big-num"), html.H3("Associations with their diagnostics"),
-                         html.P("National associations reported together with what is needed to judge them: bootstrap inference with stated "
-                                "simulation error, power in emissions terms, influence, placebo and coding-uncertainty analyses.")),
+                    card(html.Div("1", className="big-num"), html.H3("A documented annual measure"),
+                         html.P("Five production-pressure and eleven mitigation-related instruments are scored each year by fixed, written rules applied to "
+                                "their legal records, giving a production-pressure index P and a mitigation-exposure index M. A codebook lets others "
+                                "re-estimate them under different coding choices.")),
+                    card(html.Div("2", className="big-num"), html.H3("A dated account of emissions"),
+                         html.P("The changes in the emissions trend are dated, and an exact accounting separates scale (herds, nitrogen, yields) from "
+                                "intensity (emissions per unit).")),
+                    card(html.Div("3", className="big-num"), html.H3("The limits of the evidence"),
+                         html.P("The study shows which questions a short national series can answer, and how large a policy association it could detect. "
+                                "This informs the design of future evaluations.")),
                 ]),
-                callout("caution", "Scope",
-                        "The analysis is Ireland-only. Quota abolition and CAP reform applied to every EU member state, so no untreated "
-                        "foreign comparator exists; within-Ireland variation in exposure provides a descriptive comparison instead.")),
+                callout("caution", "What the indices are not",
+                        "P and M measure exposure: how much of agricultural emissions each instrument reaches, and with what legal force. They do not "
+                        "measure the change in emissions an instrument causes. The analysis is descriptive.")),
         section("The study at a glance",
-                kpi_row(kpi("35", "years of CRF3 emissions", "1990–2024"), kpi("19", "policy instruments coded", "11 mitigation · 5 pressure · 3 strategies (+ 1 target lineage)"),
-                        kpi("3", "triangulated designs", "breaks & LMDI · ARDL · regional DiD"), kpi(f"{len(VERIFICATION)} / {N_CHECKS}", "automated verification checks pass")),
+                kpi_row(kpi("35", "years of agricultural emissions", "1990–2024"),
+                        kpi("19", "policy instruments scored", "5 pressure · 11 mitigation-related · 3 strategies (+ 1 target framework)"),
+                        kpi("4", "research questions", "three descriptive, one on association"),
+                        kpi(f"{len(VERIFICATION)} / {N_CHECKS}", "automated verification checks pass")),
                 html.Div(className="roadmap", children=[
                     dcc.Link(className="road-step", href=url(h), children=[html.Span(n, className="road-num"), html.Span(t)])
                     for h, n, t in [("/questions", "2", "Research questions & framework"), ("/data", "3", "Explore the dataset"),

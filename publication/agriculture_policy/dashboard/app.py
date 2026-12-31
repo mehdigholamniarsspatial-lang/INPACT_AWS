@@ -31,7 +31,7 @@ app = Dash(
     routes_pathname_prefix="/",
     update_title=None,
     meta_tags=[{"name": "viewport", "content": "width=device-width, initial-scale=1"},
-               {"name": "description", "content": "Interactive presentation of a policy evaluation of Irish agricultural greenhouse-gas emissions, 1990–2024."}],
+               {"name": "description", "content": "Growth incentives and mitigation instruments in Irish agriculture, 1990–2024: a new measure of policy coherence. Interactive companion to the study."}],
     external_stylesheets=["https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap"],
 )
 server = app.server
@@ -41,15 +41,15 @@ def nav():
     return html.Nav(className="sidebar", children=[
         html.Div(className="brand", children=[
             html.Div("☘", className="brand-mark"),
-            html.Div([html.Div("Pressure, mitigation & emissions", className="brand-title"),
-                      html.Div("Irish agricultural GHG, 1990–2024", className="brand-sub")]),
+            html.Div([html.Div("Growth incentives & mitigation", className="brand-title"),
+                      html.Div("Irish agriculture, 1990–2024", className="brand-sub")]),
         ]),
         html.Div("Research steps", className="nav-label"),
         html.Div(id="nav-links", className="nav-links"),
         html.Div(className="sidebar-foot", children=[
             html.Div("Mehdi Gholamnia"),
             html.Div("INPACT project · University of Galway"),
-            html.Div("November 2026", className="muted"),
+            html.Div("December 2026", className="muted"),
         ]),
     ])
 

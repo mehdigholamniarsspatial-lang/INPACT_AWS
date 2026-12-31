@@ -21,7 +21,7 @@ SOURCES = [
     ("UNFCCC", "Ireland CRT 2025 submission", "34 workbooks, one per inventory year", "Dairy / non-dairy CH₄ split, N excretion, mineral N 1990–99", "1990–2023"),
     ("Eurostat", "env_air_gge · aei_fm_usefert · LSU", "Downloaded CSV extracts", "Species CH₄ detail, mineral N 2000–24, LSU coefficients", "1990–2024"),
     ("CSO", "Central Statistics Office", "AAA01/07/09, AKA01, AHA01–05, CPA01, NA002", "Livestock (national + regional), milk, prices, CPI, GNI*", "1991–2024"),
-    ("IAPIC", "Irish Agricultural Policy Instrument Codebook, version 3.1", "pressure and mitigation codebook files (Supplementary Material S1)", "19 instruments and 1 target lineage scored I × s × e × B (× w)", "1990–2024"),
+    ("IAPIC", "Irish Agricultural Policy Instrument Codebook", "pressure and mitigation codebook files (Supplementary Material S1)", "19 instruments and 1 target lineage scored I × s × e × B (× w)", "1990–2024"),
 ]
 
 HARMONISATION = [
@@ -30,8 +30,8 @@ HARMONISATION = [
      "fishing (1.A.4.c.iii). The outcome is **CRF3 = Agriculture − 1.A.4.c.i–ii − 1.A.4.c.iii**, checked against the sum of the five "
      "reported categories (3.A, 3.B, 3.D, 3.G, 3.H) and the sum of the three gases (gap < 0.0001%). Other sector-3 categories are NO/NA for Ireland."),
     ("Inventory vintages",
-     "Three vintages are combined: EPA provisional (2026) for CRF3 — the only source with 2024; Eurostat `env_air_gge` for species detail; "
-     "CRT 2025 for the dairy split and 1990s fertiliser. They agree to ≤ 0.01% for 1990–2020 and ≤ 0.21% for 2021–2023. The LMDI 'other' "
+     "Three vintages are combined: EPA workbook (2026) for CRF3; Eurostat `env_air_gge` for species detail; "
+     "CRT 2025 for the dairy split and 1990s fertiliser. The EPA series agrees with the final 1990–2024 inventory (2026 CRT submission) to within 0.006% for 1990–2023 and 0.05% for 2024. The LMDI 'other' "
      "term absorbs any vintage difference, so the decomposition stays exact."),
     ("Livestock series and the 2004→05 break",
      "AAA01 (1991–2004), AAA07 (2005–2014) and AAA09 (2015–) cover disjoint years and are stacked without back-filling. 1990 stays missing. "
@@ -437,7 +437,7 @@ def tab_regional():
     return html.Div([
         callout("plain", "Why regions?",
                 "Quota abolition should bind hardest where dairy was already dominant. The study compares five regions with constant "
-                "boundaries — the basis of the regional difference-in-differences (RQ4)."),
+                "boundaries — the basis of the regional exposure-pattern comparison (a secondary analysis)."),
         card(
             html.Div(className="control-grid", children=[
                 html.Div([html.Label("Variable", className="ctl-label"),
@@ -472,7 +472,7 @@ def tab_codebooks():
         callout("plain", "How a policy becomes a number",
                 "Each instrument gets a score in every year: implementation I (is it in force?) × coverage s (how much of CRF3 does "
                 "it target?) × eligibility e (what share of it is reached?) × instrument force B (how strong is the signal?), times a content "
-                "weight w for strategies. Summing scores gives the mitigation index M, the pressure index P, the strategy signal G and the target signal T. Values follow the Irish Agricultural Policy Instrument Codebook (IAPIC), version 3.1 (Supplementary Material S1); every score follows a stated coding rule."),
+                "weight w for strategies. Summing scores gives the mitigation index M, the pressure index P, the strategy signal G and the target signal T. Values follow the Irish Agricultural Policy Instrument Codebook (IAPIC, Supplementary Material S1); every score follows a stated coding rule."),
         card(
             html.Div(className="control-row", children=[
                 html.Span("Policy set", className="ctl-label"),

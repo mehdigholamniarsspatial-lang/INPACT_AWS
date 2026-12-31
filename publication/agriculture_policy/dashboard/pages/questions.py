@@ -7,32 +7,35 @@ from ..data_store import DATA
 from ..theme import base_layout, C_M, C_P, C_S, INK2, MUTED, VIOLET
 
 RQS = [
-    ("RQ1", "When did the emissions trend change, and how do those changes sit against major policy dates?",
-     "H1: an estimated break lies within ±1 year of 2010 (Food Harvest 2020) or 2015 (quota abolition)",
-     "Bai–Perron structural breaks with bootstrap UDmax", "UDmax p < 0.10 and a break date within ±1 year"),
-    ("RQ2", "How much of the growth associated with activity and productivity was offset by lower emissions intensity?",
-     "H2: intensity offset IO < 1 after 2015 (intensity gains did not keep pace with scale growth)",
-     "Exact LMDI decomposition", "IO < 1 across the dairy emission-factor range (accounting criterion; descriptive)"),
-    ("RQ3", "Is coded production pressure associated with emissions, conditional on coded mitigation exposure, and is coded mitigation exposure associated with lower emissions?",
-     "H3a: θ_M < 0 · H3b: θ_P > 0 · H3c: offset ratio ≥ 0.5 (descriptive)",
-     "ARDL model with restricted block bootstrap; dynamic counterfactuals for H3c",
-     "One-sided bootstrap p < 0.10 and Holm-adjusted p < 0.10; H3c is defined only if the mitigation effect is negative"),
-    ("RQ4", "Do the associations differ by instrument type, and did more dairy-exposed regions expand more after quota abolition?",
-     "H4a: mandatory instruments have the largest negative association · H4b: more dairy-exposed regions expanded more after 2015",
-     "Sub-index ARDL; within-Ireland regional difference-in-differences",
-     "p < 0.10 with the predicted sign; for H4b the 2010 placebo is not significant"),
+    ("RQ1", "How did exposure to production-pressure and mitigation-related instruments, as measured by P and M, change over 1990–2024?",
+     "The two exposure indices, built from instrument scores", "1990–2024, every year",
+     "Descriptive measurement. Levels depend on the coding conventions.", "None: no hypothesis is tested"),
+    ("RQ2", "How did the agricultural emissions trend change over that period?",
+     "Bai–Perron structural breaks; fixed-date tests at 2010 and 2015 as separate evidence", "1990–2024, n = 35",
+     "Dated description. Break dates are chosen from the data.",
+     "H1: a break lies within ±1 year of 2010 (Food Harvest 2020) or 2015 (quota abolition)"),
+    ("RQ3", "How much did changes in emissions intensity offset changes associated with activity and productivity?",
+     "Exact scale–intensity (LMDI) decomposition", "1992–2023, 31 annual changes",
+     "Accounting identity. It shows how emissions changed, not why.",
+     "H2: the intensity offset is below 1 after 2015 (an accounting criterion)"),
+    ("RQ4", "Are P and M associated with emissions in a national time-series model, and how large an association could the design detect?",
+     "ARDL regression with restricted block bootstrap; power simulation", "1997–2024, n = 28",
+     "Conditional association. It is not read causally.",
+     "H3a: θ_M < 0 · H3b: θ_P > 0 (supported only if the one-sided and the Holm-adjusted p are both below 0.10) · "
+     "H3c: offset ratio ≥ 0.5 (descriptive)"),
 ]
 
+# Table 1 of the manuscript
 CONTEXT = [
-    ("1990–2004", "Coupled suckler-cow, special-beef and ewe premia", "REPS agri-environment scheme (from 1994)"),
-    ("2005–2009", "CAP decoupling (2005) ends coupled premia; nitrates derogation from 2007; quota increments from 2006 and +2% in 2008",
-     "Nitrates Action Programme (S.I. 378/2006); Farm Waste Management Scheme"),
-    ("2010–2014", "Food Harvest 2020 (+50% milk volume target); +1% a year quota increases",
-     "REPS run-off; AEOS; Carbon Navigator; Sustainable Dairy Assurance Scheme (2014)"),
-    ("2015–2021", "EU milk-quota abolition (31 March 2015); Food Wise 2025; TAMS II dairy equipment grants",
-     "GLAS; Beef Data and Genomics Programme; BEEP-S"),
-    ("2021–2024", "Food Vision 2030 (mixed goals); TAMS 3 Dairy Equipment Scheme (from May 2023); derogation renewed and tightened from 2024",
-     "5th NAP chemical-N limits and protected urea (S.I. 113/2022); ACRES; SCEP. Climate Action Plan 2019, Climate Act 2021 and the 2022 ceiling form one target signal T (not part of M)"),
+    ("1990–2004", "Coupled suckler-cow, special-beef and ewe premia; Agenda 2000 quota increases", "REPS agri-environment scheme (from 1994)"),
+    ("2005–2009", "Decoupling ends coupled premia (2005); nitrates derogation (2007); quota increases 2008–2009",
+     "Nitrates Action Programme (2006); Farm Waste Management Scheme"),
+    ("2010–2014", "Annual quota increases to 2013; Food Harvest 2020 (strategy signal)",
+     "AEOS; Carbon Navigator; Sustainable Dairy Assurance Scheme"),
+    ("2015–2021", "Quota abolition (2015); TAMS II dairy equipment grants; Food Wise 2025 (strategy signal)",
+     "GLAS; suckler genetics and data programmes; Sustainable Beef and Lamb Assurance Scheme"),
+    ("2021–2024", "Derogation renewed, tightened from 2024; TAMS 3 grants; Food Vision 2030 (strategy signal)",
+     "Chemical-nitrogen maxima (2022); ACRES; SCEP; emissions-target framework (target signal)"),
 ]
 
 
@@ -89,75 +92,78 @@ def framework():
     box = lambda t, s, cls="": html.Div(className=f"fw-box {cls}", children=[html.Div(t, className="fw-t"), html.Div(s, className="fw-s")])
     return html.Div(className="fw", children=[
         html.Div(className="fw-col", children=[
-            box("Production pressure  P", "derogation · quota increases & abolition · growth strategies · TAMS", "fw-p"),
-            box("Mitigation exposure  M", "nitrates rules · agri-environment schemes · genetics · advisory", "fw-m")]),
+            box("Production pressure  P", "coupled premia · quota increases & abolition · derogation · dairy equipment grants", "fw-p"),
+            box("Mitigation exposure  M", "nitrates rules · agri-environment schemes · assurance · genetics · advisory", "fw-m")]),
         html.Div(className="fw-col fw-arrows", children=[html.Div("raises (+) →", className="fw-arrow up"),
                                                           html.Div("lowers (−) →", className="fw-arrow down")]),
         html.Div(className="fw-col", children=[
-            box("Activity", "herd size, N use, milk volume"),
+            box("Scale", "herd size, N use, milk yield"),
             box("Intensity", "emissions per litre, per head, per kg N")]),
         html.Div(className="fw-col fw-arrows", children=[html.Div("×", className="fw-times")]),
-        html.Div(className="fw-col", children=[box("CRF3 emissions", "E = Activity × Intensity", "fw-e")]),
+        html.Div(className="fw-col", children=[box("CRF3 emissions", "E = Scale × Intensity", "fw-e")]),
     ])
 
 
 def layout():
     return html.Div([
-        page_header("Step 2 · Research questions", "Four questions, each with a stated decision rule",
-                    "Hypotheses and decision rules were specified in the analysis plan before the final run; the study was not "
-                    "pre-registered. With about 28 usable annual observations, every test uses α = 0.10."),
-        section("Research questions and hypotheses",
+        page_header("Step 2 · Research questions", "Four questions, each matched to what the data can support",
+                    "The first three questions are descriptive. The fourth asks about association, and how large an association a short national "
+                    "series could detect. The study was not pre-registered."),
+        section("Research questions",
                 html.Div(className="rq-grid", children=[
                     html.Div(className="rq-card", children=[
                         html.Div(rq, className="rq-tag"), html.H3(q),
-                        html.Div([html.Span("Hypothesis", className="rq-lab"), html.P(h)]),
-                        html.Div([html.Span("Primary test", className="rq-lab"), html.P(t)]),
-                        html.Div([html.Span("Supported if", className="rq-lab"), html.P(d)]),
-                    ]) for rq, q, h, t, d in RQS]),
-                callout("caution", "Decision rule", "Rules are applied mechanically: a hypothesis is 'supported' only if its stated "
-                        "condition holds. For H3a and H3b both the one-sided bootstrap p and the Holm-adjusted p must be below 0.10. H2 is an "
-                        "accounting criterion and H3c is descriptive. The Results page reports each verdict next to its evidence.")),
+                        html.Div([html.Span("Analysis", className="rq-lab"), html.P(t)]),
+                        html.Div([html.Span("Sample", className="rq-lab"), html.P(n)]),
+                        html.Div([html.Span("What the answer is", className="rq-lab"), html.P(s)]),
+                        html.Div([html.Span("Hypothesis on record", className="rq-lab"), html.P(h)]),
+                    ]) for rq, q, t, n, s, h in RQS]),
+                callout("read", "Secondary analyses",
+                        "Exploratory or diagnostic work supports the four questions: mitigation sub-indices by instrument type (H4a: mandatory instruments "
+                        "have the largest negative association), regional exposure patterns (H4b: more dairy-exposed regions expanded more after 2015), "
+                        "regressions of the decomposition components on index changes, an outcome-based check and identification diagnostics."),
+                callout("caution", "About the hypotheses",
+                        "The directional hypotheses, one-sided tests at the 10% level and decision rules were set out in a draft written before any results "
+                        "existed. The Holm adjustment was added later and can only make a hypothesis harder to support. The verdicts record those "
+                        "rules; the estimates, their intervals and their evidential status carry the interpretation.")),
         section("Conceptual framework: emissions = scale × intensity",
-                card(framework()),
+                card(framework(),
+                     html.P("Arrows are proposed pathways, not estimated effects.", className="fig-note")),
                 html.Div(className="grid-2", children=[
                     card(html.H3("Intensity offset"),
                          maths(r"IO=\frac{-\Delta E^{\text{intensity}}}{\Delta E^{\text{activity}}+\Delta E^{\text{productivity}}}"),
-                         html.P("The share of scale growth cancelled by lower emissions per unit. IO < 1 means efficiency gains did not keep "
-                                "pace with expansion — the agricultural analogue of the rebound effect in energy economics (Greening et al., 2000).")),
-                    card(html.H3("Co-accumulation of the two portfolios"),
-                         maths(r"S_t = M_t - P_t"),
-                         html.P("P and M are the primary constructs. S is a descriptive balance with no substantive zero point; it shows when "
-                                "both portfolios grew together, the layering of Howlett & Rayner (2013) and the sector–environment incoherence "
-                                "of Nilsson et al. (2012), but it is not a single policy quantity.")),
+                         html.P("The fraction of the emissions increase from larger herds, more nitrogen and higher yields that was cancelled by lower "
+                                "emissions per unit. IO = 1 would mean that intensity gains fully cancelled scale growth. It is an accounting "
+                                "quantity and identifies no cause.")),
+                    card(html.H3("Two exposure indices"),
+                         maths(r"P_t=\sum_{q\in\mathcal P}x_{qt},\qquad M_t=\sum_{p\in\mathcal M}x_{pt}"),
+                         html.P("Each instrument's annual score x combines implementation, emissions coverage, eligibility and legal force. P and M are "
+                                "sums of these scores. They are not shares of emissions covered and do not measure policy effort, stringency or effect.")),
                 ]),
                 callout("plain", "In plain words",
-                        "Expansion policies act on how much is produced (more cows, more milk). Irish mitigation policy has mostly acted on how "
-                        "it is produced (emissions per litre). Total emissions only fall if intensity falls faster than activity grows.")),
-        section("Policy context: two policy sets pulled in opposite directions",
+                        "Production-pressure instruments raise the incentive to expand livestock numbers, output or nitrogen use. Mitigation-related "
+                        "instruments have a documented channel to lower emissions per unit or to limit an emissions source, whatever their primary "
+                        "objective. When activity grows, total emissions fall only if intensity falls by more.")),
+        section("Policy context: two sets of instruments over the same years",
                 card(
                     html.Div(className="control-row", children=[
                         html.Span("Show:", className="ctl-label"),
                         dcc.RadioItems(id="q-set", value="both", inline=True, className="seg",
-                                       options=[{"label": "Both sets", "value": "both"}, {"label": "Pressure (P)", "value": "P"},
-                                                {"label": "Strategies (G)", "value": "G"}, {"label": "Mitigation (M)", "value": "M"},
+                                       options=[{"label": "All", "value": "both"}, {"label": "Pressure (P)", "value": "P"},
+                                                {"label": "Strategies (G)", "value": "G"}, {"label": "Mitigation-related (M)", "value": "M"},
                                                 {"label": "Target (T)", "value": "T"}])]),
                     dcc.Graph(id="q-timeline", figure=timeline_fig(), config={"displaylogo": False}, className="graph"),
-                    html.P("Each bar shows when an instrument was in force; darker shading = higher implementation level I (0.25 → 1). "
-                           "Hover a bar to see its instrument force, coverage and eligibility scores.", className="fig-note")),
+                    html.P("Each bar shows when an instrument was in force; darker shading = higher implementation level I. "
+                           "Hover over a bar to see its force, coverage and eligibility scores.", className="fig-note")),
                 html.Div(className="table-like", children=[
-                    html.Div(className="tl-row tl-head", children=[html.Div("Period"), html.Div("Production pressure (expansion)"), html.Div("Mitigation")]),
+                    html.Div(className="tl-row tl-head", children=[html.Div("Period"), html.Div("Production pressure"), html.Div("Mitigation-related instruments")]),
                     *[html.Div(className="tl-row", children=[html.Div(p, className="tl-period"), html.Div(a), html.Div(b)]) for p, a, b in CONTEXT],
                 ]),
-                callout("read", "Contrast", "Expansion instruments acted on how much was produced and several relaxed binding legal limits. "
-                        "Mitigation instruments acted mainly on how it was produced, most were voluntary contractual schemes, and the main "
-                        "binding instrument (the Nitrates Action Programme) was designed for water quality, not climate.")),
-        section("Dimensions of policy success",
-                html.Div(className="grid-3", children=[
-                    card(html.H3("Programme"), html.P("Did instruments change outcomes? → tested by RQ1–RQ4.")),
-                    card(html.H3("Process"), html.P("Were they implemented as designed? → captured by the implementation score I.")),
-                    card(html.H3("Political"), html.P("Did they survive competing priorities? → discussed against five stakeholder-identified barriers "
-                                                      "(Augustenborg et al., 2026).")),
-                ]), sub="Interpretive lens from Marsh & McConnell (2010)."),
+                html.P("Strategies and the target framework are non-binding signals. They are reported separately and are not part of P or M.",
+                       className="fig-note"),
+                callout("read", "What to notice",
+                        "No instrument in M limits animal numbers. Its largest element, the Nitrates Action Programme, is a water-quality regulation, and "
+                        "most of the others are voluntary schemes.")),
     ])
 
 
