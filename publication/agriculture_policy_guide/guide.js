@@ -232,7 +232,7 @@ function calculators() {
   document.querySelectorAll("[data-calc]").forEach(b => b.addEventListener("click", reset[b.dataset.calc]));
   document.querySelectorAll(".calc form").forEach(f => f.addEventListener("submit", e => e.preventDefault()));
   Object.values(reset).forEach(f => f());
-  const tabs = [...document.querySelectorAll("[role=tab]")];
+  const tabs = [...document.querySelectorAll("#try [role=tab]")];
   const pick = t => tabs.forEach(o => { const on = o === t; o.setAttribute("aria-selected", on); o.tabIndex = on ? 0 : -1; $(o.getAttribute("aria-controls")).hidden = !on; });
   tabs.forEach((t, i) => { t.addEventListener("click", () => pick(t)); t.addEventListener("keydown", e => { const n = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1}[e.key]; if (n === undefined) return; e.preventDefault(); const o = tabs[(n + tabs.length) % tabs.length]; pick(o); o.focus(); }); });
 }
@@ -282,14 +282,40 @@ function chips() {
   document.querySelectorAll(".chips").forEach(c => { c.innerHTML = c.dataset.items.split(" ").filter(k => items[k]).map(k => `<button type="button" data-open="${k}">${esc(items[k].label)}: ${esc(items[k].plain.replace(/\..*$/, ""))}</button>`).join("");
     c.addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) openItem(b.dataset.open); }); });
 }
-function steps() {
-  const links = [...document.querySelectorAll(".steps a")], secs = links.map(a => document.querySelector(a.getAttribute("href")));
-  const mark = () => { let n = secs.reduce((k, s, i) => s.getBoundingClientRect().top < innerHeight * .35 ? i : k, 0); if (innerHeight + scrollY >= document.body.scrollHeight - 4) n = secs.length - 1;
-    links.forEach((a, i) => i === n ? a.setAttribute("aria-current", "step") : a.removeAttribute("aria-current")); };
-  addEventListener("scroll", mark, {passive: true}); mark();
+/* ---------- road map: one stop is open at a time, and each stop has its own address ---------- */
+const STOPS = [["question", "The question"], ["approach", "The approach"], ["results", "Emissions", 1], ["results", "Policies", 2], ["results", "Ups and downs", 3], ["results", "Cause or not?", 4], ["try", "Try it yourself"], ["explore", "The data"], ["guide", "Guide"]];
+const address = s => "#" + s[0] + (s[2] > 1 ? "-" + s[2] : "");
+function road() {
+  const stops = [...$("road").querySelectorAll(".stop")], lanes = [...document.querySelectorAll(".lane a")];
+  const find = hash => STOPS.findIndex(s => address(s) === (hash === "#results-1" ? "#results" : hash));
+  const select = (list, on) => list.forEach(t => { const yes = t === on; t.setAttribute("aria-selected", yes); t.tabIndex = yes ? 0 : -1; $(t.getAttribute("aria-controls")).hidden = !yes; });
+  const show = n => {
+    const [id, , part] = STOPS[n], i = stops.findIndex(s => s.getAttribute("href") === "#" + id);
+    select(stops, stops[i]); if (part) { select(lanes, lanes[part - 1]); lanes[part - 1].classList.add("seen"); }
+    stops[i].classList.add("seen");
+    $("road").style.setProperty("--left", 100 - (i + .5 + (part ? (part - 1) * .2 : 0)) / 6 * 100 + "%");
+    const link = (a, k, text) => { a.hidden = !STOPS[k]; if (STOPS[k]) { a.href = address(STOPS[k]); a.innerHTML = text(STOPS[k][1]); } };
+    link($("prev"), n - 1, t => `← Back<span>${t}</span>`);
+    if (n === STOPS.length - 1) link($("next"), 0, () => "Back to the start<span>The question</span>"); else link($("next"), n + 1, t => `Next →<span>${t}</span>`);
+  };
+  const go = (hash, focus) => {
+    const n = find(hash); if (n < 0) return false;
+    if (location.hash !== hash) history.pushState(null, "", hash);
+    show(n);
+    if (focus) { const s = STOPS[n], part = s[2] > 1, box = part ? document.querySelector(".lane") : $("road"); $(s[0]).focus({preventScroll: true}); box.scrollIntoView({block: "start", behavior: "instant"}); }
+    return true;
+  };
+  document.addEventListener("click", e => { const a = e.target.closest('a[href^="#"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || find(a.getAttribute("href")) < 0) return;
+    e.preventDefault(); go(a.getAttribute("href"), a.getAttribute("role") !== "tab"); });
+  [stops, lanes].forEach(list => list.forEach((t, i) => t.addEventListener("keydown", e => {
+    const n = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: list.length - 1, " ": i}[e.key]; if (n === undefined) return;
+    e.preventDefault(); const o = list[(n + list.length) % list.length]; go(o.getAttribute("href")); o.focus(); })));
+  addEventListener("popstate", () => { const n = find(location.hash || "#question"); if (n >= 0) { show(n); $("road").scrollIntoView({block: "start", behavior: "instant"}); } });
+  select(lanes, lanes[0]); show(Math.max(0, find(location.hash)));
+  if (location.hash) scrollTo(0, 0);
 }
 (async () => {
-  steps();
+  road();
   $("dlg-close").addEventListener("click", () => $("dlg").close()); $("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
   try { const r = await fetch("data.json"); if (r.status === 403) { location.reload(); return; } if (!r.ok) throw 0; D = await r.json(); }
   catch (_) { document.querySelectorAll(".chart").forEach(c => { c.innerHTML = '<p class="warn">The data could not be loaded. Please reload the page.</p>'; }); return; }
