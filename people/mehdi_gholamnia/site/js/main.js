@@ -9,7 +9,7 @@ const ICONS = {
   result: '<path d="M12 44V5M12 8h25l-6 8 6 8H12"/>',
   impact: '<path d="M17 34c0-5-6-8-6-16a13 13 0 0 1 26 0c0 8-6 11-6 16zM18 39h12M21 44h6"/>'
 };
-const STUDIES = ["accessibility-llm", "air-dtc-method", "air-from-lst", "building-data", "building-energy-ml", "desert-lst", "digital-voting", "dublin-air", "dublin-sealing", "dynamic-tariff", "gps-wavelets", "green-roof-chapter", "green-roof", "hamadan-phenology", "iran-max-lst", "kurdistan-ndvi", "marivan-drought", "prisma-destriping", "sentinel-landsat", "tibet-landslides", "tibet-ndvi", "zagros-snowline", "zrebar"];
+const STUDIES = ["accessibility-llm", "air-dtc-method", "air-from-lst", "building-data", "building-energy-ml", "desert-lst", "digital-voting", "dtc-land-types", "dublin-air", "dublin-sealing", "dynamic-tariff", "gps-wavelets", "green-roof-chapter", "green-roof", "hamadan-phenology", "iran-max-lst", "kurdistan-ndvi", "lst-three-sensors", "marivan-drought", "prisma-destriping", "sentinel-landsat", "soil-moisture-review", "tibet-landslides", "tibet-ndvi", "zagros-snowline", "zrebar"];
 const icon = k => `<svg class="ico" width="48" viewBox="0 0 48 48" aria-hidden="true">${ICONS[k]}</svg>`;
 
 async function copy(text, btn) {

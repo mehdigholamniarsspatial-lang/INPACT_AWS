@@ -260,24 +260,26 @@ const PAPERS = [
     aim: "Summarise how much satellite observations improve modelled soil moisture.",
     data: ["Published studies using satellite soil moisture and brightness temperature", "Scope: land surface models"],
     steps: ["Compare satellite sensors", "Compare bias correction, calibration and assimilation methods", "Summarise the reported improvements"],
-    found: ["Summarises the range of improvements reported for surface and root-zone soil moisture, with directions for future work."],
-    key: ["Review", "of sensors, methods and reported gains"],
+    found: ["Mean correlation with ground stations rose from 0.64 to 0.69 at the surface.", "Mean surface error (RMSE) fell from 0.069 to 0.058 m³/m³.", "The root zone improved less than the surface."],
+    key: ["0.64 to 0.69", "mean correlation with ground stations, after adding satellite data"],
     methods: ["Microwave sensing", "Data assimilation"],
-    fig: "soil-moisture-review.svg"
+    fig: "soil-moisture-review.webp", figno: "Fig. 2", lic: "CC BY 4.0",
+    cap: "Approaches for calibration and assimilation."
   },
   {
     id: "dtc-land-types", year: 2022, topic: "climate", cites: 1, type: "Journal article",
     title: "Diurnal Temperature Cycle Analysis in Various Land types and Comparison with MODIS Land Surface Temperature",
     authors: "M. Gholamnia, M. Ghadimi, M. Moghbel, R. Khandan",
-    venue: "Journal of Geomatics Science and Technology", ref: "11(3), 125–132",
+    venue: "Journal of Geomatics Science and Technology", ref: "11(3), 125–132", url: "https://jgst.issgeac.ir/browse.php?a_id=1011&slc_lang=en&sid=1&printcase=1&hbnr=1&hmb=1",
     q: "How differently do city materials heat up and cool down in a day?",
     aim: "Describe the daily temperature cycle of common urban surfaces and compare it with satellite measurements.",
     data: ["Precise temperature sensors at a weather station", "MODIS land surface temperature", "Study area: Tehran, Iran"],
     steps: ["Measure vegetation, stone, water, cement, asphalt and soil", "Fit a daily temperature cycle model to each material", "Compare the results with MODIS by day and night"],
-    found: ["Gives a fitted daily temperature model for each of the six surfaces, for use in urban heat studies."],
-    key: ["6", "urban surface types compared"],
+    found: ["Soil and asphalt became the hottest, near 73 and 72 °C.", "Water changed least and reached its maximum later.", "The daytime Terra image followed the daily maximum best (R² 0.948 for soil)."],
+    key: ["R² 0.948", "satellite against measured daily maximum, for soil"],
     methods: ["MODIS", "Field sensors", "Temperature modelling"],
-    fig: "dtc-land-types.svg"
+    fig: "dtc-land-types.webp", figno: "Fig. 3", lic: "CC BY-NC",
+    cap: "Daily temperature of six surfaces on nine days of 2013."
   },
   {
     id: "wheat", year: 2022, topic: "land", cites: 0, type: "Journal article",
@@ -327,13 +329,13 @@ const PAPERS = [
     id: "lst-three-sensors", year: 2020, topic: "climate", cites: 0, type: "Journal article",
     title: "Comparison of MODIS, SEVIRI and INSAT-3D Land Surface Temperature (LST)",
     authors: "M. Gholamnia, S. Ahmadi, R. Khandan, S. K. Alavipanah, A. Darvishi Boloorani, S. Hamzeh",
-    venue: "Journal of Radar and Optical Remote Sensing", ref: "3(2), 7–22",
+    venue: "Journal of Radar and Optical Remote Sensing", ref: "3(2), 7–22", url: "https://sanad.iau.ir/Journal/jrors/Article/932640",
     q: "Do weather satellites agree on ground temperature?",
     aim: "Check two geostationary satellites against MODIS as the reference.",
     data: ["Surface temperature from MODIS, SEVIRI and INSAT-3D", "March to September 2015", "Four main land covers and five elevation classes"],
     steps: ["Match the three products", "Compare them by land cover and elevation", "Model the differences from slope, aspect and viewing angle"],
-    found: ["INSAT-3D reads lower than MODIS by day and higher at night.", "SEVIRI reads lower than MODIS both day and night."],
-    key: ["3", "satellite sensors compared"],
+    found: ["INSAT-3D reads lower than MODIS in the early afternoon and higher at night.", "SEVIRI reads lower than MODIS by day and night over low land.", "The difference is easiest to model over bare land."],
+    key: ["3", "satellite sensors compared over Iran"],
     methods: ["MODIS", "Geostationary satellites", "Regression"],
     fig: "lst-three-sensors.svg"
   },
@@ -518,5 +520,8 @@ const JOURNAL = {
   "tibet-ndvi": ["https://www.mdpi.com/2072-4292/13/16/3172", "pdf", 1300, 690],
   "prisma-destriping": ["https://www.tandfonline.com/doi/full/10.1080/22797254.2022.2141659", "pdf", 1300, 690],
   "marivan-drought": ["https://jgit.kntu.ac.ir/browse.php?a_id=891&sid=1&slc_lang=en", "web", 1300, 595],
-  "hamadan-phenology": ["https://jgst.issgeac.ir/article-1-1106-en.html", "pdf", 1300, 301]
+  "hamadan-phenology": ["https://jgst.issgeac.ir/article-1-1106-en.html", "pdf", 1300, 301],
+  "lst-three-sensors": ["https://sanad.iau.ir/Journal/jrors/Article/932640", "pdf", 1300, 641],
+  "dtc-land-types": ["https://jgst.issgeac.ir/browse.php?a_id=1011&slc_lang=en&sid=1&printcase=1&hbnr=1&hmb=1", "pdf", 1300, 277],
+  "soil-moisture-review": ["https://www.mdpi.com/2072-4292/14/3/770", "pdf", 1300, 342]
 };
