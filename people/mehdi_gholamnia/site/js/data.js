@@ -6,6 +6,7 @@
    cites : Google Scholar count on the date in CITES_DATE
    fig   : file name inside assets/figures (only figures whose licence
            allows reuse; credit is added automatically)
+           .svg = a drawing made for this site, for papers whose figures cannot be reused
    q     : the question, shown in the paper list
    The roadmap on each paper page, in order:
    aim   : research aim        data  : dataset and study area
@@ -84,7 +85,8 @@ const PAPERS = [
     steps: ["Find needs through interviews", "Design and build the voting platform", "Try it on a bus stop location and on parking"],
     found: ["The platform was built and used in two pilots with Dublin City Council.", "It is the only one of six compared platforms that analyses the answers spatially.", "Stakeholders valued how easy it is to use and the real-time results."],
     key: ["2 pilots", "with Dublin City Council, on a bus stop and on parking"],
-    methods: ["Digital voting", "Interviews", "Spatial analysis", "Sentiment analysis", "Multicriteria decision making"]
+    methods: ["Digital voting", "Interviews", "Spatial analysis", "Sentiment analysis", "Multicriteria decision making"],
+    fig: "digital-voting.svg"
   },
   {
     id: "drimnagh-flooding", year: 2025, topic: "land", cites: 0, type: "Conference abstract",
@@ -97,7 +99,8 @@ const PAPERS = [
     steps: ["Set up a hydrodynamic flood model", "Run four scenarios, from fully paved to fully greened", "Compare flood depth, extent, flow and infiltration"],
     found: ["Improved surfaces cut flood extent by up to 30%.", "Mean flood depth fell by 8.3% and the flood peak by 5.6%.", "The best case let up to 1,650 m³ more water soak into the ground than the worst case."],
     key: ["30%", "smaller flood extent, at best"],
-    methods: ["Hydrodynamic modelling", "Scenario analysis"]
+    methods: ["Hydrodynamic modelling", "Scenario analysis"],
+    fig: "drimnagh-flooding.svg"
   },
   {
     id: "green-roof-chapter", corr: true, year: 2026, topic: "land", cites: 0, type: "Book chapter",
@@ -110,7 +113,8 @@ const PAPERS = [
     steps: ["Read each storm as a rainfall curve and a runoff curve", "Extract rainfall and runoff parameters", "Turn them into performance indices"],
     found: ["Five rainfall and four runoff parameters describe how a green roof handles a storm.", "Four indices show the water retained, the later runoff, the later peak and the lower peak.", "Affordable connected sensors can supply the data, also where budgets are small."],
     key: ["4 indices", "to judge a green roof in any climate"],
-    methods: ["Hydrograph analysis", "Internet of Things sensors", "Performance indices"]
+    methods: ["Hydrograph analysis", "Internet of Things sensors", "Performance indices"],
+    fig: "green-roof-chapter.svg"
   },
   {
     id: "green-roof", corr: true, year: 2024, topic: "land", cites: 8, type: "Journal article",
@@ -258,7 +262,8 @@ const PAPERS = [
     steps: ["Compare satellite sensors", "Compare bias correction, calibration and assimilation methods", "Summarise the reported improvements"],
     found: ["Summarises the range of improvements reported for surface and root-zone soil moisture, with directions for future work."],
     key: ["Review", "of sensors, methods and reported gains"],
-    methods: ["Microwave sensing", "Data assimilation"]
+    methods: ["Microwave sensing", "Data assimilation"],
+    fig: "soil-moisture-review.svg"
   },
   {
     id: "dtc-land-types", year: 2022, topic: "climate", cites: 1, type: "Journal article",
@@ -271,7 +276,8 @@ const PAPERS = [
     steps: ["Measure vegetation, stone, water, cement, asphalt and soil", "Fit a daily temperature cycle model to each material", "Compare the results with MODIS by day and night"],
     found: ["Gives a fitted daily temperature model for each of the six surfaces, for use in urban heat studies."],
     key: ["6", "urban surface types compared"],
-    methods: ["MODIS", "Field sensors", "Temperature modelling"]
+    methods: ["MODIS", "Field sensors", "Temperature modelling"],
+    fig: "dtc-land-types.svg"
   },
   {
     id: "wheat", year: 2022, topic: "land", cites: 0, type: "Journal article",
@@ -284,7 +290,8 @@ const PAPERS = [
     steps: ["Calculate vegetation indices from the spectra", "Measure the area and depth of the 430–760 nm absorption feature", "Relate both to chlorophyll and nitrogen"],
     found: ["Absorption area was the best indicator for chlorophyll, and absorption depth for nitrogen.", "Among the indices, SAVI2 related better to chlorophyll and NDVI to nitrogen."],
     key: ["430–760 nm", "the most informative part of the spectrum"],
-    methods: ["Spectroscopy", "Vegetation indices"]
+    methods: ["Spectroscopy", "Vegetation indices"],
+    fig: "wheat.svg"
   },
   {
     id: "sentinel-landsat", year: 2021, topic: "land", cites: 217, type: "Journal article",
@@ -327,7 +334,8 @@ const PAPERS = [
     steps: ["Match the three products", "Compare them by land cover and elevation", "Model the differences from slope, aspect and viewing angle"],
     found: ["INSAT-3D reads lower than MODIS by day and higher at night.", "SEVIRI reads lower than MODIS both day and night."],
     key: ["3", "satellite sensors compared"],
-    methods: ["MODIS", "Geostationary satellites", "Regression"]
+    methods: ["MODIS", "Geostationary satellites", "Regression"],
+    fig: "lst-three-sensors.svg"
   },
   {
     id: "kurdistan-ndvi", corr: true, year: 2019, topic: "land", cites: 37, type: "Journal article",
@@ -355,7 +363,8 @@ const PAPERS = [
     steps: ["Map the temporary snow line for December to February", "Follow its elevation on four mountain aspects", "Test climate records for trends (Mann–Kendall)"],
     found: ["The temporary snow line moved upward on all four mountain aspects.", "Surface temperature rose by 0.52 to 1.12 °C over the same period, depending on the sensor."],
     key: ["+0.52 to 1.12 °C", "rise in surface temperature"],
-    methods: ["MODIS", "Trend analysis"]
+    methods: ["MODIS", "Trend analysis"],
+    fig: "zagros-snowline.svg"
   },
   {
     id: "air-dtc-method", year: 2018, topic: "climate", cites: 10, type: "Journal article",
@@ -368,7 +377,8 @@ const PAPERS = [
     steps: ["Propose a two-part function for the daily cycle", "Estimate the best constants for each station statistically", "Compare the errors with earlier methods"],
     found: ["Average absolute error of 0.9 °C, comparing well with earlier methods."],
     key: ["0.9 °C", "mean RMSE over 93 weather stations"],
-    methods: ["Temperature modelling", "Statistics"]
+    methods: ["Temperature modelling", "Statistics"],
+    fig: "air-dtc-method.svg"
   },
   {
     id: "iran-max-lst", year: 2018, topic: "climate", cites: 16, type: "Journal article",
@@ -381,7 +391,8 @@ const PAPERS = [
     steps: ["Find the maximum temperature of each pixel", "Relate it to the environment with correlation and Random Forest", "Model the daily cycle at the hottest site"],
     found: ["The highest value, 80 °C, was in the south of the Lut Desert.", "Vegetation and elevation show the strongest correlations with maximum temperature."],
     key: ["80 °C", "the highest value, in the Lut Desert"],
-    methods: ["MODIS", "Random Forest", "Temperature modelling"]
+    methods: ["MODIS", "Random Forest", "Temperature modelling"],
+    fig: "iran-max-lst.svg"
   },
   {
     id: "iran-air-dtc", year: 2018, topic: "climate", cites: 3, type: "Journal article",
@@ -394,14 +405,16 @@ const PAPERS = [
     steps: ["Model the daily temperature cycle at each station", "Estimate the key parameter by month and by year", "Relate it to weather conditions"],
     found: ["Monthly and annual values perform almost equally (RMSE 2.1 and 2.2 °C).", "Humidity, pressure and wind all influence the parameter."],
     key: ["2.1 °C", "RMSE with monthly values"],
-    methods: ["Temperature modelling", "Statistics"]
+    methods: ["Temperature modelling", "Statistics"],
+    fig: "iran-air-dtc.svg"
   },
   {
     id: "agu-2018", year: 2018, topic: "climate", cites: 0, type: "Conference abstract",
     title: "The Investigation of the Land Surface Temperature Properties by the Sensors and Air Temperature Modeling",
     authors: "S. K. Alavipanah, M. Gholamnia, R. Khandan, S. Alavipanah",
     venue: "AGU Fall Meeting Abstracts", ref: "B33I-2794",
-    aim: "Present how surface temperature from different sensors behaves, and how it can be used to model air temperature."
+    aim: "Present how surface temperature from different sensors behaves, and how it can be used to model air temperature.",
+    fig: "agu-2018.svg"
   },
   {
     id: "air-from-lst", year: 2017, topic: "climate", cites: 38, type: "Journal article",
@@ -444,7 +457,8 @@ const PAPERS = [
     steps: ["Derive five indices: NDVI, VCI, TCI, TVDI and SWI", "Calculate them by season, half-year and year", "Compare each with the SPI"],
     found: ["The seasonal Vegetation Condition Index (VCI) matched the region's climate best.", "2000 and 2008 were drought years; 2009 and 2010 were wet."],
     key: ["VCI", "the best drought index for the region"],
-    methods: ["MODIS", "Vegetation indices", "Time series"]
+    methods: ["MODIS", "Vegetation indices", "Time series"],
+    fig: "markazi-drought.svg"
   },
   {
     id: "gps-wavelets", year: 2014, topic: "signals", cites: 3, type: "Journal article",
@@ -457,7 +471,8 @@ const PAPERS = [
     steps: ["Build three models of noise", "Apply six wavelet threshold methods", "Compare how each reduces small and large noise"],
     found: ["The Birgé-Massart strategy and the universal threshold reduced both low and high amplitudes of white and coloured noise."],
     key: ["6", "denoising methods tested"],
-    methods: ["Wavelets", "GPS", "Time series"]
+    methods: ["Wavelets", "GPS", "Time series"],
+    fig: "gps-wavelets.svg"
   }
 ];
 
