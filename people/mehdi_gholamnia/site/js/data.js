@@ -194,11 +194,13 @@ const PAPERS = [
     venue: "Engineering Journal of Geospatial Information Technology", ref: "10(3), 121–141", doi: "10.52547/jgit.10.3.121",
     q: "Which satellite indicators track drought best in Marivan?",
     aim: "Evaluate satellite indicators for monitoring drought, and map where and how severely it occurs.",
-    data: ["Drought indicators from MODIS and TRMM", "February to November, 2001 to 2017", "Study area: Marivan, Iran"],
+    data: ["Six drought indicators from MODIS and TRMM", "Rainfall from five weather stations", "February to November, 2001 to 2017", "Study area: Marivan, Iran"],
     steps: ["Derive drought indicators in Google Earth Engine", "Model drought with Random Forest and Support Vector Regression", "Map its distribution in space and time"],
-    found: ["Produces maps of drought distribution and severity for 2001 to 2017."],
-    key: ["17 years", "of drought conditions analysed"],
-    methods: ["Google Earth Engine", "Random Forest", "SVM"]
+    found: ["Random Forest (R² 0.909) is more accurate than Support Vector Regression (R² 0.88).", "Satellite rainfall is the most useful indicator, followed by evapotranspiration, EVI and NDVI.", "2008 was the driest year."],
+    key: ["R² 0.909", "Random Forest against the station drought index"],
+    methods: ["Google Earth Engine", "Random Forest", "SVM"],
+    fig: "marivan-drought.webp", figno: "Fig. 9", lic: "CC BY-NC",
+    cap: "Greenness (NDVI) in Marivan in May 2008, a drought year."
   },
   {
     id: "hamadan-phenology", year: 2023, topic: "land", cites: 0, type: "Journal article",
@@ -211,7 +213,9 @@ const PAPERS = [
     steps: ["Extract seasonal parameters with TIMESAT", "Calculate the annual drought index (SPI)", "Compare both with elevation and land cover"],
     found: ["Peak greenness and its seasonal range fell in 2008 and were highest in 2019.", "Base greenness is strongly linked to elevation (correlation 0.925)."],
     key: ["0.925", "correlation between base greenness and elevation"],
-    methods: ["MODIS", "TIMESAT", "Time series"]
+    methods: ["MODIS", "TIMESAT", "Time series"],
+    fig: "hamadan-drought.webp", figno: "Fig. 3", lic: "CC BY-NC",
+    cap: "Land cover in Hamadan Province."
   },
   {
     id: "prisma-destriping", year: 2022, topic: "signals", cites: 5, type: "Journal article",
@@ -497,5 +501,7 @@ const JOURNAL = {
   "kurdistan-ndvi": ["https://www.mdpi.com/2072-4292/11/14/1723", "pdf", 1300, 588],
   "sentinel-landsat": ["https://www.mdpi.com/2072-4292/13/7/1349", "pdf", 1300, 690],
   "tibet-ndvi": ["https://www.mdpi.com/2072-4292/13/16/3172", "pdf", 1300, 690],
-  "prisma-destriping": ["https://www.tandfonline.com/doi/full/10.1080/22797254.2022.2141659", "pdf", 1300, 690]
+  "prisma-destriping": ["https://www.tandfonline.com/doi/full/10.1080/22797254.2022.2141659", "pdf", 1300, 690],
+  "marivan-drought": ["https://jgit.kntu.ac.ir/browse.php?a_id=891&sid=1&slc_lang=en", "web", 1300, 595],
+  "hamadan-phenology": ["https://jgst.issgeac.ir/article-1-1106-en.html", "pdf", 1300, 301]
 };
