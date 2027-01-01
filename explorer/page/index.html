@@ -324,6 +324,9 @@ html:not(.map-standalone) #mapPanel :is(.raster-bar,.dash-style,.dash-style-head
 .rt-avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .rt-info{min-width:0}
 .rt-name{font-size:.88rem;font-weight:700;color:var(--navy);line-height:1.25}
+.team-link{color:inherit;text-decoration:none}
+.team-link:hover{color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+a.rt-avatar,a.team-avatar{text-decoration:none}
 .rt-role{font-size:.76rem;color:var(--emerald-dark);font-weight:600;margin:.1rem 0 .4rem}
 .rt-links{display:flex;flex-wrap:wrap;gap:.35rem}
 .rt-links a{
@@ -4591,11 +4594,12 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
             </p>
             <div class="rt-grid">
               <article class="rt-card">
-                <div class="rt-avatar"><img src="/static/img/team/mehdi-gholamnia.jpg" alt="Dr Mehdi Gholamnia" onerror="this.replaceWith('MG')"></div>
+                <a class="rt-avatar" href="/Mehdi_Gholamnia/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="/static/img/team/mehdi-gholamnia.jpg" alt="Dr Mehdi Gholamnia" onerror="this.replaceWith('MG')"></a>
                 <div class="rt-info">
-                  <div class="rt-name">Dr Mehdi Gholamnia</div>
+                  <div class="rt-name"><a class="team-link" href="/Mehdi_Gholamnia/" target="_blank" rel="noopener" title="Open the personal page of Mehdi Gholamnia">Dr Mehdi Gholamnia</a></div>
                   <div class="rt-role">Postdoctoral Researcher</div>
                   <div class="rt-links">
+                    <a href="/Mehdi_Gholamnia/" target="_blank" rel="noopener" aria-label="Personal page of Mehdi Gholamnia"><i class="bi bi-person-badge"></i>Profile</a>
                     <a href="https://www.linkedin.com/in/mehdi-gholamnia-37861b14b/" target="_blank" rel="noopener" aria-label="Mehdi Gholamnia on LinkedIn"><i class="bi bi-linkedin"></i>LinkedIn</a>
                     <a href="mailto:mehdi.gholamnia@universityofgalway.ie" aria-label="Email Mehdi Gholamnia"><i class="bi bi-envelope"></i>Email</a>
                   </div>
@@ -5120,9 +5124,9 @@ html.sec-full body{background:var(--grey-panel,#F4F7F6)}
 
         <div class="team-card">
           <div class="who">
-            <div class="team-avatar"><img src="/static/img/team/mehdi-gholamnia.jpg" alt="Dr. Mehdi Gholamnia" onerror="this.parentNode.textContent='MG'"></div>
+            <a class="team-avatar" href="/Mehdi_Gholamnia/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><img src="/static/img/team/mehdi-gholamnia.jpg" alt="Dr. Mehdi Gholamnia" onerror="this.parentNode.textContent='MG'"></a>
             <div>
-              <div class="name">Dr. Mehdi Gholamnia</div>
+              <div class="name"><a class="team-link" href="/Mehdi_Gholamnia/" target="_blank" rel="noopener" title="Open the personal page of Mehdi Gholamnia">Dr. Mehdi Gholamnia</a></div>
               <div class="role">Postdoctoral Researcher<span class="org">University of Galway</span></div>
             </div>
           </div>

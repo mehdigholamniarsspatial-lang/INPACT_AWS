@@ -83,6 +83,13 @@ The simple guide (`/publication/agriculture_policy_guide/`) reads the supplement
 `/home/ubuntu/manuscript_private/guide_content/` (or `PUBLICATION_GUIDE_DIR`). That folder is not in Git: copy it to the
 server directly and restart the site. Without it the guide still opens, but lists the data files only.
 
+## Mehdi Gholamnia's page
+
+`/Mehdi_Gholamnia/` (opened from the Research Team cards) is a copy of a separate personal website, in
+`people/mehdi_gholamnia/site/`. Do not edit the copy: change the original, then run
+`python scripts/sync_mehdi_page.py "<website folder>"`, commit and deploy. The INPACT bar at the top is added by
+`people/mehdi_gholamnia/views.py`.
+
 ## Security
 
 * **Django** (`inpact_platform/settings.py`): `DEBUG=0`, secret key only in the env file, CSRF and
