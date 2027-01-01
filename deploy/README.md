@@ -85,7 +85,7 @@ server directly and restart the site. Without it the guide still opens, but list
 
 ## Mehdi Gholamnia's page
 
-`/Mehdi_Gholamnia/` (opened from the Research Team cards) is a copy of a separate personal website, in
+`/research-team/Mehdi-Gholamnia/` (opened from the Research Team cards) is a copy of a separate personal website, in
 `people/mehdi_gholamnia/site/`. Do not edit the copy: change the original, then run
 `python scripts/sync_mehdi_page.py "<website folder>"`, commit and deploy. The INPACT bar at the top is added by
 `people/mehdi_gholamnia/views.py`.
