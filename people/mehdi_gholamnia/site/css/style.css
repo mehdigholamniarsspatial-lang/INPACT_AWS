@@ -34,7 +34,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 .lede{margin-top:10px;font-size:20px;line-height:1.45;color:var(--soft);max-width:70ch}
 .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px;margin-top:28px}
 .box{position:relative;grid-column:span 2;display:flex;flex-direction:column;padding:24px;background:#fff;border:1px solid var(--line);border-radius:var(--r);transition:border-color .15s,box-shadow .15s}
-.half{grid-column:span 3}
+.half{grid-column:1/-1}
 .box:hover{border-color:var(--blue);box-shadow:0 8px 24px #10304a1f}
 .bt{display:flex;gap:16px;align-items:flex-start}.bt p{margin-top:3px;color:var(--soft);line-height:1.4}
 .box h3{font-size:23px;font-weight:700}.box h3 a{color:var(--ink);text-decoration:none}.box h3 a::after{content:"";position:absolute;inset:0;border-radius:var(--r)}
@@ -47,6 +47,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 .rows dt{font-weight:600}.rows dd{color:var(--soft)}
 .stats{display:flex;gap:clamp(20px,3vw,44px)}.stats div{display:flex;flex-direction:column}.stats dd{font-size:34px;font-weight:700;line-height:1.1;color:var(--blue)}.stats dt{font-size:16px;color:var(--soft)}
 .thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}.thumbs img{width:100%;height:96px;object-fit:cover;object-position:0 0;border:1px solid var(--line);border-radius:6px}
+@media (min-width:1000px){.half .prev{display:grid;grid-template-columns:auto minmax(0,1fr);gap:48px;align-items:center}.half .thumbs{margin-top:0}.half .thumbs img{height:130px}}
 .tags{display:flex;flex-wrap:wrap;gap:8px}.tags li{padding:5px 11px;border:1px solid #b9d0bd;border-radius:6px;background:#f2f8f2;font-size:16px}
 .spark{display:block;width:100%;height:auto}.spark path{fill:none;stroke-width:4;stroke-linejoin:round}.spark .ax{stroke:#8797a4;stroke-width:1.5}.hot{stroke:var(--hot)}.cool{stroke:var(--blue)}.spark text{font-size:15px;fill:var(--soft)}.spark .hott{fill:var(--hot);font-weight:600}.spark .coolt{fill:var(--blue);font-weight:600}
 
@@ -140,7 +141,7 @@ figure{margin-top:20px}figure img{max-height:78vh;width:auto;border:1px solid va
 .lines{margin-top:14px}.lines li{padding:11px 0;border-top:1px solid var(--line)}.two>div:has(>.lines){align-self:start}
 
 .more{padding:34px 0 44px;border-top:1px solid var(--line)}.more h2{font-size:22px}
-.others{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-top:16px}.others a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border:1px solid var(--line);border-radius:var(--r);color:var(--ink);text-align:center;text-decoration:none;font-size:16px;line-height:1.25}.others a:hover{border-color:var(--c)}.others .ico{width:34px;height:34px;color:var(--c)}
+.others{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:16px}.others a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border:1px solid var(--line);border-radius:var(--r);color:var(--ink);text-align:center;text-decoration:none;font-size:16px;line-height:1.25}.others a:hover{border-color:var(--c)}.others .ico{width:34px;height:34px;color:var(--c)}
 
 footer{padding:clamp(36px,4.5vw,60px) 0 30px;background:var(--navy);color:#dbe8f1}footer a{color:#fff}footer h2{color:#fff}
 .foot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) auto;gap:32px clamp(28px,5vw,80px)}.foot p{margin-top:10px}.mail{font-size:clamp(20px,2.2vw,26px);font-weight:600;overflow-wrap:anywhere}address{font-style:normal}.foot li a{display:inline-block;padding:5px 0}
@@ -157,7 +158,7 @@ footer{padding:clamp(36px,4.5vw,60px) 0 30px;background:var(--navy);color:#dbe8f
 
 @media(max-width:1000px){
  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.box,.half{grid-column:span 1}.half{grid-column:1/-1}
- .hroad,.three.hroad,.two,.live{grid-template-columns:minmax(0,1fr)}.others{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .hroad,.three.hroad,.two,.live{grid-template-columns:minmax(0,1fr)}.others{grid-template-columns:repeat(3,minmax(0,1fr))}
  .hroad>li,.hroad>li:last-child{display:grid;grid-template-columns:56px minmax(0,1fr);gap:22px;padding:0 0 30px}.hroad>li:last-child{padding-bottom:0}
  .hroad>li:not(:last-child)::before{left:22px;right:auto;top:0;bottom:0;width:12px;height:auto;background:linear-gradient(#fff 50%,#0000 0) 50% 0/2px 26px repeat-y,var(--navy)}
  .hroad .stop{width:56px;height:56px;padding:13px}.hroad h3{margin-top:12px}

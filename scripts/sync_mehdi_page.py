@@ -11,11 +11,12 @@ from pathlib import Path
 
 DEST = Path(__file__).resolve().parent.parent / "people" / "mehdi_gholamnia" / "site"
 KEEP = {".html", ".css", ".js", ".svg", ".webp", ".jpg", ".png", ".pdf"}
+SKIP = {"inpact.html"}         # taken out of the site, kept in the original folder
 
 if len(sys.argv) != 2 or not (Path(sys.argv[1]) / "index.html").is_file():
     sys.exit('Usage: python scripts/sync_mehdi_page.py "<website folder with index.html>"')
 src = Path(sys.argv[1]).resolve()
-files = [f for f in src.rglob("*") if f.is_file() and f.suffix.lower() in KEEP
+files = [f for f in src.rglob("*") if f.is_file() and f.suffix.lower() in KEEP and f.name not in SKIP
          and not any(part.startswith(".") for part in f.relative_to(src).parts)]
 if DEST.exists():
     shutil.rmtree(DEST)
