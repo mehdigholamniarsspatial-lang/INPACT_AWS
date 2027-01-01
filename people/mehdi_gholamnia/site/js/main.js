@@ -9,7 +9,9 @@ const ICONS = {
   result: '<path d="M12 44V5M12 8h25l-6 8 6 8H12"/>',
   impact: '<path d="M17 34c0-5-6-8-6-16a13 13 0 0 1 26 0c0 8-6 11-6 16zM18 39h12M21 44h6"/>'
 };
-const STUDIES = ["accessibility-llm", "air-dtc-method", "air-from-lst", "building-data", "building-energy-ml", "desert-lst", "digital-voting", "dtc-land-types", "dublin-air", "dublin-sealing", "dynamic-tariff", "gps-wavelets", "green-roof-chapter", "green-roof", "hamadan-phenology", "iran-max-lst", "kurdistan-ndvi", "lst-three-sensors", "marivan-drought", "prisma-destriping", "sentinel-landsat", "soil-moisture-review", "tibet-landslides", "tibet-ndvi", "zagros-snowline", "zrebar"];
+const STUDIES = ["accessibility-llm", "air-dtc-method", "air-from-lst", "building-data", "building-energy-ml", "desert-lst", "digital-voting", "dtc-land-types", "dublin-air", "dublin-sealing", "dynamic-tariff", "gps-wavelets", "green-roof-chapter", "green-roof", "hamadan-phenology", "iran-max-lst", "kurdistan-ndvi", "lst-three-sensors", "marivan-drought", "markazi-drought", "prisma-destriping", "sentinel-landsat", "soil-moisture-review", "tibet-landslides", "tibet-ndvi", "zagros-snowline", "zrebar"];
+/* Papers without a file in js/studies are listed by name and citation only, and have no page. */
+const hasPage = p => STUDIES.includes(p.id);
 const icon = k => `<svg class="ico" width="48" viewBox="0 0 48 48" aria-hidden="true">${ICONS[k]}</svg>`;
 
 async function copy(text, btn) {
@@ -73,12 +75,12 @@ if ($("list")) {
       return (!topic || p.topic === topic) && (!$("lead").checked || isLead(p)) && words.every(w => hay.includes(w));
     }).sort((a, b) => s === "lead" ? byLead(a, b) : s === "cites" ? b.cites - a.cites : b.year - a.year || b.cites - a.cites);
     $("count").textContent = rows.length ? `Showing ${rows.length} of ${PAPERS.length}. Citations from Google Scholar, ${CITES_DATE}.` : "No papers match. Try a shorter search or another topic.";
-    $("list").innerHTML = rows.map((p, i) => `${s === "lead" && (!i || isLead(p) !== isLead(rows[i - 1])) ? `<li class="group">${isLead(p) ? "First or corresponding author" : "Co-author"}</li>` : ""}<li>
+    $("list").innerHTML = rows.map((p, i) => `${s === "lead" && (!i || isLead(p) !== isLead(rows[i - 1])) ? `<li class="group">${isLead(p) ? "First or corresponding author" : "Co-author"}</li>` : ""}<li${hasPage(p) ? "" : ' class="plain"'}>
       <span class="thumb">${p.fig ? `<img src="assets/figures/${p.fig}" alt="" loading="lazy">` : icon("research")}</span>
-      <div><h2><a href="paper.html?id=${p.id}">${esc(p.q || p.title)}</a></h2>
-      <p class="full">${esc(p.q ? p.title : p.aim)}</p>
-      <p class="meta">${[p.year, `<i>${esc(p.venue)}</i>`, role(p) && `<b>${role(p)}</b>`, cited(p)].filter(Boolean).join("<span> | </span>")}</p></div>
-      ${p.key ? `<p class="key"><b>${esc(p.key[0])}</b>${esc(p.key[1])}</p>` : "<p></p>"}</li>`).join("");
+      <div><h2>${hasPage(p) ? `<a href="paper.html?id=${p.id}">${esc(p.q || p.title)}</a>` : esc(p.title)}</h2>
+      <p class="full">${hasPage(p) ? esc(p.title) : me(p.authors)}</p>
+      <p class="meta">${[p.year, `<i>${esc(p.venue)}</i>${hasPage(p) ? "" : `, ${esc(p.ref)}`}`, role(p) && `<b>${role(p)}</b>`, cited(p)].filter(Boolean).join("<span> | </span>")}</p></div>
+      ${p.key && hasPage(p) ? `<p class="key"><b>${esc(p.key[0])}</b>${esc(p.key[1])}</p>` : "<p></p>"}</li>`).join("");
     document.querySelectorAll("#topics button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === topic));
     keep("papers2", JSON.stringify([topic, $("q").value, s, $("lead").checked]));
   };
@@ -91,7 +93,7 @@ if ($("list")) {
 
 /* ---------- paper page */
 if ($("paperPage")) {
-  const order = [...PAPERS].sort(byLead);
+  const order = PAPERS.filter(hasPage).sort(byLead);
   const at = order.findIndex(p => p.id === new URLSearchParams(location.search).get("id"));
   const p = order[at];
   const back = `<a class="back" href="research.html">Back to all papers</a>`;

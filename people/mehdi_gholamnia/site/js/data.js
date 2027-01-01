@@ -452,12 +452,12 @@ const PAPERS = [
     id: "markazi-drought", year: 2017, topic: "land", cites: 34, type: "Journal article",
     title: "Spatio-temporal monitoring of agricultural drought using remotely sensed data (Case study of Markazi province of Iran)",
     authors: "S. Hamzeh, Z. Farahani, S. Mahdavi, O. Chatrobgoun, M. Gholamnia",
-    venue: "Journal of Spatial Analysis Environmental Hazards", ref: "4(3), 53–70", url: "https://jsaeh.khu.ac.ir/article-1-2749-en.html",
+    venue: "Journal of Spatial Analysis Environmental Hazards", ref: "4(3), 53–70", url: "https://www.sid.ir/paper/264741/en#downloadbottom",
     q: "Which satellite index follows farm drought most closely?",
     aim: "Map agricultural drought in space and time and find the best satellite index for it.",
     data: ["MODIS satellite data, 2000 to 2013", "Weather station data and the SPI drought index", "Study area: Markazi province, Iran"],
     steps: ["Derive five indices: NDVI, VCI, TCI, TVDI and SWI", "Calculate them by season, half-year and year", "Compare each with the SPI"],
-    found: ["The seasonal Vegetation Condition Index (VCI) matched the region's climate best.", "2000 and 2008 were drought years; 2009 and 2010 were wet."],
+    found: ["The seasonal Vegetation Condition Index (VCI) followed the rainfall best.", "2000 and 2008 were drought years; 2009 and 2010 were wet.", "Indices based on surface temperature did not work well."],
     key: ["VCI", "the best drought index for the region"],
     methods: ["MODIS", "Vegetation indices", "Time series"],
     fig: "markazi-drought.svg"
@@ -523,5 +523,6 @@ const JOURNAL = {
   "hamadan-phenology": ["https://jgst.issgeac.ir/article-1-1106-en.html", "pdf", 1300, 301],
   "lst-three-sensors": ["https://sanad.iau.ir/Journal/jrors/Article/932640", "pdf", 1300, 641],
   "dtc-land-types": ["https://jgst.issgeac.ir/browse.php?a_id=1011&slc_lang=en&sid=1&printcase=1&hbnr=1&hmb=1", "pdf", 1300, 277],
-  "soil-moisture-review": ["https://www.mdpi.com/2072-4292/14/3/770", "pdf", 1300, 342]
+  "soil-moisture-review": ["https://www.mdpi.com/2072-4292/14/3/770", "pdf", 1300, 342],
+  "markazi-drought": ["https://www.sid.ir/paper/264741/en#downloadbottom", "pdf", 1300, 327]
 };
